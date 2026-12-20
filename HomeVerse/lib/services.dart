@@ -83,13 +83,17 @@ class ReminderService {
       for (final r in g.habits.scheduled(g, date).where((r) => r.reminder)) {
         final parts = r.time.split(':');
         final when = DateTime(date.year, date.month, date.day,
-          int.tryParse(parts.first) ?? 9, int.tryParse(parts.last) ?? 0);
-        if (!when.isAfter(now) || g.habits.quiet(when) || g.habits.done(r, date)) continue;
+            int.tryParse(parts.first) ?? 9, int.tryParse(parts.last) ?? 0);
+        if (!when.isAfter(now) ||
+            g.habits.quiet(when) ||
+            g.habits.done(r, date)) continue;
         try {
           await plugin.zonedSchedule(id++, 'HomeVerse · Your routine', r.name,
-            tz.TZDateTime.from(when, tz.UTC), details,
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle);
-        } catch (e) { debugPrint('Routine schedule: $e'); }
+              tz.TZDateTime.from(when, tz.UTC), details,
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle);
+        } catch (e) {
+          debugPrint('Routine schedule: $e');
+        }
       }
     }
     for (final a in g.appliances.take(50)) {
@@ -128,7 +132,9 @@ class GameController extends ChangeNotifier {
     _clock = Timer.periodic(const Duration(seconds: 30), (_) {
       if (accountId == null) return;
       game.refreshAlerts();
-      persist().catchError((Object e) { error = 'Could not save reminders: $e'; });
+      persist().catchError((Object e) {
+        error = 'Could not save reminders: $e';
+      });
       notifyListeners();
     });
   }

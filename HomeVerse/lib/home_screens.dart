@@ -63,7 +63,9 @@ class HomeScreen extends StatelessWidget {
         ('${g.todayDone}/5', 'Missions', Icons.task_alt_rounded, purple),
         ('${g.dueCount}', 'Service due', Icons.build_circle_rounded, coral)
       ]),
-      GameButton('Choose your real-life responsibilities', icon: Icons.tune, onPressed: () => openPage(context, ResponsibilitySetup(c))),
+      GameButton('Choose your real-life responsibilities',
+          icon: Icons.tune,
+          onPressed: () => openPage(context, ResponsibilitySetup(c))),
       const SectionTitle('Quick activities'),
       Row(children: [
         Expanded(

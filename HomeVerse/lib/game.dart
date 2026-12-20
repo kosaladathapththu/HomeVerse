@@ -177,7 +177,9 @@ class GameState {
       owned: (j['owned'] as Map? ?? {'bed': 1, 'plant': 1})
           .map((k, v) => MapEntry(k.toString(), asInt(v))),
       completed: Set<String>.from(j['completed'] ?? []),
-      claimed: Set<String>.from(j['claimed'] ?? []))..habits = HabitProgress.fromJson(Map<String, dynamic>.from(j['habits'] ?? {}));
+      claimed: Set<String>.from(j['claimed'] ?? []))
+    ..habits =
+        HabitProgress.fromJson(Map<String, dynamic>.from(j['habits'] ?? {}));
   Map<String, dynamic> toJson() => {
         'habits': habits.toJson(),
         'saveVersion': 2,
@@ -287,9 +289,7 @@ class GameState {
     final id = newId();
     rooms.add({
       'id': id,
-      'habits': habits.toJson(),
-        'saveVersion': 2,
-        'name': name,
+      'name': name,
       'type': type,
       'lastCare': dayKey(),
       'wall': 0,
@@ -446,9 +446,11 @@ class GameState {
     if (notifications && !habits.quiet(now)) {
       for (final r in habits.scheduled(this, now).where((r) => r.reminder)) {
         final parts = r.time.split(':');
-        final minutes = (int.tryParse(parts.first) ?? 9) * 60 + (int.tryParse(parts.last) ?? 0);
+        final minutes = (int.tryParse(parts.first) ?? 9) * 60 +
+            (int.tryParse(parts.last) ?? 0);
         if (now.hour * 60 + now.minute >= minutes && !habits.done(r, now)) {
-          addAlert('Your routine', r.name, kind: 'routine', unique: 'habit-${habits.key(r, now)}');
+          addAlert('Your routine', r.name,
+              kind: 'routine', unique: 'habit-${habits.key(r, now)}');
         }
       }
     }
@@ -460,4 +462,3 @@ class GameState {
     }
   }
 }
-

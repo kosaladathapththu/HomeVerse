@@ -688,7 +688,8 @@ class RoomStage extends StatelessWidget {
       required this.player,
       required this.onWalk,
       required this.onDecorate,
-      required this.onAppliance, this.onResponsibility});
+      required this.onAppliance,
+      this.onResponsibility});
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(24),
@@ -769,17 +770,32 @@ class RoomStage extends StatelessWidget {
                                       ]))))
                         ));
                       }
-                                            final responsibilities = game.habits.scheduled(game, DateTime.now())
-                          .where((r) => r.room == room['id']).toList();
+                      final responsibilities = game.habits
+                          .scheduled(game, DateTime.now())
+                          .where((r) => r.room == room['id'])
+                          .toList();
                       for (var i = 0; i < responsibilities.length; i++) {
                         final r = responsibilities[i];
-                        final point = Offset(.16 + (i % 4) * .21, .36 + (i ~/ 4) * .17);
+                        final point =
+                            Offset(.16 + (i % 4) * .21, .36 + (i ~/ 4) * .17);
                         final at = floorPoint(size, point);
-                        nodes.add((point.dx + point.dy, Positioned(
-                          left: at.dx - 27, top: at.dy - 48, width: 54, height: 55,
-                          child: GestureDetector(onTap: () => onResponsibility?.call(r),
-                            child: Semantics(button: true, label: r.name,
-                              child: HabitObjectSprite(r, game.habits.state(r, DateTime.now())))))));
+                        nodes.add((
+                          point.dx + point.dy,
+                          Positioned(
+                              left: at.dx - 27,
+                              top: at.dy - 48,
+                              width: 54,
+                              height: 55,
+                              child: GestureDetector(
+                                  onTap: () => onResponsibility?.call(r),
+                                  child: Semantics(
+                                      button: true,
+                                      label: r.name,
+                                      child: HabitObjectSprite(
+                                          r,
+                                          game.habits
+                                              .state(r, DateTime.now())))))
+                        ));
                       }
                       final at = floorPoint(size, actor);
                       nodes.add((
@@ -863,29 +879,55 @@ class HabitObjectSprite extends StatelessWidget {
       'washer' || 'fridge' || 'tv' || 'lamp' => kind,
       _ => '',
     };
-    return Tooltip(message: '${responsibility.name} · $state', child:
-      AnimatedContainer(duration: const Duration(milliseconds: 450),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [BoxShadow(color: (confirmed ? green : gold).withValues(alpha: .25),
-            blurRadius: confirmed ? 15 : 5)]),
-        child: Stack(children: [
-          Positioned.fill(child: AnimatedOpacity(
+    return Tooltip(
+        message: '${responsibility.name} · $state',
+        child: AnimatedContainer(
             duration: const Duration(milliseconds: 450),
-            opacity: state == 'na' ? .35 : 1,
-            child: art.isEmpty ? Icon(objectIcon(kind), size: 38, color: forest) : sprite(art))),
-          if (!confirmed && !responsibility.safety && state != 'na')
-            const Positioned(left: 5, bottom: 2,
-              child: Icon(Icons.scatter_plot, color: Color(0xff936947), size: 22)),
-          if (kind == 'lamp' && !confirmed)
-            Positioned.fill(child: IgnorePointer(child: DecoratedBox(
-              decoration: BoxDecoration(shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [gold.withValues(alpha: .5), Colors.transparent]))))),
-          AnimatedSwitcher(duration: const Duration(milliseconds: 350),
-            child: Align(key: ValueKey(state), alignment: Alignment.topRight,
-              child: Icon(confirmed ? Icons.auto_awesome : state == 'na' ? Icons.remove_circle : Icons.help,
-                size: 18, color: confirmed ? green : coral))),
-        ])));
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                      color: (confirmed ? green : gold).withValues(alpha: .25),
+                      blurRadius: confirmed ? 15 : 5)
+                ]),
+            child: Stack(children: [
+              Positioned.fill(
+                  child: AnimatedOpacity(
+                      duration: const Duration(milliseconds: 450),
+                      opacity: state == 'na' ? .35 : 1,
+                      child: art.isEmpty
+                          ? Icon(objectIcon(kind), size: 38, color: forest)
+                          : sprite(art))),
+              if (!confirmed && !responsibility.safety && state != 'na')
+                const Positioned(
+                    left: 5,
+                    bottom: 2,
+                    child: Icon(Icons.scatter_plot,
+                        color: Color(0xff936947), size: 22)),
+              if (kind == 'lamp' && !confirmed)
+                Positioned.fill(
+                    child: IgnorePointer(
+                        child: DecoratedBox(
+                            decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(colors: [
+                                  gold.withValues(alpha: .5),
+                                  Colors.transparent
+                                ]))))),
+              AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 350),
+                  child: Align(
+                      key: ValueKey(state),
+                      alignment: Alignment.topRight,
+                      child: Icon(
+                          confirmed
+                              ? Icons.auto_awesome
+                              : state == 'na'
+                                  ? Icons.remove_circle
+                                  : Icons.help,
+                          size: 18,
+                          color: confirmed ? green : coral))),
+            ])));
   }
 }
 
