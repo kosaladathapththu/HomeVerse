@@ -1,5 +1,6 @@
-import 'dart:math';
+﻿import 'dart:math';
 import 'placement.dart';
+import 'habits.dart';
 
 String dayKey([DateTime? date]) {
   final d = date ?? DateTime.now();
@@ -104,6 +105,7 @@ const goals = [
 ];
 
 class GameState {
+  HabitProgress habits = HabitProgress();
   String name,
       homeName,
       homeType,
@@ -175,8 +177,10 @@ class GameState {
       owned: (j['owned'] as Map? ?? {'bed': 1, 'plant': 1})
           .map((k, v) => MapEntry(k.toString(), asInt(v))),
       completed: Set<String>.from(j['completed'] ?? []),
-      claimed: Set<String>.from(j['claimed'] ?? []));
+      claimed: Set<String>.from(j['claimed'] ?? []))..habits = HabitProgress.fromJson(Map<String, dynamic>.from(j['habits'] ?? {}));
   Map<String, dynamic> toJson() => {
+        'habits': habits.toJson(),
+        'saveVersion': 2,
         'name': name,
         'homeName': homeName,
         'homeType': homeType,
@@ -283,7 +287,9 @@ class GameState {
     final id = newId();
     rooms.add({
       'id': id,
-      'name': name,
+      'habits': habits.toJson(),
+        'saveVersion': 2,
+        'name': name,
       'type': type,
       'lastCare': dayKey(),
       'wall': 0,
@@ -308,7 +314,7 @@ class GameState {
     if (room != null && ['clean', 'organize', 'plants'].contains(id)) {
       room['lastCare'] = dayKey(d);
     }
-    addAlert('Mission completed', '${m.name} • +${m.xp} XP, +${m.coins} coins');
+    addAlert('Mission completed', '${m.name} â€¢ +${m.xp} XP, +${m.coins} coins');
     if (dailyMissions.every((m) => isDone(m.id, d)) &&
         lastFullDay != dayKey(d)) {
       final previous = dayKey(DateTime(d.year, d.month, d.day - 1));
@@ -401,7 +407,7 @@ class GameState {
     a['nextService'] =
         dayKey(dateOnly(d).add(Duration(days: asInt(a['interval'], 180))));
     reward(60, 30);
-    addAlert('Service recorded', '${a['name']} • +60 XP', kind: 'maintenance');
+    addAlert('Service recorded', '${a['name']} â€¢ +60 XP', kind: 'maintenance');
   }
 
   void recordEnergy(String date, double kwh, double tariff) {
@@ -431,7 +437,7 @@ class GameState {
     claimed.add(b.id);
     coins += b.coins;
     gems += 1;
-    addAlert('Achievement unlocked', '${b.name} • +${b.coins} coins, +1 gem');
+    addAlert('Achievement unlocked', '${b.name} â€¢ +${b.coins} coins, +1 gem');
     return true;
   }
 
@@ -444,3 +450,4 @@ class GameState {
     }
   }
 }
+
