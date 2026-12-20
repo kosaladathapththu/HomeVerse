@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'game.dart';
 import 'world.dart';
@@ -568,8 +567,6 @@ class _RoomCanvasState extends State<RoomCanvas> {
             aspectRatio: 1.16,
             child: LayoutBuilder(builder: (context, b) {
               final w = b.maxWidth, h = b.maxHeight;
-              Offset pos(double x, double y) =>
-                  floorPoint(Size(w, h), Offset(x, y));
               (double, double) normalized(Offset p) {
                 final xy = floorCoordinates(Size(w, h), p);
                 return (
@@ -608,13 +605,8 @@ class _RoomCanvasState extends State<RoomCanvas> {
                         item = itemById(p['item'].toString());
                     final x = dragId == id ? dragX! : asDouble(p['x'], .5),
                         y = dragId == id ? dragY! : asDouble(p['y'], .5);
-                    final pt = pos(x, y);
-                    final size = math.min(w * .28, 104.0);
-                    return Positioned(
-                        left: pt.dx - size / 2,
-                        top: pt.dy - size * .78,
-                        width: size,
-                        height: size,
+                    return Positioned.fromRect(
+                        rect: furnitureRect(Size(w, h), Offset(x, y), item.art),
                         child: GestureDetector(
                             onTap: widget.editable
                                 ? () => widget.onSelect?.call(id)
@@ -662,20 +654,9 @@ class _RoomCanvasState extends State<RoomCanvas> {
                                     }
                                   }
                                 : null,
-                            child: Container(
-                                decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(13),
-                                    border: widget.selected == id
-                                        ? Border.all(color: gold, width: 3)
-                                        : null),
-                                child: Transform.flip(
-                                    flipX: asInt(p['rotation']).isOdd,
-                                    child: Image.asset(
-                                        'assets/art/${item.art}.png',
-                                        fit: BoxFit.contain,
-                                        errorBuilder: (_, __, ___) => Art(
-                                            item.art,
-                                            fit: BoxFit.contain))))));
+                            child: FloorFurniture(item.art,
+                                selected: widget.selected == id,
+                                flipped: asInt(p['rotation']).isOdd)));
                   })
                 ],
                 if (items.isEmpty)
@@ -790,16 +771,16 @@ class _BuilderScreenState extends State<BuilderScreen> {
                   child: Text(itemById(current.first['item'].toString()).name,
                       style: const TextStyle(fontWeight: FontWeight.w800))),
               IconButton(
-                  tooltip: 'Rotate',
+                  tooltip: 'Mirror furniture',
                   onPressed: () => c.change((g) => g.rotate(selected!)),
-                  icon: const Icon(Icons.rotate_right, color: green)),
+                  icon: const Icon(Icons.flip, color: green)),
               IconButton(
                   tooltip: 'Return to inventory',
                   onPressed: () async {
                     await c.change((g) => g.removePlacement(selected!));
                     setState(() => selected = null);
                   },
-                  icon: const Icon(Icons.delete_outline, color: coral))
+                  icon: const Icon(Icons.inventory_2_outlined, color: forest))
             ])),
           GameCard(
               child: Column(

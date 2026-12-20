@@ -184,6 +184,68 @@ Widget sprite(String name, {double? width, double? height}) =>
         errorBuilder: (_, __, ___) =>
             const Icon(Icons.chair_rounded, color: forest));
 
+// The floor coordinate marks the middle of the contact shadow.
+// The transparent furniture sprites include headroom above the object.
+Rect furnitureRect(Size room, Offset point, String art) {
+  final bed = art == 'bed' || art == 'woodbed';
+  final scale = switch (art) {
+    'bed' || 'woodbed' || 'sofa' => .39,
+    'lamp' || 'plant' => .18,
+    'beanbag' => .23,
+    _ => .31,
+  };
+  final side = room.shortestSide * scale;
+  final anchor = floorPoint(room, point);
+  final inset = side * .4;
+  final x = anchor.dx.clamp(inset, room.width - inset);
+  final y =
+      anchor.dy.clamp(room.height * (bed ? .585 : .53), room.height * .815);
+  return Rect.fromLTWH(x - side / 2, y - side * (bed ? .71 : .80), side, side);
+}
+
+class FloorFurniture extends StatelessWidget {
+  final String art;
+  final bool flipped, selected;
+  const FloorFurniture(this.art,
+      {required this.flipped, this.selected = false, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final bed = art == 'bed' || art == 'woodbed';
+    return Stack(fit: StackFit.expand, children: [
+      Align(
+        alignment: Alignment(0, bed ? 1.16 : 1.28),
+        child: FractionallySizedBox(
+          widthFactor: .61,
+          heightFactor: bed ? .61 : .53,
+          child: Transform.scale(
+            scaleY: bed ? .48 : .38,
+            child: Transform.rotate(
+              angle: math.pi / 4,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                decoration: BoxDecoration(
+                  color: const Color(0x442b180e),
+                  borderRadius: BorderRadius.circular(10),
+                  border: selected
+                      ? Border.all(color: const Color(0xffffe396), width: 3)
+                      : null,
+                  boxShadow: [
+                    const BoxShadow(color: Color(0x882c160a), blurRadius: 10),
+                    if (selected)
+                      const BoxShadow(color: Color(0x99ffbf41), blurRadius: 8),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      Transform.flip(flipX: flipped, child: sprite(art)),
+    ]);
+  }
+}
+
 class HouseWorld extends StatefulWidget {
   final GameController c;
   const HouseWorld(this.c, {super.key});
@@ -738,24 +800,22 @@ class RoomStage extends StatelessWidget {
                       for (final p in items) {
                         final point =
                             Offset(asDouble(p['x'], .5), asDouble(p['y'], .5));
-                        final at = floorPoint(size, point),
-                            width = math.min(size.width * .25, 100.0);
                         final item = itemById(p['item'].toString());
+                        final rect = furnitureRect(size, point, item.art);
                         nodes.add((
                           point.dx + point.dy,
-                          Positioned(
-                              left: at.dx - width / 2,
-                              top: at.dy - width * .85,
-                              width: width,
-                              height: width,
-                              child: Semantics(
-                                  button: true,
-                                  label: item.name,
-                                  child: GestureDetector(
-                                      onTap: onDecorate,
-                                      child: Transform.flip(
-                                          flipX: asInt(p['rotation']).isOdd,
-                                          child: sprite(item.art)))))
+                          Positioned.fromRect(
+                            rect: rect,
+                            child: Semantics(
+                              button: true,
+                              label: item.name,
+                              child: GestureDetector(
+                                onTap: onDecorate,
+                                child: FloorFurniture(item.art,
+                                    flipped: asInt(p['rotation']).isOdd),
+                              ),
+                            ),
+                          )
                         ));
                       }
                       for (var i = 0; i < appliances.length; i++) {
