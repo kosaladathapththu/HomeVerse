@@ -843,6 +843,52 @@ class RoomStage extends StatelessWidget {
       );
 }
 
+class HabitObjectSprite extends StatelessWidget {
+  final Responsibility responsibility;
+  final String state;
+  const HabitObjectSprite(this.responsibility, this.state, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final kind = responsibility.object;
+    final confirmed = state == 'confirmed';
+    final art = switch (kind) {
+      'bed' || 'pillows' => 'bed',
+      'sofa' || 'cushions' => 'sofa',
+      'clothes' => 'wardrobe',
+      'desk' || 'surface' || 'utensils' => 'desk',
+      'plant' || 'garden' => 'plant',
+      'books' || 'study' => 'shelf',
+      'computer' => 'tv',
+      'sink' => 'habit_sink',
+      'washer' || 'fridge' || 'tv' || 'lamp' => kind,
+      _ => '',
+    };
+    return Tooltip(message: '${responsibility.name} · $state', child:
+      AnimatedContainer(duration: const Duration(milliseconds: 450),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [BoxShadow(color: (confirmed ? green : gold).withValues(alpha: .25),
+            blurRadius: confirmed ? 15 : 5)]),
+        child: Stack(children: [
+          Positioned.fill(child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 450),
+            opacity: state == 'na' ? .35 : 1,
+            child: art.isEmpty ? Icon(objectIcon(kind), size: 38, color: forest) : sprite(art))),
+          if (!confirmed && !responsibility.safety && state != 'na')
+            const Positioned(left: 5, bottom: 2,
+              child: Icon(Icons.scatter_plot, color: Color(0xff936947), size: 22)),
+          if (kind == 'lamp' && !confirmed)
+            Positioned.fill(child: IgnorePointer(child: DecoratedBox(
+              decoration: BoxDecoration(shape: BoxShape.circle,
+                gradient: RadialGradient(colors: [gold.withValues(alpha: .5), Colors.transparent]))))),
+          AnimatedSwitcher(duration: const Duration(milliseconds: 350),
+            child: Align(key: ValueKey(state), alignment: Alignment.topRight,
+              child: Icon(confirmed ? Icons.auto_awesome : state == 'na' ? Icons.remove_circle : Icons.help,
+                size: 18, color: confirmed ? green : coral))),
+        ])));
+  }
+}
+
 class RoomBackdrop extends StatelessWidget {
   final int wall, floor;
   const RoomBackdrop({super.key, this.wall = 0, this.floor = 0});

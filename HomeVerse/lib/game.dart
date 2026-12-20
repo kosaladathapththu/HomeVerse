@@ -1,4 +1,4 @@
-﻿import 'dart:math';
+import 'dart:math';
 import 'placement.dart';
 import 'habits.dart';
 
@@ -314,7 +314,7 @@ class GameState {
     if (room != null && ['clean', 'organize', 'plants'].contains(id)) {
       room['lastCare'] = dayKey(d);
     }
-    addAlert('Mission completed', '${m.name} â€¢ +${m.xp} XP, +${m.coins} coins');
+    addAlert('Mission completed', '${m.name} • +${m.xp} XP, +${m.coins} coins');
     if (dailyMissions.every((m) => isDone(m.id, d)) &&
         lastFullDay != dayKey(d)) {
       final previous = dayKey(DateTime(d.year, d.month, d.day - 1));
@@ -407,7 +407,7 @@ class GameState {
     a['nextService'] =
         dayKey(dateOnly(d).add(Duration(days: asInt(a['interval'], 180))));
     reward(60, 30);
-    addAlert('Service recorded', '${a['name']} â€¢ +60 XP', kind: 'maintenance');
+    addAlert('Service recorded', '${a['name']} • +60 XP', kind: 'maintenance');
   }
 
   void recordEnergy(String date, double kwh, double tariff) {
@@ -437,7 +437,7 @@ class GameState {
     claimed.add(b.id);
     coins += b.coins;
     gems += 1;
-    addAlert('Achievement unlocked', '${b.name} â€¢ +${b.coins} coins, +1 gem');
+    addAlert('Achievement unlocked', '${b.name} • +${b.coins} coins, +1 gem');
     return true;
   }
 
