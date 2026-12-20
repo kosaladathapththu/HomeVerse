@@ -58,7 +58,7 @@ The Chrome SQLite WASM and IndexedDB initialization and database filename are re
 
 ## Verification
 
-Validation results are recorded below after the final run.
+All 34 Flutter tests passed on commit `7e50f5a` with `flutter test --no-pub --concurrency=1`. Dependency resolution succeeded and the last completed analyzer run reported no issues. An earlier web build succeeded. The latest web rebuild and Chrome test run have no confirmed result. The Android build stalled on dependency downloads amid C drive exhaustion. The retry used D drive storage, but no debug APK was available at verification time.
 
 The automated coverage includes recurrence, date renewal, routine rewards, object observations, repeat confirmations, XP and coins, titles, collectibles, old-save compatibility, migration SQL contracts, mobile layouts, room-object interaction, persisted completion snapshots, failed-write rollback, serialized confirmations, furniture placement and movement collision.
 
