@@ -1,0 +1,9 @@
+# Implementation scope
+
+Implemented source: real Flutter widgets, 5-tab navigation, 2-step onboarding, guest/local registration, SQLite persistence, 7 room types, room editor (2D isometric-inspired floor, movable furniture sprites), 10 purchasable furniture designs, 5 daily missions, XP/levels/coins/gems, 9 achievements, appliance CRUD and image picker, maintenance date tracking and service history, local notifications, energy input and chart, profile and avatar, settings and reward sound.
+
+Visual choices: use supplied artwork as illustration and sprite crops, not as an entire static user interface. Some reference-image decorations are retained within the artwork; the actual buttons and navigation are Flutter widgets. The room editor is a simplified 2D simulation, not a 3D architectural engine. The house dashboard illustration is illustrative, not a live 3D render of placed items. Room selection, placement and customization update the interactive room editor. Avatar design is drawn by a custom painter. The art is included locally; no image API key is needed.
+
+Scope limits: local/offline single-device profiles rather than a remote backend; no real-money purchasing, device IoT integration, multiplayer, cloud backup or live energy metering. Real-life missions and service completion are self-reported. The implementation is an Android-focused source bundle; native platform files are generated locally. No compiled APK or runtime screenshots are represented as verified results.
+
+Data model: SQLite v1 with one row per account and one JSON snapshot per saved game. Snapshot includes room IDs/names/styles/last care, appliances and service history, furniture ownership and placement coordinates, daily mission completions, claimed achievements, energy data, alerts and settings. A standalone empty database is supplied for schema inspection. Production cloud authentication and encrypted backup would be future extensions, not current features.
