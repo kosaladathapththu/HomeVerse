@@ -99,3 +99,48 @@ See `docs/TEST_PLAN.md` for test cases and `docs/IMPLEMENTATION_NOTES.md` for sc
 - Notification missing: enable notifications in Settings and Android app permissions; test with a near-due date, allowing for inexact scheduling.
 
 For iOS, use a Mac with Xcode and Flutter, generate an iOS wrapper in a temporary project, copy its `ios` directory into this project and add `NSCameraUsageDescription` and `NSPhotoLibraryUsageDescription` to `ios/Runner/Info.plist` before running. iOS setup and testing are outside the supplied Android bootstrap.
+
+## Digital twin implementation update
+
+The world uses Flutter widgets and a lightweight 2.5D sprite renderer in `lib/world.dart`; Flame has not been added because the current room scenes do not require a separate game loop. The generated `assets/art/room_environment.png` is an empty environment plate, with separate furniture, character, appliance records and functional controls. `hero_avatar.png` is copied from the approved standalone reference. Runtime images use bounded decode sizes. The approved screenshot is never used as a runtime interface.
+
+`lib/placement.dart` contains normalized floor snapping, wall bounds, furniture spacing and sampled walking collision rules. Build and explore share the same floor projection. `RoomStage` interpolates character movement and sorts the actor and objects by floor depth. Houses support pinch zoom; rooms support pinch zoom, custom names and moving earlier in the saved house order. Existing purchases, daily rewards, service history and local authentication remain available.
+
+No database schema migration or deletion is performed. Room naming and arrangement use existing room JSON fields and array order. Old furniture records retain their saved normalized coordinates; the upgraded projection changes their screen positions in both modes consistently. Existing overlapping furniture is preserved; move it to a clear tile before further placement nearby. Keep Chrome at localhost:8080 to retain the same browser storage origin.
+
+Run from this directory:
+
+```powershell
+flutter pub get
+flutter run -d chrome --web-port=8080
+```
+
+For Android, the native wrapper has been generated and configured with notification receivers, desugaring and the project launcher icons. Connect an authorized phone or start an emulator:
+
+```powershell
+flutter devices
+flutter run -d YOUR_DEVICE_ID
+flutter build apk --debug
+```
+
+If the system drive lacks space for Gradle, select a cache on a drive with free space before building:
+
+```powershell
+$env:GRADLE_USER_HOME = "$PWD\.gradle-cache"
+flutter build apk --debug
+```
+
+Verification commands:
+
+```powershell
+dart format lib test
+flutter analyze
+flutter test
+flutter build web
+```
+
+### Scope and limitations of this update
+
+This is an incremental implementation, not the complete requested transformation. The seven room types currently share one new environment plate; unique fully rendered kitchen, bathroom, garden and utility environments are unfinished. The approved character is a single facing sprite with interpolated movement and direction flipping, not a walking frame sequence. Existing customization controls still use the original profile preview; world sprite outfits, hair and skin variants are unfinished. Room order is configurable, but arbitrary room dimensions and floor-plan positioning are not implemented. Collision uses a conservative spacing radius, not item-specific rotated footprints or pathfinding. Undo/redo, weekly goals, ambient audio, interactive lights and a full redesign of all 24 interfaces are not implemented. Existing missions/economy/appliance functionality is retained. Native camera, reminders, account restart persistence and all requested manual journeys still need device/browser verification. This is a 2.5D app, not a real-time 3D engine.
+
+The original generated counter test was preserved locally as `test/widget_test.dart.original` and replaced by a meaningful approved-character asset smoke test. Tests cover economy, duplicate rewards, JSON save compatibility, coordinate conversion, placement and walking collisions. Consult `docs/DIGITAL_TWIN_REPORT.md` for measured build results.

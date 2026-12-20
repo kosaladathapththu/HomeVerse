@@ -4,8 +4,18 @@ import 'package:homeverse/world.dart';
 
 void main() {
   test('Isometric floor coordinates round-trip at mobile and tablet sizes', () {
-    for (final size in [const Size(320, 300), const Size(390, 375), const Size(480, 460)]) {
-      for (final p in [Offset.zero, const Offset(1, 0), const Offset(0, 1), const Offset(1, 1), const Offset(.35, .72)]) {
+    for (final size in [
+      const Size(320, 300),
+      const Size(390, 375),
+      const Size(480, 460)
+    ]) {
+      for (final p in [
+        Offset.zero,
+        const Offset(1, 0),
+        const Offset(0, 1),
+        const Offset(1, 1),
+        const Offset(.35, .72)
+      ]) {
         final back = floorCoordinates(size, floorPoint(size, p));
         expect(back.dx, closeTo(p.dx, 1e-9));
         expect(back.dy, closeTo(p.dy, 1e-9));
