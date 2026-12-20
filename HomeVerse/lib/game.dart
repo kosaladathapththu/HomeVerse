@@ -442,6 +442,16 @@ class GameState {
   }
 
   void refreshAlerts() {
+    final now = DateTime.now();
+    if (notifications && !habits.quiet(now)) {
+      for (final r in habits.scheduled(this, now).where((r) => r.reminder)) {
+        final parts = r.time.split(':');
+        final minutes = (int.tryParse(parts.first) ?? 9) * 60 + (int.tryParse(parts.last) ?? 0);
+        if (now.hour * 60 + now.minute >= minutes && !habits.done(r, now)) {
+          addAlert('Your routine', r.name, kind: 'routine', unique: 'habit-${habits.key(r, now)}');
+        }
+      }
+    }
     for (final a in appliances) {
       if (isDue(a)) {
         addAlert('Maintenance due', '${a['name']} needs attention.',

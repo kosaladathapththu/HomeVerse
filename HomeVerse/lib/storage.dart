@@ -32,6 +32,15 @@ bool equalHash(String a, String b) {
   return d == 0;
 }
 
+Future<void> createHabitTables(DatabaseExecutor db) async {
+  for (final table in ['habit_definitions', 'habit_occurrences', 'reward_transactions']) {
+    await db.execute('CREATE TABLE IF NOT EXISTS $table ('
+      'account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE, '
+      'entry_key TEXT NOT NULL, payload TEXT NOT NULL, '
+      'PRIMARY KEY(account_id, entry_key))');
+  }
+}
+
 class LocalStore {
   Database? _database;
   Future<Database> get db async {
@@ -42,7 +51,8 @@ class LocalStore {
         ? 'homeverse.db'
         : p.join(await getDatabasesPath(), 'homeverse.db');
     return _database ??= await openDatabase(path,
-        version: 1,
+        version: 2,
+        onUpgrade: (db, old, version) async { if (old < 2) await createHabitTables(db); },
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, version) async {
           final schema =
@@ -53,6 +63,7 @@ class LocalStore {
               .where((s) => s.isNotEmpty && !s.startsWith('PRAGMA'))) {
             await db.execute(command);
           }
+          await createHabitTables(db);
         });
   }
 
@@ -145,14 +156,28 @@ class LocalStore {
   }
 
   Future<void> save(String id, String json) async {
-    await (await db).insert(
-        'saves',
-        {
-          'account_id': id,
-          'state_json': json,
-          'updated_at': DateTime.now().toIso8601String()
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace);
+    final state = Map<String, dynamic>.from(jsonDecode(json) as Map);
+    final habits = Map<String, dynamic>.from(state['habits'] ?? {});
+    await (await db).transaction((t) async {
+      await t.insert('saves', {
+        'account_id': id, 'state_json': json,
+        'updated_at': DateTime.now().toIso8601String()
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      final entries = {
+        'habit_definitions': maps(habits['definitions']),
+        'habit_occurrences': maps(habits['history']),
+        'reward_transactions': maps(habits['transactions']),
+      };
+      for (final group in entries.entries) {
+        await t.delete(group.key, where: 'account_id = ?', whereArgs: [id]);
+        for (final row in group.value) {
+          await t.insert(group.key, {
+            'account_id': id, 'entry_key': row['key'] ?? row['id'],
+            'payload': jsonEncode(row)
+          });
+        }
+      }
+    });
   }
 
   Future<void> delete(String id) async {

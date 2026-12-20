@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
@@ -77,6 +78,20 @@ class ReminderService {
             priority: Priority.high),
         iOS: DarwinNotificationDetails());
     var id = 1;
+    for (var day = 0; day < 7; day++) {
+      final date = DateTime(now.year, now.month, now.day + day);
+      for (final r in g.habits.scheduled(g, date).where((r) => r.reminder)) {
+        final parts = r.time.split(':');
+        final when = DateTime(date.year, date.month, date.day,
+          int.tryParse(parts.first) ?? 9, int.tryParse(parts.last) ?? 0);
+        if (!when.isAfter(now) || g.habits.quiet(when) || g.habits.done(r, date)) continue;
+        try {
+          await plugin.zonedSchedule(id++, 'HomeVerse · Your routine', r.name,
+            tz.TZDateTime.from(when, tz.UTC), details,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle);
+        } catch (e) { debugPrint('Routine schedule: $e'); }
+      }
+    }
     for (final a in g.appliances.take(50)) {
       final d = DateTime.tryParse(a['nextService']?.toString() ?? '');
       if (d == null) continue;
@@ -104,11 +119,19 @@ class GameController extends ChangeNotifier {
   final AudioPlayer _audio = AudioPlayer();
   GameState game = GameState();
   String? accountId;
+  Timer? _clock;
   bool loading = true;
   String? error;
   Future<void> _writes = Future.value();
   Future<void> _reminderWrites = Future.value();
-  GameController(this.store, this.reminders);
+  GameController(this.store, this.reminders) {
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (accountId == null) return;
+      game.refreshAlerts();
+      persist().catchError((Object e) { error = 'Could not save reminders: $e'; });
+      notifyListeners();
+    });
+  }
   Future<void> init() async {
     try {
       final id = await store.session();
@@ -248,6 +271,7 @@ class GameController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _clock?.cancel();
     _audio.dispose();
     super.dispose();
   }
