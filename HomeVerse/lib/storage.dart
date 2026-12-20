@@ -45,8 +45,15 @@ Future<void> createHabitTables(DatabaseExecutor db) async {
   }
 }
 
+class SaveConflict implements Exception {
+  @override
+  String toString() =>
+      'Progress changed in another window. The latest save was loaded. Please repeat your action.';
+}
+
 class LocalStore {
   Database? _database;
+  final Map<String, String?> _expectedSaves = {};
   Future<Database> get db async {
     if (_database != null) return _database!;
     // Chrome uses SQLite WASM and IndexedDB. Mobile uses native SQLite.
@@ -155,6 +162,7 @@ class LocalStore {
     final a = await d.query('accounts', where: 'id = ?', whereArgs: [id]);
     if (a.isEmpty) return null;
     final r = await d.query('saves', where: 'account_id = ?', whereArgs: [id]);
+    _expectedSaves[id] = r.isEmpty ? null : r.first['state_json'] as String;
     return r.isEmpty
         ? GameState(name: a.first['name'] as String)
         : GameState.fromJson(Map<String, dynamic>.from(
@@ -165,6 +173,13 @@ class LocalStore {
     final state = Map<String, dynamic>.from(jsonDecode(json) as Map);
     final habits = Map<String, dynamic>.from(state['habits'] ?? {});
     await (await db).transaction((t) async {
+      final current =
+          await t.query('saves', where: 'account_id = ?', whereArgs: [id]);
+      final saved =
+          current.isEmpty ? null : current.first['state_json'] as String;
+      if (!_expectedSaves.containsKey(id) || saved != _expectedSaves[id]) {
+        throw SaveConflict();
+      }
       await t.insert(
           'saves',
           {
@@ -189,6 +204,7 @@ class LocalStore {
         }
       }
     });
+    _expectedSaves[id] = json;
   }
 
   Future<void> delete(String id) async {

@@ -9,6 +9,7 @@ Future<void> objectDetails(
     BuildContext context, GameController c, Responsibility r) async {
   final h = c.game.habits;
   final now = DateTime.now();
+  final due = r.due(now) || r.recurrence == 'Optional';
   final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -26,6 +27,9 @@ Future<void> objectDetails(
                         ? 'Explicitly confirm only after checking the actual object. HomeVerse is a reminder tool, not a home safety monitoring system. Your confirmation records your observation.'
                         : 'Complete this activity in your real home, then confirm here.'),
                     const SizedBox(height: 8),
+                    if (!due)
+                      const Text(
+                          'This activity is outside its scheduled day. Its next confirmation will be available when due.'),
                     Text(h.done(r, now)
                         ? 'Reward already collected for this occurrence.'
                         : '+${r.xp} XP · +${r.coins} coins'),
@@ -40,11 +44,12 @@ Future<void> objectDetails(
                 TextButton(
                     onPressed: () => Navigator.pop(ctx, 'na'),
                     child: const Text('Not applicable')),
-                FilledButton(
-                    onPressed: () => Navigator.pop(ctx, 'confirmed'),
-                    child: Text(r.safety
-                        ? 'I checked and confirm'
-                        : 'I completed this in real life')),
+                if (due)
+                  FilledButton(
+                      onPressed: () => Navigator.pop(ctx, 'confirmed'),
+                      child: Text(r.safety
+                          ? 'I checked and confirm'
+                          : 'I completed this in real life')),
               ]));
   if (choice == null) return;
   var earned = false;
@@ -57,12 +62,13 @@ Future<void> objectDetails(
       }
     });
     if (earned) await c.celebrate();
-    if (context.mounted)
+    if (context.mounted) {
       toast(
           context,
           earned
               ? '★ +${r.xp} XP · +${r.coins} coins'
               : 'Your observation was saved.');
+    }
   } catch (e) {
     if (context.mounted) toast(context, errorText(e));
   }
@@ -122,6 +128,10 @@ class _HabitDashboardState extends State<HabitDashboard> {
       builder: (context, _) {
         final c = widget.c, g = c.game, h = g.habits, now = DateTime.now();
         final tasks = h.scheduled(g, now);
+        final optional = h.definitions.where((r) =>
+            r.active &&
+            r.recurrence == 'Optional' &&
+            g.roomById(r.room) != null);
         final done = tasks.where((r) => h.done(r, now)).length;
         return ScreenBody([
           const PageTitle('Your daily rhythm', 'Better Habits, Better Life.',
@@ -161,8 +171,8 @@ class _HabitDashboardState extends State<HabitDashboard> {
             const GameCard(
                 child: Text(
                     'Confirm each observation after checking your real home. HomeVerse is a reminder tool, not a home safety monitoring system.')),
-          for (final r
-              in tasks.where((r) => filter == 'All' || r.routine == filter))
+          for (final r in [...tasks, ...optional]
+              .where((r) => filter == 'All' || r.routine == filter))
             GameCard(
                 onTap: () => objectDetails(context, c, r),
                 child: Row(children: [
@@ -247,6 +257,13 @@ class ResponsibilitySetup extends StatelessWidget {
                 const SectionTitle('Selected & custom activities'),
                 for (final r in c.game.habits.definitions)
                   SwitchListTile(
+                      secondary: IconButton(
+                          icon: const Icon(Icons.edit),
+                          tooltip: 'Edit schedule and object',
+                          onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                  builder: (_) =>
+                                      ResponsibilityForm(c, existing: r)))),
                       title: Text(r.name),
                       subtitle: Text('${r.recurrence} · ${r.time}'),
                       value: r.active,
@@ -262,7 +279,8 @@ class ResponsibilitySetup extends StatelessWidget {
 
 class ResponsibilityForm extends StatefulWidget {
   final GameController c;
-  const ResponsibilityForm(this.c, {super.key});
+  final Responsibility? existing;
+  const ResponsibilityForm(this.c, {this.existing, super.key});
   @override
   State<ResponsibilityForm> createState() => _ResponsibilityFormState();
 }
@@ -278,8 +296,36 @@ class _ResponsibilityFormState extends State<ResponsibilityForm> {
   DateTime start = dateOnly(DateTime.now());
   TimeOfDay time = const TimeOfDay(hour: 9, minute: 0);
   int interval = 7;
+  double objectX = .5, objectY = .5;
+  bool customPlacement = false;
   final weekdays = <int>{};
   bool reminder = false, safety = false, busy = false;
+  @override
+  void initState() {
+    super.initState();
+    final r = widget.existing;
+    if (r == null) return;
+    name.text = r.name;
+    description.text = r.description;
+    category.text = r.category;
+    room = r.room;
+    object = r.object;
+    recurrence = r.recurrence;
+    routine = r.routine;
+    priority = r.priority;
+    start = DateTime.tryParse(r.start) ?? start;
+    interval = r.interval.clamp(1, 90);
+    weekdays.addAll(r.weekdays);
+    reminder = r.reminder;
+    safety = r.safety;
+    customPlacement = r.x != null && r.y != null;
+    objectX = r.x ?? .5;
+    objectY = r.y ?? .5;
+    final parts = r.time.split(':');
+    time =
+        TimeOfDay(hour: int.parse(parts.first), minute: int.parse(parts.last));
+  }
+
   @override
   void dispose() {
     name.dispose();
@@ -309,25 +355,35 @@ class _ResponsibilityFormState extends State<ResponsibilityForm> {
     }
     setState(() => busy = true);
     try {
-      await widget.c.change(
-          (g) => g.habits.definitions.add(Responsibility(
-              id: newId(),
-              name: name.text.trim(),
-              description: description.text.trim(),
-              category: category.text.trim(),
-              room: room!,
-              object: object,
-              routine: routine,
-              recurrence: recurrence,
-              start: dayKey(start),
-              weekdays: weekdays.toList(),
-              interval: interval,
-              time:
-                  '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
-              priority: priority,
-              reminder: reminder,
-              safety: safety)),
-          sync: true);
+      await widget.c.change((g) {
+        final updated = Responsibility(
+            id: widget.existing?.id ?? newId(),
+            name: name.text.trim(),
+            description: description.text.trim(),
+            category: category.text.trim(),
+            room: room!,
+            object: object,
+            routine: routine,
+            recurrence: recurrence,
+            start: dayKey(start),
+            weekdays: weekdays.toList(),
+            interval: interval,
+            time:
+                '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}',
+            priority: priority,
+            reminder: reminder,
+            safety: safety,
+            x: customPlacement ? objectX : null,
+            y: customPlacement ? objectY : null,
+            active: widget.existing?.active ?? true);
+        final index =
+            g.habits.definitions.indexWhere((r) => r.id == updated.id);
+        if (index < 0) {
+          g.habits.definitions.add(updated);
+        } else {
+          g.habits.definitions[index] = updated;
+        }
+      }, sync: true);
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
@@ -363,6 +419,25 @@ class _ResponsibilityFormState extends State<ResponsibilityForm> {
             ],
             onChanged: (v) => setState(() => room = v)),
         select('Object', object, objectKinds, (v) => object = v),
+        SwitchListTile(
+            title: const Text('Choose object position in room'),
+            value: customPlacement,
+            onChanged: (v) => setState(() => customPlacement = v)),
+        if (customPlacement) ...[
+          const Text('Position along the floor axes'),
+          Slider(
+              value: objectX,
+              min: .08,
+              max: .92,
+              label: 'Across room',
+              onChanged: (v) => setState(() => objectX = v)),
+          Slider(
+              value: objectY,
+              min: .08,
+              max: .92,
+              label: 'Into room',
+              onChanged: (v) => setState(() => objectY = v)),
+        ],
         select('Routine', routine, routineNames, (v) => routine = v),
         select(
             'Recurrence',
@@ -444,12 +519,13 @@ class HabitRewards extends StatelessWidget {
             : g.habits.chest(g, DateTime.now());
       });
       if (earned) await c.celebrate();
-      if (context.mounted)
+      if (context.mounted) {
         toast(
             context,
             earned
                 ? 'Reward collected!'
                 : 'Keep making progress. Each reward can be collected once.');
+      }
     } catch (e) {
       if (context.mounted) toast(context, errorText(e));
     }
@@ -515,11 +591,20 @@ class HabitStatistics extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = c.game.habits, now = DateTime.now();
+    final weekStart = DateTime(now.year, now.month, now.day - now.weekday + 1);
+    final monthStart = DateTime(now.year, now.month);
     return Scaffold(
         appBar: AppBar(title: const Text('Every step counts')),
         body: ScreenBody([
           Text('Level ${c.game.level} · ${levelTitle(c.game.level)}'),
           Text('${h.history.length} real-life activities completed'),
+          Text('Today · ${(h.completionRate(now, now) * 100).round()}%'),
+          Text(
+              'This week · ${(h.completionRate(weekStart, now) * 100).round()}%'),
+          Text(
+              'This month · ${(h.completionRate(monthStart, now) * 100).round()}%'),
+          const Text(
+              'Completion rates use the daily schedules saved on days you opened HomeVerse.'),
           const SectionTitle('Last 7 days'),
           for (var i = 6; i >= 0; i--)
             Builder(builder: (_) {
@@ -545,6 +630,8 @@ class HabitStatistics extends StatelessWidget {
           Text(
               '${h.history.where((e) => e['date'].toString().startsWith(dayKey(now).substring(0, 7))).map((e) => e['date']).toSet().length} active days'),
           const SectionTitle('Activities to revisit'),
+          for (final entry in h.missed(now).take(5))
+            Text('${entry.$1} · ${entry.$2} previous occurrences'),
           for (final r
               in h.scheduled(c.game, now).where((r) => !h.done(r, now)))
             Text(r.name),

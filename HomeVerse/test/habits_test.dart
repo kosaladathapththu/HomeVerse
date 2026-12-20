@@ -131,4 +131,44 @@ void main() {
     expect(levelTitle(5), 'Responsible Resident');
     expect(levelTitle(50), 'HomeVerse Master');
   });
+  test('statistics retain historical schedules and identify missed occurrences',
+      () {
+    game.habits.recordPlan(game, monday);
+    final tomorrow = DateTime(2026, 12, 22);
+    game.habits.recordPlan(game, tomorrow);
+    game.habits.complete(game, task, tomorrow);
+    expect(game.habits.completionRate(monday, tomorrow), .5);
+    expect(game.habits.missed(tomorrow), [('Make bed', 1)]);
+    final restored = GameState.fromJson(jsonDecode(jsonEncode(game.toJson())));
+    expect(restored.habits.completionRate(monday, tomorrow), .5);
+  });
+  test('plant visual stays confirmed between scheduled care days', () {
+    final plant = Responsibility(
+        id: 'plant',
+        name: 'Water plant',
+        room: task.room,
+        start: dayKey(monday),
+        recurrence: 'Interval',
+        interval: 7);
+    game.habits.definitions.add(plant);
+    game.habits.complete(game, plant, monday);
+    expect(game.habits.state(plant, DateTime(2026, 12, 22)), 'confirmed');
+    expect(game.habits.state(plant, DateTime(2026, 12, 28)), 'unknown');
+    expect(game.habits.complete(game, plant, DateTime(2026, 12, 22)), false);
+  });
+  test('responsibility positions remain within the room', () {
+    for (var i = 0; i < 40; i++) {
+      final p = responsibilityPosition(task, i, 40);
+      expect(p.x, inInclusiveRange(.08, .92));
+      expect(p.y, inInclusiveRange(.08, .92));
+    }
+  });
+  test('furniture placement respects free responsibility objects', () {
+    final placedTask = Responsibility(id: 'sink', name: 'Wash dishes',
+      room: task.room, object: 'sink', x: .5, y: .5);
+    game.habits.definitions.add(placedTask);
+    expect(() => game.place('bed', task.room, .5, .5), throwsStateError);
+    expect(game.owned['bed'], 1);
+    expect(game.placements, isEmpty);
+  });
 }

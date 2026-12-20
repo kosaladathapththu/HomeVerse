@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'game.dart';
+import 'world.dart' show WorldAvatar;
 import 'services.dart';
 import 'theme.dart';
 import 'main.dart' show openPage;
@@ -113,130 +114,14 @@ class AvatarView extends StatelessWidget {
   final double size;
   const AvatarView(this.g, {this.size = 120, super.key});
   @override
-  Widget build(BuildContext context) {
-    final hair = switch (g.avatarHair) {
-      'Curly' => const Color(0xff43302b),
-      'Short' => const Color(0xff292d32),
-      'Golden' => const Color(0xffd59741),
-      _ => const Color(0xff624031)
-    };
-    final tone = switch (g.avatarTone) {
-      'Fair' => const Color(0xffffddc3),
-      'Deep' => const Color(0xff926047),
-      _ => const Color(0xffd9a47b)
-    };
-    final shirt = switch (g.avatarOutfit) {
-      'Green' => green,
-      'Purple' => purple,
-      'Gold' => gold,
-      _ => const Color(0xff58a8d8)
-    };
-    return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: const LinearGradient(colors: [sky, Color(0xffb9e9bd)]),
-            border: Border.all(color: Colors.white, width: 4),
-            boxShadow: [
-              BoxShadow(color: forest.withValues(alpha: .18), blurRadius: 8)
-            ]),
-        child: CustomPaint(
-            painter: AvatarPainter(
-                hair: hair, tone: tone, shirt: shirt, style: g.avatarHair)));
-  }
-}
-
-class AvatarPainter extends CustomPainter {
-  final Color hair, tone, shirt;
-  final String style;
-  AvatarPainter(
-      {required this.hair,
-      required this.tone,
-      required this.shirt,
-      required this.style});
-  @override
-  void paint(Canvas canvas, Size s) {
-    final w = s.width, h = s.height;
-    Paint p(Color c) => Paint()..color = c;
-    canvas.drawOval(
-        Rect.fromCenter(
-            center: Offset(w * .5, h * .94), width: w * .78, height: h * .50),
-        p(shirt));
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(
-            Rect.fromCenter(
-                center: Offset(w * .5, h * .69),
-                width: w * .20,
-                height: h * .22),
-            Radius.circular(w * .05)),
-        p(tone));
-    canvas.drawOval(
-        Rect.fromCenter(
-            center: Offset(w * .5, h * .44), width: w * .56, height: h * .63),
-        p(hair));
-    canvas.drawOval(
-        Rect.fromCenter(
-            center: Offset(w * .5, h * .49), width: w * .46, height: h * .49),
-        p(tone));
-    for (final x in [.27, .73]) {
-      canvas.drawCircle(Offset(w * x, h * .5), w * .055, p(tone));
-    }
-    if (style == 'Curly') {
-      for (int i = 0; i < 7; i++) {
-        final a = math.pi + i * math.pi / 6;
-        canvas.drawCircle(
-            Offset(w * .5 + math.cos(a) * w * .23,
-                h * .35 + math.sin(a) * h * .19),
-            w * .08,
-            p(hair));
-      }
-    } else {
-      final path = Path()
-        ..moveTo(w * .26, h * .38)
-        ..quadraticBezierTo(w * .24, h * .10, w * .5, h * .13)
-        ..quadraticBezierTo(w * .77, h * .13, w * .74, h * .39)
-        ..quadraticBezierTo(w * .49, h * .38, w * .41, h * .25)
-        ..quadraticBezierTo(w * .37, h * .35, w * .26, h * .38);
-      canvas.drawPath(path, p(hair));
-    }
-    for (final x in [.41, .59]) {
-      canvas.drawOval(
-          Rect.fromCenter(
-              center: Offset(w * x, h * .49),
-              width: w * .041,
-              height: h * .063),
-          p(const Color(0xff29322e)));
-      canvas.drawCircle(
-          Offset(w * x - .006 * w, h * .48), w * .007, p(Colors.white));
-    }
-    canvas.drawOval(
-        Rect.fromCenter(
-            center: Offset(w * .35, h * .55), width: w * .08, height: h * .035),
-        p(const Color(0xffdb8679).withValues(alpha: .6)));
-    canvas.drawOval(
-        Rect.fromCenter(
-            center: Offset(w * .65, h * .55), width: w * .08, height: h * .035),
-        p(const Color(0xffdb8679).withValues(alpha: .6)));
-    canvas.drawArc(
-        Rect.fromCenter(
-            center: Offset(w * .5, h * .57), width: w * .15, height: h * .1),
-        0,
-        math.pi,
-        false,
-        Paint()
-          ..color = const Color(0xff754838)
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeWidth = w * .018);
-  }
-
-  @override
-  bool shouldRepaint(AvatarPainter old) =>
-      old.hair != hair ||
-      old.tone != tone ||
-      old.shirt != shirt ||
-      old.style != style;
+  Widget build(BuildContext context) => Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(colors: [sky, Color(0xffb9e9bd)]),
+          border: Border.all(color: Colors.white, width: 4)),
+      child: Center(child: WorldAvatar(g, size: size * .55)));
 }
 
 class AvatarScreen extends StatelessWidget {
@@ -261,7 +146,20 @@ class AvatarScreen extends StatelessWidget {
                           ChoiceChip(
                               label: Text(v),
                               selected: selected == v,
-                              onSelected: (_) => c.change((g) => change(g, v)))
+                              onSelected: (_) {
+                                if (v == 'Green' && g.level < 5) {
+                                  toast(context,
+                                      'The Homekeeper outfit unlocks at level 5.');
+                                  return;
+                                }
+                                c
+                                    .change((g) => change(g, v))
+                                    .catchError((Object e) {
+                                  if (context.mounted) {
+                                    toast(context, errorText(e));
+                                  }
+                                });
+                              })
                       ])
                     ]));
             return ScreenBody([
@@ -270,11 +168,7 @@ class AvatarScreen extends StatelessWidget {
               GameCard(
                   color: const Color(0xffdcefc6),
                   child: Center(child: AvatarView(g, size: 190))),
-              choices('Hairstyle', ['Classic', 'Curly', 'Short', 'Golden'],
-                  g.avatarHair, (g, v) => g.avatarHair = v),
-              choices('Skin tone', ['Fair', 'Warm', 'Deep'], g.avatarTone,
-                  (g, v) => g.avatarTone = v),
-              choices('Outfit', ['Blue', 'Green', 'Purple', 'Gold'],
+              choices('Outfit · Green unlocks at level 5', ['Blue', 'Green'],
                   g.avatarOutfit, (g, v) => g.avatarOutfit = v),
               GameButton('Done',
                   icon: Icons.check_rounded,

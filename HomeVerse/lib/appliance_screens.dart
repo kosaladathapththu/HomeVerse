@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'game.dart';
+import 'habits.dart';
 import 'services.dart';
 import 'theme.dart';
 import 'main.dart' show openPage;
@@ -488,6 +489,32 @@ class ApplianceDetail extends StatelessWidget {
                       trailing: Text(textDate(e.$2),
                           style: const TextStyle(color: muted)))
               ])),
+              GameButton('Add maintenance to my responsibilities',
+                  icon: Icons.event_available, onPressed: () async {
+                try {
+                  await c.change((g) {
+                    final taskId = 'maintenance-$id-${a['nextService']}';
+                    if (g.habits.definitions.any((r) => r.id == taskId)) return;
+                    g.habits.definitions.add(Responsibility(
+                        id: taskId,
+                        name: 'Arrange maintenance for ${a['name']}',
+                        description:
+                            'Arrange appropriate care or a qualified service. Record completed work in the appliance service history.',
+                        room: a['room'].toString(),
+                        object: 'equipment',
+                        category: 'Maintenance',
+                        start: a['nextService']?.toString() ?? dayKey(),
+                        recurrence: 'Weekly',
+                        reminder: true));
+                  }, sync: true);
+                  if (context.mounted) {
+                    toast(context,
+                        'Maintenance responsibility added. Edit its schedule in Missions.');
+                  }
+                } catch (e) {
+                  if (context.mounted) toast(context, errorText(e));
+                }
+              }),
               GameButton('Mark service completed',
                   icon: Icons.check_circle_rounded,
                   onPressed: () => logService(context, a)),

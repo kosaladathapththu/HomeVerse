@@ -16,8 +16,12 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = c.game;
+    final now = DateTime.now();
+    final tasks = g.habits.scheduled(g, now);
+    final done = tasks.where((r) => g.habits.done(r, now)).length;
     return ScreenBody([
-      PageTitle('My home', 'Welcome, ${g.name}!', icon: Icons.cottage_rounded),
+      const PageTitle('My home', 'Better Habits, Better Life.',
+          icon: Icons.cottage_rounded),
       GameCard(
           color: const Color(0xffd7efc6),
           padding: const EdgeInsets.all(10),
@@ -60,7 +64,7 @@ class HomeScreen extends StatelessWidget {
           ])),
       Stats([
         ('${g.rooms.length}', 'Rooms', Icons.meeting_room_rounded, green),
-        ('${g.todayDone}/5', 'Missions', Icons.task_alt_rounded, purple),
+        ('$done/${tasks.length}', 'Habits', Icons.task_alt_rounded, purple),
         ('${g.dueCount}', 'Service due', Icons.build_circle_rounded, coral)
       ]),
       GameButton('Choose your real-life responsibilities',
@@ -99,17 +103,18 @@ class HomeScreen extends StatelessWidget {
               color: coral, size: 30),
           const SizedBox(width: 8),
           Expanded(
-              child: Text('${g.streak}-day completion streak',
+              child: Text(
+                  '${g.habits.history.length} real-life activities completed',
                   style: Theme.of(context).textTheme.titleMedium))
         ]),
         const SizedBox(height: 6),
         Text(
-            g.todayDone == 5
-                ? 'All missions completed! Come back tomorrow.'
-                : 'Complete today’s missions for a bonus of 40 XP, 30 coins and a gem.',
+            tasks.isNotEmpty && done == tasks.length
+                ? 'Your daily reward chest is ready in Missions.'
+                : 'Choose your responsibilities, explore your rooms and confirm real-life activities.',
             style: const TextStyle(color: muted)),
         const SizedBox(height: 10),
-        Progress(g.todayDone / 5),
+        Progress(tasks.isEmpty ? 0 : done / tasks.length),
         const SizedBox(height: 10),
         GameButton('View daily missions',
             onPressed: () => onTab(1), compact: true)

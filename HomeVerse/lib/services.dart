@@ -86,7 +86,9 @@ class ReminderService {
             int.tryParse(parts.first) ?? 9, int.tryParse(parts.last) ?? 0);
         if (!when.isAfter(now) ||
             g.habits.quiet(when) ||
-            g.habits.done(r, date)) continue;
+            g.habits.done(r, date)) {
+          continue;
+        }
         try {
           await plugin.zonedSchedule(id++, 'HomeVerse · Your routine', r.name,
               tz.TZDateTime.from(when, tz.UTC), details,
@@ -127,15 +129,14 @@ class GameController extends ChangeNotifier {
   bool loading = true;
   String? error;
   Future<void> _writes = Future.value();
+  Future<void> _changes = Future.value();
   Future<void> _reminderWrites = Future.value();
   GameController(this.store, this.reminders) {
     _clock = Timer.periodic(const Duration(seconds: 30), (_) {
       if (accountId == null) return;
-      game.refreshAlerts();
-      persist().catchError((Object e) {
+      change((_) {}).catchError((Object e) {
         error = 'Could not save reminders: $e';
       });
-      notifyListeners();
     });
   }
   Future<void> init() async {
@@ -162,7 +163,8 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> open(String id) async {
-    await _writes;
+    await _changes.catchError((Object _) {});
+    await _writes.catchError((Object _) {});
     await _reminderWrites;
     final loaded = await store.load(id);
     if (loaded == null) throw StateError('Account not found');
@@ -187,19 +189,30 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> change(void Function(GameState) fn,
-      {bool reward = false, bool sync = false}) async {
-    fn(game);
-    game.refreshAlerts();
-    notifyListeners();
-    try {
-      await persist();
-    } catch (e) {
-      error = 'Could not save progress: $e';
+      {bool reward = false, bool sync = false}) {
+    final operation = _changes.catchError((Object _) {}).then((_) async {
+      final previous = jsonEncode(game.toJson());
+      try {
+        fn(game);
+        game.refreshAlerts();
+        await persist();
+        error = null;
+      } catch (e) {
+        game = GameState.fromJson(
+            Map<String, dynamic>.from(jsonDecode(previous) as Map));
+        if (e is SaveConflict && accountId != null) {
+          game = await store.load(accountId!) ?? game;
+        }
+        error = 'Could not save progress: $e';
+        notifyListeners();
+        rethrow;
+      }
       notifyListeners();
-      rethrow;
-    }
-    if (reward) await celebrate();
-    if (sync) await syncReminders();
+      if (reward) await celebrate();
+      if (sync) await syncReminders();
+    });
+    _changes = operation;
+    return operation;
   }
 
   Future<void> celebrate() async {
@@ -225,7 +238,8 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    await _writes;
+    await _changes.catchError((Object _) {});
+    await _writes.catchError((Object _) {});
     await _reminderWrites;
     await store.setSession(null);
     await reminders.clear();
@@ -235,9 +249,10 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> deleteAccount() async {
+    await _changes.catchError((Object _) {});
     final id = accountId;
     if (id == null) return;
-    await _writes;
+    await _writes.catchError((Object _) {});
     await _reminderWrites;
     await reminders.clear();
     await store.delete(id);

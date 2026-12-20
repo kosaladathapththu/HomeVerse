@@ -330,6 +330,27 @@ class GameState {
 
   int available(String id) => max(
       0, (owned[id] ?? 0) - placements.where((p) => p['item'] == id).length);
+  List<Map<String, dynamic>> roomObstacles(String room) {
+    final tasks =
+        habits.definitions.where((r) => r.active && r.room == room).toList();
+    final devices = appliances.where((a) => a['room'] == room).toList();
+    return [
+      ...placements.where((p) => p['room'] == room),
+      for (var i = 0; i < tasks.length; i++)
+        {
+          'id': tasks[i].id,
+          'x': responsibilityPosition(tasks[i], i, tasks.length).x,
+          'y': responsibilityPosition(tasks[i], i, tasks.length).y,
+        },
+      for (var i = 0; i < devices.length; i++)
+        {
+          'id': devices[i]['id'],
+          'x': .12 + (i % 4) * .22,
+          'y': .12 + (i ~/ 4) * .18,
+        },
+    ];
+  }
+
   bool buy(Item item) {
     if (coins < item.price || level < item.level) return false;
     coins -= item.price;
@@ -342,7 +363,7 @@ class GameState {
     x = snapFloor(x);
     y = snapFloor(y);
     if (roomById(room) == null || available(item) < 1) return false;
-    if (!clearFloor(x, y, placements.where((p) => p['room'] == room))) {
+    if (!clearFloor(x, y, roomObstacles(room))) {
       throw StateError('Choose a clear floor tile.');
     }
     placements.add({
@@ -361,7 +382,7 @@ class GameState {
       if (p['id'] == id) {
         x = snapFloor(x);
         y = snapFloor(y);
-        if (!clearFloor(x, y, placements.where((q) => q['room'] == p['room']),
+        if (!clearFloor(x, y, roomObstacles(p['room'].toString()),
             ignore: id)) {
           throw StateError('Furniture overlaps another object or wall.');
         }
@@ -443,6 +464,7 @@ class GameState {
 
   void refreshAlerts() {
     final now = DateTime.now();
+    habits.recordPlan(this, now);
     if (notifications && !habits.quiet(now)) {
       for (final r in habits.scheduled(this, now).where((r) => r.reminder)) {
         final parts = r.time.split(':');

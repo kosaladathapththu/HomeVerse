@@ -9,6 +9,7 @@ class Responsibility {
   final String recurrence, start, time, priority;
   final List<int> weekdays;
   final int interval, xp, coins;
+  final double? x, y;
   bool active, reminder;
   final bool safety;
   Responsibility(
@@ -27,6 +28,8 @@ class Responsibility {
       this.interval = 1,
       this.xp = 20,
       this.coins = 10,
+      this.x,
+      this.y,
       this.active = true,
       this.reminder = false,
       this.safety = false});
@@ -47,6 +50,8 @@ class Responsibility {
       interval: asInt(j['interval'], 1),
       xp: asInt(j['xp'], 20),
       coins: asInt(j['coins'], 10),
+      x: j['x'] == null ? null : asDouble(j['x']),
+      y: j['y'] == null ? null : asDouble(j['y']),
       active: j['active'] ?? true,
       reminder: j['reminder'] ?? false,
       safety: j['safety'] ?? false);
@@ -67,6 +72,8 @@ class Responsibility {
         'interval': interval,
         'xp': xp,
         'coins': coins,
+        'x': x,
+        'y': y,
         'active': active,
         'reminder': reminder,
         'safety': safety
@@ -89,6 +96,16 @@ class Responsibility {
 }
 
 const routineNames = ['Morning', 'Leaving home', 'Evening', 'Anytime'];
+
+({double x, double y}) responsibilityPosition(
+    Responsibility r, int index, int total) {
+  final rows = (total / 4).ceil().clamp(1, 1000);
+  return (
+    x: (r.x ?? .16 + (index % 4) * .21).clamp(.08, .92),
+    y: (r.y ?? .28 + (index ~/ 4) * (.54 / rows)).clamp(.08, .92)
+  );
+}
+
 const objectKinds = [
   'bed',
   'pillows',
@@ -214,6 +231,7 @@ class HabitProgress {
   final Map<String, String> states;
   final List<Map<String, dynamic>> history, transactions;
   final Set<String> bonuses, collectibles;
+  final Map<String, List<Map<String, dynamic>>> plans;
   int quietStart, quietEnd;
   HabitProgress(
       {List<Responsibility>? definitions,
@@ -222,6 +240,7 @@ class HabitProgress {
       List<Map<String, dynamic>>? transactions,
       Set<String>? bonuses,
       Set<String>? collectibles,
+      Map<String, List<Map<String, dynamic>>>? plans,
       this.quietStart = 22,
       this.quietEnd = 7})
       : definitions = definitions ?? [],
@@ -229,7 +248,8 @@ class HabitProgress {
         history = history ?? [],
         transactions = transactions ?? [],
         bonuses = bonuses ?? {},
-        collectibles = collectibles ?? {};
+        collectibles = collectibles ?? {},
+        plans = plans ?? {};
   factory HabitProgress.fromJson(Map<String, dynamic> j) => HabitProgress(
       definitions: maps(j['definitions']).map(Responsibility.fromJson).toList(),
       states: Map<String, String>.from(j['states'] ?? {}),
@@ -237,6 +257,8 @@ class HabitProgress {
       transactions: maps(j['transactions']),
       bonuses: Set<String>.from(j['bonuses'] ?? []),
       collectibles: Set<String>.from(j['collectibles'] ?? []),
+      plans: (j['plans'] as Map? ?? {})
+          .map((key, value) => MapEntry(key.toString(), maps(value))),
       quietStart: asInt(j['quietStart'], 22),
       quietEnd: asInt(j['quietEnd'], 7));
   Map<String, dynamic> toJson() => {
@@ -246,6 +268,7 @@ class HabitProgress {
         'transactions': transactions,
         'bonuses': bonuses.toList(),
         'collectibles': collectibles.toList(),
+        'plans': plans,
         'quietStart': quietStart,
         'quietEnd': quietEnd
       };
@@ -253,14 +276,65 @@ class HabitProgress {
   List<Responsibility> scheduled(GameState g, DateTime now) => definitions
       .where((r) => r.due(now) && g.roomById(r.room) != null)
       .toList();
-  String state(Responsibility r, DateTime now) =>
-      states[key(r, now)] ?? 'unknown';
+
+  void recordPlan(GameState g, DateTime now) {
+    plans[dayKey(now)] = [
+      for (final r in scheduled(g, now))
+        {'id': r.id, 'name': r.name, 'routine': r.routine}
+    ];
+  }
+
+  double completionRate(DateTime from, DateTime through) {
+    var total = 0, completed = 0;
+    for (final entry in plans.entries) {
+      final date = DateTime.parse(entry.key);
+      if (date.isBefore(dateOnly(from)) || date.isAfter(dateOnly(through))) {
+        continue;
+      }
+      total += entry.value.length;
+      completed += entry.value
+          .where(
+              (r) => history.any((h) => h['key'] == '${entry.key}:${r['id']}'))
+          .length;
+    }
+    return total == 0 ? 0 : completed / total;
+  }
+
+  List<(String, int)> missed(DateTime before) {
+    final counts = <String, int>{};
+    for (final entry in plans.entries) {
+      if (!DateTime.parse(entry.key).isBefore(dateOnly(before))) continue;
+      for (final r in entry.value) {
+        if (!history.any((h) => h['key'] == '${entry.key}:${r['id']}')) {
+          final name = r['name'].toString();
+          counts[name] = (counts[name] ?? 0) + 1;
+        }
+      }
+    }
+    return counts.entries.map((e) => (e.key, e.value)).toList()
+      ..sort((a, b) => b.$2.compareTo(a.$2));
+  }
+
+  String state(Responsibility r, DateTime now) {
+    final current = states[key(r, now)];
+    if (current != null) return current;
+    if (r.due(now) || r.recurrence == 'Optional') return 'unknown';
+    final previous = states.keys
+        .where((k) =>
+            k.endsWith(':${r.id}') &&
+            k.substring(0, 10).compareTo(dayKey(now)) <= 0)
+        .toList()
+      ..sort();
+    return previous.isEmpty ? 'unknown' : states[previous.last]!;
+  }
+
   bool done(Responsibility r, DateTime now) =>
       history.any((h) => h['key'] == key(r, now));
 
   void mark(Responsibility r, String value, DateTime now) {
-    if (!['unknown', 'na'].contains(value))
+    if (!['unknown', 'na'].contains(value)) {
       throw ArgumentError('Invalid state');
+    }
     states[key(r, now)] = value;
   }
 
@@ -268,7 +342,9 @@ class HabitProgress {
     if (!definitions.contains(r) ||
         !r.active ||
         g.roomById(r.room) == null ||
-        (!r.due(now) && r.recurrence != 'Optional')) return false;
+        (!r.due(now) && r.recurrence != 'Optional')) {
+      return false;
+    }
     final occurrence = key(r, now);
     states[occurrence] = 'confirmed';
     if (done(r, now)) return false;
@@ -293,9 +369,13 @@ class HabitProgress {
         _bonus(g, '${dayKey(now)}:routine:$routine', 50, 25, now);
       }
     }
-    if (history.length >= 1) collectibles.add('First bloom');
-    if (history.length >= 7) collectibles.add('Cozy fern');
-    if (history.length >= 20) collectibles.add('Miniature cottage');
+    if (history.isNotEmpty) collectibles.add('First bloom');
+    if (history.length >= 7 && collectibles.add('Cozy fern')) {
+      g.owned['plant'] = (g.owned['plant'] ?? 0) + 1;
+    }
+    if (history.length >= 20 && collectibles.add('Miniature cottage')) {
+      g.owned['shelf'] = (g.owned['shelf'] ?? 0) + 1;
+    }
     if (g.level >= 5) collectibles.add('Homekeeper outfit');
     if (g.level >= 10) collectibles.add('Companion cat');
     if (g.level >= 15) collectibles.add('Garden expansion');

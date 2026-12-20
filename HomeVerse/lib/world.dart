@@ -146,8 +146,24 @@ class WorldAvatar extends StatelessWidget {
       child: SizedBox(
           width: size,
           height: size * 1.65,
-          child: Image.asset('assets/art/hero_avatar.png',
-              cacheWidth: 256, fit: BoxFit.contain)));
+          child: Stack(children: [
+            Positioned(
+                left: size * .22,
+                right: size * .22,
+                bottom: 0,
+                height: size * .15,
+                child: DecoratedBox(
+                    decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(100),
+                        color: const Color(0x40312c26)))),
+            Positioned.fill(
+                child: Image.asset(
+                    game.avatarOutfit == 'Green'
+                        ? 'assets/art/habit_avatar_green.png'
+                        : 'assets/art/hero_avatar.png',
+                    cacheWidth: 256,
+                    fit: BoxFit.contain)),
+          ])));
 }
 
 String roomProp(String type) => switch (type) {
@@ -161,6 +177,7 @@ String roomProp(String type) => switch (type) {
     };
 Widget sprite(String name, {double? width, double? height}) =>
     Image.asset('assets/art/$name.png',
+        cacheWidth: 256,
         width: width,
         height: height,
         fit: BoxFit.contain,
@@ -430,7 +447,7 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
   void walk(Offset pos) {
     final target = Offset(
         pos.dx.clamp(.08, .92).toDouble(), pos.dy.clamp(.08, .92).toDouble());
-    final objects = c.game.placements.where((p) => p['room'] == widget.id);
+    final objects = c.game.roomObstacles(widget.id);
     if (!clearWalk(player.dx, player.dy, target.dx, target.dy, objects)) {
       toast(context, 'Walk around the furniture.');
       return;
@@ -704,6 +721,11 @@ class RoomStage extends StatelessWidget {
                   .toList();
               final night =
                   DateTime.now().hour < 6 || DateTime.now().hour >= 19;
+              final lightsOff = game.habits.definitions.any((r) =>
+                  r.active &&
+                  r.room == room['id'] &&
+                  r.object == 'lamp' &&
+                  game.habits.state(r, DateTime.now()) == 'confirmed');
               return InteractiveViewer(
                   minScale: 1,
                   maxScale: 2.5,
@@ -770,14 +792,14 @@ class RoomStage extends StatelessWidget {
                                       ]))))
                         ));
                       }
-                      final responsibilities = game.habits
-                          .scheduled(game, DateTime.now())
-                          .where((r) => r.room == room['id'])
+                      final responsibilities = game.habits.definitions
+                          .where((r) => r.active && r.room == room['id'])
                           .toList();
                       for (var i = 0; i < responsibilities.length; i++) {
                         final r = responsibilities[i];
-                        final point =
-                            Offset(.16 + (i % 4) * .21, .36 + (i ~/ 4) * .17);
+                        final position = responsibilityPosition(
+                            r, i, responsibilities.length);
+                        final point = Offset(position.x, position.y);
                         final at = floorPoint(size, point);
                         nodes.add((
                           point.dx + point.dy,
@@ -813,11 +835,13 @@ class RoomStage extends StatelessWidget {
                             child: RoomBackdrop(
                                 wall: asInt(room['wall']),
                                 floor: asInt(room['floor']))),
-                        if (night)
-                          Positioned.fill(
-                              child: IgnorePointer(
-                                  child: ColoredBox(
-                                      color: const Color(0x30312866)))),
+                        Positioned.fill(
+                            child: IgnorePointer(
+                                child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 600),
+                                    color: night || lightsOff
+                                        ? const Color(0x30312866)
+                                        : Colors.transparent))),
                         Positioned.fill(
                             child: GestureDetector(
                                 behavior: HitTestBehavior.opaque,
@@ -868,14 +892,14 @@ class HabitObjectSprite extends StatelessWidget {
     final kind = responsibility.object;
     final confirmed = state == 'confirmed';
     final art = switch (kind) {
-      'bed' || 'pillows' => 'bed',
+      'bed' || 'pillows' => confirmed ? 'bed' : 'habit_bed_untidy',
       'sofa' || 'cushions' => 'sofa',
       'clothes' => 'wardrobe',
       'desk' || 'surface' || 'utensils' => 'desk',
       'plant' || 'garden' => 'plant',
       'books' || 'study' => 'shelf',
       'computer' => 'tv',
-      'sink' => 'habit_sink',
+      'sink' => confirmed ? 'habit_sink_clean' : 'habit_sink',
       'washer' || 'fridge' || 'tv' || 'lamp' => kind,
       _ => '',
     };
@@ -897,14 +921,17 @@ class HabitObjectSprite extends StatelessWidget {
                       opacity: state == 'na' ? .35 : 1,
                       child: art.isEmpty
                           ? Icon(objectIcon(kind), size: 38, color: forest)
-                          : sprite(art))),
+                          : AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 450),
+                              child: KeyedSubtree(
+                                  key: ValueKey(art), child: sprite(art))))),
               if (!confirmed && !responsibility.safety && state != 'na')
                 const Positioned(
                     left: 5,
                     bottom: 2,
                     child: Icon(Icons.scatter_plot,
                         color: Color(0xff936947), size: 22)),
-              if (kind == 'lamp' && !confirmed)
+              if (kind == 'plant' && confirmed)
                 Positioned.fill(
                     child: IgnorePointer(
                         child: DecoratedBox(
