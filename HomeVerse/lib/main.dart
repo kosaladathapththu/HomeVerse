@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'world.dart';
+import 'habit_screens.dart';
 import 'package:flutter/services.dart';
 import 'storage.dart';
 import 'services.dart';
@@ -505,7 +506,7 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
                 ]),
             body: IndexedStack(index: index, children: [
               HomeScreen(c, onTab: tab),
-              MissionsScreen(c),
+              HabitDashboard(c),
               BuilderScreen(c),
               InventoryScreen(c),
               ProfileScreen(c)

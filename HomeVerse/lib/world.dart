@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'game.dart';
+import 'habits.dart';
+import 'habit_screens.dart';
 import 'placement.dart';
 import 'theme.dart';
 import 'services.dart';
@@ -528,7 +530,8 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                   player: player,
                   onWalk: walk,
                   onDecorate: decorate,
-                  onAppliance: openAppliance),
+                  onAppliance: openAppliance,
+                  onResponsibility: (r) => objectDetails(context, c, r)),
               Row(children: [
                 Expanded(
                     child: GameButton('Tidy room',
@@ -677,6 +680,7 @@ class RoomStage extends StatelessWidget {
   final ValueChanged<Offset> onWalk;
   final VoidCallback onDecorate;
   final ValueChanged<Map<String, dynamic>> onAppliance;
+  final ValueChanged<Responsibility>? onResponsibility;
   const RoomStage(
       {super.key,
       required this.game,
@@ -684,7 +688,7 @@ class RoomStage extends StatelessWidget {
       required this.player,
       required this.onWalk,
       required this.onDecorate,
-      required this.onAppliance});
+      required this.onAppliance, this.onResponsibility});
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(24),
@@ -764,6 +768,18 @@ class RoomStage extends StatelessWidget {
                                                   color: coral, size: 20))
                                       ]))))
                         ));
+                      }
+                                            final responsibilities = game.habits.scheduled(game, DateTime.now())
+                          .where((r) => r.room == room['id']).toList();
+                      for (var i = 0; i < responsibilities.length; i++) {
+                        final r = responsibilities[i];
+                        final point = Offset(.16 + (i % 4) * .21, .36 + (i ~/ 4) * .17);
+                        final at = floorPoint(size, point);
+                        nodes.add((point.dx + point.dy, Positioned(
+                          left: at.dx - 27, top: at.dy - 48, width: 54, height: 55,
+                          child: GestureDetector(onTap: () => onResponsibility?.call(r),
+                            child: Semantics(button: true, label: r.name,
+                              child: HabitObjectSprite(r, game.habits.state(r, DateTime.now())))))));
                       }
                       final at = floorPoint(size, actor);
                       nodes.add((
