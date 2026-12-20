@@ -23,6 +23,19 @@ HomeVerse is an offline-first, gamified home-care simulation. Create a virtual h
 
 For macOS/Linux with an Android toolchain installed, run `bash scripts/bootstrap_android.sh`, followed by `flutter run`. Python 3 is required by that script.
 
+## Chrome preview (Windows / web)
+
+From the nested `HomeVerse` project directory containing `pubspec.yaml`, stop any running Flutter session and run:
+
+```powershell
+flutter create --platforms=web --project-name homeverse .
+flutter pub get
+dart run sqflite_common_ffi_web:setup
+flutter run -d chrome --web-port=8080
+```
+
+Run the `flutter create` command only if the `web/` folder is missing. The SQLite setup generates `web/sqlite3.wasm` and `web/sqflite_sw.js`. Keep the same browser profile, hostname and port to retain browser-local game saves. This is a separate local database from Android, with no cloud synchronization. Browser storage can be cleared by the browser or user. In Chrome press F12, then Ctrl+Shift+M, and select a mobile viewport (390 × 844 is the design size). Web photos are saved in the local game state; native scheduled notifications are disabled on the web, but in-app alerts remain available. Use Android for testing native device functions.
+
 ### Build an Android APK
 
 After a successful local run:

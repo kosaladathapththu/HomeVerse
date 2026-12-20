@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'game.dart';
 
 // Local-only PBKDF2-HMAC-SHA256. This is not cloud authentication.
@@ -18,10 +19,16 @@ String passwordHash(List<String> args){
 bool equalHash(String a,String b){if(a.length!=b.length)return false;var d=0;for(var i=0;i<a.length;i++){d|=a.codeUnitAt(i)^b.codeUnitAt(i);}return d==0;}
 class LocalStore {
   Database? _database;
-  Future<Database> get db async=>_database??=await openDatabase(p.join(await getDatabasesPath(),'homeverse.db'),version:1,onConfigure:(db)=>db.execute('PRAGMA foreign_keys = ON'),onCreate:(db,version)async{
+  Future<Database> get db async {
+    if (_database != null) return _database!;
+    // Chrome uses SQLite WASM and IndexedDB. Mobile uses native SQLite.
+    if (kIsWeb) databaseFactory = databaseFactoryFfiWeb;
+    final path = kIsWeb ? 'homeverse.db' : p.join(await getDatabasesPath(), 'homeverse.db');
+    return _database ??= await openDatabase(path, version:1,onConfigure:(db)=>db.execute('PRAGMA foreign_keys = ON'),onCreate:(db,version)async{
     final schema=await rootBundle.loadString('assets/database/schema.sql');
     for(final command in schema.split(';').map((s)=>s.trim()).where((s)=>s.isNotEmpty&&!s.startsWith('PRAGMA'))){await db.execute(command);}
-  });
+    });
+  }
   Future<String?> session() async {final r=await (await db).query('settings',where:'key = ?',whereArgs:['session']);return r.isEmpty?null:r.first['value'] as String;}
   Future<void> setSession(String? id) async {final d=await db;if(id==null){await d.delete('settings',where:'key = ?',whereArgs:['session']);}else{await d.insert('settings',{'key':'session','value':id},conflictAlgorithm:ConflictAlgorithm.replace);}}
   Future<String> guest()async{final d=await db;await d.insert('accounts',{'id':'guest','email':'guest@local.invalid','name':'Guest','salt':'','password_hash':'','created_at':DateTime.now().toIso8601String()},conflictAlgorithm:ConflictAlgorithm.ignore);return 'guest';}
