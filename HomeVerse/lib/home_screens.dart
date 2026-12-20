@@ -358,8 +358,11 @@ class MissionsScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     Progress(g.todayDone / 5),
                     const SizedBox(height: 8),
-                    const Text('Complete all five for a daily bonus!',
-                        style: TextStyle(
+                    Text(
+                        g.todayDone == 5
+                            ? 'All daily tasks done! Daily bonus collected.'
+                            : '${5 - g.todayDone} tasks left. Complete all five for a daily bonus!',
+                        style: const TextStyle(
                             color: forest, fontWeight: FontWeight.w700))
                   ])),
           Stats([
@@ -379,69 +382,125 @@ class MissionsScreen extends StatelessWidget {
           ]),
           for (final m in dailyMissions)
             GameCard(
+                color: g.isDone(m.id)
+                    ? const Color(0xffe0f3e5)
+                    : const Color(0xfffffdf7),
                 child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                  Container(
-                      padding: const EdgeInsets.all(11),
-                      decoration: BoxDecoration(
-                          color: roomColors[m.icon],
-                          borderRadius: BorderRadius.circular(16)),
-                      child: Icon(icons[m.icon], color: forest, size: 28)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        Text(m.name,
-                            style: Theme.of(context).textTheme.titleMedium),
-                        Text(m.detail,
-                            style: const TextStyle(color: muted, fontSize: 12)),
-                        const SizedBox(height: 7),
-                        Wrap(spacing: 6, children: [
-                          Tag('+${m.xp} XP', color: purple),
-                          Tag('+${m.coins} coins', color: forest)
-                        ]),
-                        const SizedBox(height: 10),
-                        GameButton(g.isDone(m.id) ? 'Completed' : 'Mark done',
-                            compact: true,
-                            icon: g.isDone(m.id)
-                                ? Icons.check_circle
-                                : Icons.check_rounded,
-                            onPressed: g.isDone(m.id)
-                                ? null
-                                : () async {
-                                    if (m.id == 'energy' &&
-                                        !g.energy.any(
-                                            (e) => e['date'] == dayKey())) {
-                                      openPage(context, EnergyScreen(c));
-                                      toast(context,
-                                          'Log today’s reading first.');
-                                      return;
-                                    }
-                                    String room = g.activeRoom;
-                                    if (['clean', 'plants', 'organize']
-                                        .contains(m.id)) {
-                                      final selected =
-                                          await chooseRoom(context, g);
-                                      if (selected == null) return;
-                                      room = selected;
-                                    }
-                                    try {
-                                      await c.change(
-                                          (g) => g.completeMission(m.id,
-                                              roomId: room),
-                                          reward: true);
-                                      if (!context.mounted) return;
-                                      toast(context,
-                                          'Mission complete! +${m.xp} XP');
-                                    } catch (e) {
-                                      if (!context.mounted) return;
-                                      toast(context, errorText(e));
-                                    }
-                                  })
-                      ]))
-                ])),
+                      Container(
+                          padding: const EdgeInsets.all(11),
+                          decoration: BoxDecoration(
+                              color: roomColors[m.icon],
+                              borderRadius: BorderRadius.circular(16)),
+                          child: Icon(
+                              g.isDone(m.id)
+                                  ? Icons.check_circle_rounded
+                                  : icons[m.icon],
+                              color: forest,
+                              size: 28)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(m.name,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(
+                                        decoration: g.isDone(m.id)
+                                            ? TextDecoration.lineThrough
+                                            : null)),
+                            const SizedBox(height: 6),
+                            Tag(g.isDone(m.id) ? 'DONE TODAY' : 'TO DO',
+                                icon: g.isDone(m.id)
+                                    ? Icons.check_circle_rounded
+                                    : Icons.radio_button_unchecked,
+                                color: g.isDone(m.id) ? forest : purple),
+                            Text(m.detail,
+                                style: const TextStyle(
+                                    color: muted, fontSize: 12)),
+                            const SizedBox(height: 7),
+                            if (g.isDone(m.id))
+                              const Text(
+                                  'Rewards collected • Available again tomorrow',
+                                  style: TextStyle(
+                                      color: forest,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700)),
+                            if (!g.isDone(m.id))
+                              Wrap(spacing: 6, children: [
+                                Tag('+${m.xp} XP', color: purple),
+                                Tag('+${m.coins} coins', color: forest)
+                              ]),
+                            const SizedBox(height: 10),
+                            if (!g.isDone(m.id))
+                              GameButton('Mark as done',
+                                  compact: true,
+                                  icon: g.isDone(m.id)
+                                      ? Icons.check_circle
+                                      : Icons.check_rounded,
+                                  onPressed: g.isDone(m.id)
+                                      ? null
+                                      : () async {
+                                          final confirmed = await showDialog<
+                                                  bool>(
+                                              context: context,
+                                              builder: (ctx) => AlertDialog(
+                                                      title: Text(
+                                                          'Complete: ${m.name}?'),
+                                                      content: const Text(
+                                                          'Confirm only after completing this task in your real home. Your reward can be collected once today.'),
+                                                      actions: [
+                                                        TextButton(
+                                                            onPressed: () =>
+                                                                Navigator.pop(
+                                                                    ctx, false),
+                                                            child: const Text(
+                                                                'Not yet')),
+                                                        FilledButton(
+                                                            onPressed: () =>
+                                                                Navigator.pop(
+                                                                    ctx, true),
+                                                            child: const Text(
+                                                                'Yes, done'))
+                                                      ]));
+                                          if (confirmed != true ||
+                                              !context.mounted) {
+                                            return;
+                                          }
+                                          if (m.id == 'energy' &&
+                                              !g.energy.any((e) =>
+                                                  e['date'] == dayKey())) {
+                                            openPage(context, EnergyScreen(c));
+                                            toast(context,
+                                                'Log today’s reading first.');
+                                            return;
+                                          }
+                                          String room = g.activeRoom;
+                                          if (['clean', 'plants', 'organize']
+                                              .contains(m.id)) {
+                                            final selected =
+                                                await chooseRoom(context, g);
+                                            if (selected == null) return;
+                                            room = selected;
+                                          }
+                                          try {
+                                            await c.change(
+                                                (g) => g.completeMission(m.id,
+                                                    roomId: room),
+                                                reward: true);
+                                            if (!context.mounted) return;
+                                            toast(context,
+                                                'Mission complete! +${m.xp} XP');
+                                          } catch (e) {
+                                            if (!context.mounted) return;
+                                            toast(context, errorText(e));
+                                          }
+                                        })
+                          ]))
+                    ])),
           const GameCard(
               color: Color(0xffffe8bd),
               child: Text(
@@ -600,8 +659,8 @@ class _RoomCanvasState extends State<RoomCanvas> {
                                     border: widget.selected == id
                                         ? Border.all(color: gold, width: 3)
                                         : null),
-                                child: Transform.rotate(
-                                    angle: asInt(p['rotation']) * math.pi / 2,
+                                child: Transform.flip(
+                                    flipX: asInt(p['rotation']).isOdd,
                                     child: Image.asset(
                                         'assets/art/${item.art}.png',
                                         fit: BoxFit.contain,

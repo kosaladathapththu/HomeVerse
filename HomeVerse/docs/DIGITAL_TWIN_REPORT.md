@@ -62,3 +62,9 @@ flutter build apk --debug
 ```
 
 Existing unrelated analysis options, lockfile, web scaffold, reference directory and metadata changes are retained in the working tree. The original local counter test is backed up at test/widget_test.dart.original.
+
+## Catalogue and daily task polish
+
+Replaced ten furniture sprites and added five appliance sprites using newly generated, matching product artwork. Illustrations are individual PNG assets; the shared Art widget uses consistent padded backgrounds and contained sizing for products. Catalogue images no longer use screenshot crops with embedded badges. Completed daily missions now have a green card, check icon, DONE TODAY badge, struck-through title and reward-collected message; only pending tasks show Mark as done. A confirmation dialog precedes rewards. Existing daily keys continue preventing duplicate rewards and reset task availability on the next local date.
+
+Latest checks: flutter analyze passed with no issues; all 15 tests passed using TEMP/TMP on D: because C: is full. A live browser restart retained the existing account and loaded the upgraded room. Full manual QA remains unfinished.

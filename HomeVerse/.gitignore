@@ -8,3 +8,4 @@ android/.gradle/
 *.iml
 .DS_Store
 .gradle-cache/
+.tool-temp/

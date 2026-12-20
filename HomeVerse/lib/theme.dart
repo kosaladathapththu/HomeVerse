@@ -89,16 +89,61 @@ class Art extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
       borderRadius: BorderRadius.circular(radius),
-      child: Image.asset('assets/art/$name.jpg',
+      child: Container(
           height: height,
           width: width,
-          fit: fit,
-          errorBuilder: (_, __, ___) => Container(
-              height: height ?? 72,
-              width: width ?? 72,
-              color: sky,
-              child: const Icon(Icons.image_not_supported_outlined,
-                  color: forest))));
+          padding: const {
+            'bed',
+            'woodbed',
+            'sofa',
+            'wardrobe',
+            'desk',
+            'shelf',
+            'beanbag',
+            'lamp',
+            'plant',
+            'tv',
+            'ac',
+            'fridge',
+            'washer',
+            'heater',
+            'fan'
+          }.contains(name)
+              ? const EdgeInsets.all(10)
+              : EdgeInsets.zero,
+          decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xfff4f7ec), Color(0xffe6eddc)])),
+          child: Image.asset(
+              'assets/art/$name.${const {
+                'bed',
+                'woodbed',
+                'sofa',
+                'wardrobe',
+                'desk',
+                'shelf',
+                'beanbag',
+                'lamp',
+                'plant',
+                'tv',
+                'ac',
+                'fridge',
+                'washer',
+                'heater',
+                'fan'
+              }.contains(name) ? 'png' : 'jpg'}',
+              cacheWidth: 640,
+              height: height,
+              width: width,
+              fit: fit,
+              errorBuilder: (_, __, ___) => Container(
+                  height: height ?? 72,
+                  width: width ?? 72,
+                  color: sky,
+                  child: const Icon(Icons.image_not_supported_outlined,
+                      color: forest)))));
 }
 
 class GameCard extends StatelessWidget {

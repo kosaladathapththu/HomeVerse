@@ -1,0 +1,1 @@
+Approved room visual target is a design reference ONLY, not a runtime background. hero_avatar.png is a standalone character asset. UI concepts are reference layouts only; crop individual art where useful and implement text, controls, furniture, and interactive rooms in Flutter. Do not overwrite source with any older ZIP.
