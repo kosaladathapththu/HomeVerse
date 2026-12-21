@@ -293,12 +293,21 @@ class _HouseWorldState extends State<HouseWorld> {
     void enter() => Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => WorldRoomScreen(widget.c, id)));
     return Column(children: [
-      Material(
-          color: const Color(0xfffffdf7),
-          borderRadius: BorderRadius.circular(24),
+      Container(
+          decoration: BoxDecoration(
+              color: const Color(0xfffffdf7),
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: cardBorder, width: 2),
+              boxShadow: [
+                BoxShadow(
+                    color: forest.withValues(alpha: .16),
+                    offset: const Offset(0, 5)),
+                BoxShadow(
+                    color: forest.withValues(alpha: .12),
+                    offset: const Offset(0, 10),
+                    blurRadius: 16)
+              ]),
           clipBehavior: Clip.antiAlias,
-          elevation: 2,
-          shadowColor: const Color(0x443c2a17),
           child: Column(children: [
             Semantics(
                 button: true,
@@ -312,22 +321,46 @@ class _HouseWorldState extends State<HouseWorld> {
                       select((index + (speed < 0 ? 1 : -1)) % rooms.length);
                     }
                   },
-                  child: IgnorePointer(
-                      child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 280),
-                    child: RoomStage(
-                        key: ValueKey(id),
-                        game: game,
-                        room: room,
-                        preview: true,
-                        player: const Offset(.81, .55),
-                        onWalk: (_) {},
-                        onDecorate: enter,
-                        onAppliance: (_) {}),
-                  )),
+                  child: Stack(children: [
+                    IgnorePointer(
+                        child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 280),
+                      child: RoomStage(
+                          key: ValueKey(id),
+                          game: game,
+                          room: room,
+                          preview: true,
+                          player: const Offset(.81, .55),
+                          onWalk: (_) {},
+                          onDecorate: enter,
+                          onAppliance: (_) {}),
+                    )),
+                    Positioned(
+                        left: 12,
+                        top: 12,
+                        child: Tag(room['type'].toString(),
+                            icon: roomIcon(room['type'].toString()),
+                            color: forest,
+                            solid: true)),
+                    if (tasks.isNotEmpty)
+                      Positioned(
+                          right: 12,
+                          top: 12,
+                          child: Tag(
+                              remaining == 0 ? 'ALL DONE' : '$remaining LEFT',
+                              icon: remaining == 0
+                                  ? Icons.check_circle_rounded
+                                  : Icons.bolt_rounded,
+                              color: remaining == 0 ? green : gold,
+                              solid: true)),
+                  ]),
                 )),
-            Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 12, 14),
+            Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 12, 13),
+                decoration: const BoxDecoration(
+                    color: Color(0xfffffdf7),
+                    border:
+                        Border(top: BorderSide(color: cardBorder, width: 1.5))),
                 child: Row(children: [
                   Expanded(
                       child: Column(
@@ -337,62 +370,104 @@ class _HouseWorldState extends State<HouseWorld> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -.4,
                                 color: ink)),
+                        const SizedBox(height: 2),
                         Text(
                             tasks.isEmpty
                                 ? '${game.health(id)}% room care'
                                 : remaining == 0
                                     ? 'All activities complete'
                                     : '$remaining of ${tasks.length} left today',
-                            style: const TextStyle(color: muted, fontSize: 13)),
+                            style: const TextStyle(
+                                color: muted,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700)),
                       ])),
-                  FilledButton.icon(
-                      onPressed: enter,
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                      iconAlignment: IconAlignment.end,
-                      label: const Text('Enter')),
+                  const SizedBox(width: 10),
+                  GameButton('Enter',
+                      icon: Icons.arrow_forward_rounded,
+                      color: gold,
+                      compact: true,
+                      onPressed: enter),
                 ])),
           ])),
+      const SizedBox(height: 10),
       Row(children: [
-        Expanded(
-            child: Text('Rooms  ·  ${index + 1} / ${rooms.length}',
-                style: const TextStyle(
-                    fontWeight: FontWeight.w700, color: forest))),
+        Tag('ROOMS · ${index + 1} / ${rooms.length}',
+            icon: Icons.meeting_room_rounded, color: forest),
+        const Spacer(),
         if (rooms.length > 1) ...[
-          IconButton(
-              tooltip: 'Previous room',
-              onPressed: () => select((index - 1) % rooms.length),
-              icon: const Icon(Icons.chevron_left_rounded)),
-          IconButton(
-              tooltip: 'Next room',
-              onPressed: () => select((index + 1) % rooms.length),
-              icon: const Icon(Icons.chevron_right_rounded)),
+          Container(
+              decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: cardBorder, width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                        color: forest.withValues(alpha: .14),
+                        offset: const Offset(0, 2))
+                  ]),
+              child: IconButton(
+                  tooltip: 'Previous room',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => select((index - 1) % rooms.length),
+                  icon: const Icon(Icons.chevron_left_rounded, color: forest))),
+          const SizedBox(width: 6),
+          Container(
+              decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: cardBorder, width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                        color: forest.withValues(alpha: .14),
+                        offset: const Offset(0, 2))
+                  ]),
+              child: IconButton(
+                  tooltip: 'Next room',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => select((index + 1) % rooms.length),
+                  icon: const Icon(Icons.chevron_right_rounded, color: forest))),
         ],
       ]),
+      const SizedBox(height: 8),
       SizedBox(
-          height: 118,
+          height: 120,
           child: ListView.separated(
               controller: strip,
               scrollDirection: Axis.horizontal,
               itemCount: rooms.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, __) => const SizedBox(width: 9),
               itemBuilder: (context, i) {
                 final r = rooms[i];
+                final active = i == index;
                 return Semantics(
-                    selected: i == index,
+                    selected: active,
                     button: true,
                     child: InkWell(
                         onTap: () => select(i),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(18),
                         child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
-                            width: 100,
-                            padding: const EdgeInsets.all(3),
+                            width: 102,
+                            margin: const EdgeInsets.only(bottom: 4),
+                            padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                                color: i == index ? forest : Colors.white,
-                                borderRadius: BorderRadius.circular(16)),
+                                color: active ? forest : Colors.white,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                    color: active ? gold : cardBorder,
+                                    width: active ? 2.4 : 1.5),
+                                boxShadow: [
+                                  BoxShadow(
+                                      color: active
+                                          ? forestDeep
+                                          : forest.withValues(alpha: .14),
+                                      offset: const Offset(0, 3))
+                                ]),
                             child: Column(children: [
                               Expanded(
                                   child: ClipRRect(
@@ -404,14 +479,14 @@ class _HouseWorldState extends State<HouseWorld> {
                                               cacheWidth: 240)))),
                               Padding(
                                   padding: const EdgeInsets.symmetric(
-                                      vertical: 5, horizontal: 2),
+                                      vertical: 4, horizontal: 3),
                                   child: Text(r['name'].toString(),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: i == index
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w900,
+                                          color: active
                                               ? Colors.white
                                               : forest))),
                             ]))));
@@ -513,36 +588,64 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
               Padding(
                   padding: const EdgeInsets.only(right: 12),
                   child: Center(
-                      child: Tag('${g.coins}',
-                          icon: Icons.stars_rounded, color: forest)))
+                      child: CurrencyPill(
+                          value: '${g.coins}',
+                          icon: Icons.monetization_on_rounded,
+                          color: gold,
+                          iconColor: forestDeep,
+                          textColor: forestDeep)))
             ]),
             body: SafeArea(
                 child: ScreenBody([
-              Row(children: [
-                Expanded(
-                    child: Text('Room care • ${g.health(widget.id)}%',
-                        style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                            color: forest))),
-                Tag('Lv ${g.level}', color: purple)
-              ]),
-              Progress(g.health(widget.id) / 100),
-              RoomStage(
-                  game: g,
-                  room: r,
-                  player: player,
-                  onWalk: walk,
-                  onDecorate: decorate,
-                  onAppliance: openAppliance,
-                  onResponsibility: (r) => objectDetails(context, c, r)),
+              GameCard(
+                  color: mintCard,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  child: Column(children: [
+                    Row(children: [
+                      const IconMedallion(Icons.favorite_rounded,
+                          color: green,
+                          iconColor: Colors.white,
+                          size: 36),
+                      const SizedBox(width: 10),
+                      Expanded(
+                          child: Text('Room care • ${g.health(widget.id)}%',
+                              style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
+                                  color: forest))),
+                      Tag('Lv ${g.level}',
+                          icon: Icons.star_rounded,
+                          color: purple,
+                          solid: true)
+                    ]),
+                    const SizedBox(height: 8),
+                    Progress(g.health(widget.id) / 100, height: 13),
+                  ])),
+              Container(
+                  decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(26),
+                      border: Border.all(color: cardBorder, width: 2),
+                      boxShadow: [
+                        BoxShadow(
+                            color: forest.withValues(alpha: .16),
+                            offset: const Offset(0, 5))
+                      ]),
+                  child: RoomStage(
+                      game: g,
+                      room: r,
+                      player: player,
+                      onWalk: walk,
+                      onDecorate: decorate,
+                      onAppliance: openAppliance,
+                      onResponsibility: (r) => objectDetails(context, c, r))),
               Row(children: [
                 Expanded(
                     child: GameButton('Tidy room',
                         icon: Icons.cleaning_services_rounded,
                         color: gold,
                         onPressed: care)),
-                const SizedBox(width: 9),
+                const SizedBox(width: 10),
                 Expanded(
                     child: GameButton('Decorate',
                         icon: Icons.chair_rounded, onPressed: decorate))
@@ -552,75 +655,101 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
                       builder: (_) => ApplianceForm(c, roomId: widget.id)))),
               if (appliances.isEmpty)
-                const Text('No real appliances registered in this room yet.',
-                    style: TextStyle(color: muted)),
-              for (final a in appliances)
-                GameCard(
-                    onTap: () => openAppliance(a),
+                const GameCard(
                     child: Row(children: [
-                      Art(applianceArt[a['type']] ?? 'login',
-                          width: 56, height: 52, fit: BoxFit.contain),
-                      const SizedBox(width: 10),
-                      Expanded(
-                          child: Text(a['name'].toString(),
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w800))),
-                      Tag(g.isDue(a) ? 'Due' : 'Good',
-                          color: g.isDue(a) ? coral : green),
-                      const Icon(Icons.chevron_right)
-                    ])),
-              GameButton('Room details',
-                  icon: Icons.info_outline,
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => RoomScreen(c, widget.id)))),
-              GameButton('Rename room', icon: Icons.edit_rounded,
-                  onPressed: () async {
-                final field = TextEditingController(text: r['name'].toString());
-                final value = await showDialog<String>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                            title: const Text('Room name'),
-                            content: TextField(
-                                controller: field,
-                                maxLength: 35,
-                                autofocus: true),
-                            actions: [
-                              TextButton(
-                                  onPressed: () => Navigator.pop(ctx),
-                                  child: const Text('Cancel')),
-                              FilledButton(
-                                  onPressed: () =>
-                                      Navigator.pop(ctx, field.text.trim()),
-                                  child: const Text('Save'))
-                            ]));
-                if (value != null && value.isNotEmpty) {
+                  IconMedallion(Icons.devices_other_rounded,
+                      color: skyCard, iconColor: forest, size: 42),
+                  SizedBox(width: 12),
+                  Expanded(
+                      child: Text(
+                          'No real appliances registered in this room yet.',
+                          style: TextStyle(
+                              color: muted, fontWeight: FontWeight.w600)))
+                ])),
+              for (final a in appliances)
+                MenuTile(
+                    title: a['name'].toString(),
+                    subtitle: a['type'].toString(),
+                    icon: Icons.devices_rounded,
+                    badgeColor: g.isDue(a)
+                        ? coral.withValues(alpha: .2)
+                        : mintCard,
+                    iconColor: g.isDue(a) ? coral : forest,
+                    badge: g.isDue(a) ? 'DUE' : null,
+                    onTap: () => openAppliance(a)),
+              const SectionTitle('Room tools'),
+              Row(children: [
+                Expanded(
+                    child: GameButton('Room details',
+                        icon: Icons.info_outline_rounded,
+                        compact: true,
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                                builder: (_) => RoomScreen(c, widget.id))))),
+                const SizedBox(width: 9),
+                Expanded(
+                    child: GameButton('Rename room',
+                        icon: Icons.edit_rounded,
+                        color: purple,
+                        compact: true,
+                        onPressed: () async {
+                  final field =
+                      TextEditingController(text: r['name'].toString());
+                  final value = await showDialog<String>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                              title: const Text('Room name'),
+                              content: TextField(
+                                  controller: field,
+                                  maxLength: 35,
+                                  autofocus: true),
+                              actions: [
+                                TextButton(
+                                    onPressed: () => Navigator.pop(ctx),
+                                    child: const Text('Cancel')),
+                                FilledButton(
+                                    onPressed: () =>
+                                        Navigator.pop(ctx, field.text.trim()),
+                                    child: const Text('Save'))
+                              ]));
+                  if (value != null && value.isNotEmpty) {
+                    try {
+                      await c.change(
+                          (g) => g.roomById(widget.id)!['name'] = value);
+                    } catch (e) {
+                      if (context.mounted) toast(context, errorText(e));
+                    }
+                  }
+                })),
+              ]),
+              Row(children: [
+                Expanded(
+                    child: GameButton('Move earlier',
+                        icon: Icons.swap_horiz_rounded,
+                        color: gold,
+                        compact: true,
+                        onPressed: () async {
                   try {
-                    await c
-                        .change((g) => g.roomById(widget.id)!['name'] = value);
+                    await c.change((g) {
+                      final index =
+                          g.rooms.indexWhere((room) => room['id'] == widget.id);
+                      if (index > 0) {
+                        final room = g.rooms.removeAt(index);
+                        g.rooms.insert(index - 1, room);
+                      }
+                    });
                   } catch (e) {
                     if (context.mounted) toast(context, errorText(e));
                   }
-                }
-              }),
-              GameButton('Move room earlier in house', icon: Icons.swap_horiz,
-                  onPressed: () async {
-                try {
-                  await c.change((g) {
-                    final index =
-                        g.rooms.indexWhere((room) => room['id'] == widget.id);
-                    if (index > 0) {
-                      final room = g.rooms.removeAt(index);
-                      g.rooms.insert(index - 1, room);
-                    }
-                  });
-                } catch (e) {
-                  if (context.mounted) toast(context, errorText(e));
-                }
-              }),
-              GameButton('Return to home',
-                  icon: Icons.home_rounded,
-                  color: purple,
-                  onPressed: () => Navigator.of(context).pop()),
+                })),
+                const SizedBox(width: 9),
+                Expanded(
+                    child: GameButton('Return to home',
+                        icon: Icons.home_rounded,
+                        color: forest,
+                        compact: true,
+                        onPressed: () => Navigator.of(context).pop())),
+              ]),
             ])));
       });
 }
@@ -642,33 +771,52 @@ class VisualRoomPicker extends StatelessWidget {
               GameCard(
                   color:
                       selected.contains(type) ? roomColor(type) : Colors.white,
-                  padding: const EdgeInsets.all(9),
+                  borderColor:
+                      selected.contains(type) ? green : cardBorder,
+                  padding: const EdgeInsets.all(8),
+                  lip: selected.contains(type) ? 4 : 3,
                   onTap: () => onToggle(type),
                   child: Column(children: [
                     Expanded(
                         child: Stack(children: [
                       Positioned.fill(
                           child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(14),
                               child: Image.asset(roomAsset(type),
-                                  fit: BoxFit.contain, cacheWidth: 320))),
+                                  fit: BoxFit.cover, cacheWidth: 320))),
                       Positioned(
-                          right: 0,
-                          top: 0,
-                          child: Icon(
-                              selected.contains(type)
-                                  ? Icons.check_circle
-                                  : Icons.add_circle_outline,
-                              color: green,
-                              size: 25))
+                          right: 4,
+                          top: 4,
+                          child: Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                  color: selected.contains(type)
+                                      ? green
+                                      : Colors.white.withValues(alpha: .9),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color: Colors.white, width: 1.5)),
+                              child: Icon(
+                                  selected.contains(type)
+                                      ? Icons.check_rounded
+                                      : Icons.add_rounded,
+                                  color: selected.contains(type)
+                                      ? Colors.white
+                                      : forest,
+                                  size: 18)))
                     ])),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 6),
                     Text(type,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                            color: forest, fontWeight: FontWeight.w900)),
+                            color: forest,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13.5)),
                     Text(selected.contains(type) ? 'Included' : 'Tap to add',
-                        style: const TextStyle(color: muted, fontSize: 11))
+                        style: TextStyle(
+                            color: selected.contains(type) ? forest : muted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700))
                   ]))
           ]);
 }
@@ -853,18 +1001,36 @@ class RoomStage extends StatelessWidget {
                                   icon: night
                                       ? Icons.nightlight_round
                                       : Icons.wb_sunny_rounded,
-                                  color: forest)),
-                          const Positioned(
-                              left: 10,
-                              right: 10,
-                              bottom: 12,
-                              child: Text(
-                                  'Tap to walk   Pinch to zoom   Tap objects',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                      color: forest,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800))),
+                                  color: night ? purple : forest,
+                                  solid: true)),
+                          Positioned(
+                              left: 16,
+                              right: 16,
+                              bottom: 10,
+                              child: Center(
+                                  child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 6),
+                                      decoration: BoxDecoration(
+                                          color: Colors.white
+                                              .withValues(alpha: .9),
+                                          borderRadius:
+                                              BorderRadius.circular(20),
+                                          border: Border.all(
+                                              color: cardBorder, width: 1.4),
+                                          boxShadow: [
+                                            BoxShadow(
+                                                color: forest.withValues(
+                                                    alpha: .16),
+                                                offset: const Offset(0, 2))
+                                          ]),
+                                      child: const Text(
+                                          'Tap to walk · Pinch to zoom · Tap objects',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                              color: forest,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w900))))),
                         ],
                       ]);
                     },

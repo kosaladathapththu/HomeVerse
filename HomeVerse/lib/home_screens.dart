@@ -19,30 +19,46 @@ class HomeScreen extends StatelessWidget {
     final tasks = g.habits.scheduled(g, now);
     final done = tasks.where((r) => g.habits.done(r, now)).length;
     return ScreenBody([
-      Row(children: [
-        Expanded(
-            child: Text(g.homeName,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    color: ink,
-                    fontSize: 25,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -.7))),
-        TextButton.icon(
-            onPressed: () => addRoomDialog(context, c),
-            icon: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('Add room')),
-      ]),
-      Row(children: [
-        Text('Level ${g.level}',
-            style: const TextStyle(fontWeight: FontWeight.w800, color: forest)),
-        const SizedBox(width: 12),
-        Expanded(child: Progress(g.levelXp / 100)),
-        const SizedBox(width: 12),
-        Text('${g.levelXp}/100 XP',
-            style: const TextStyle(
-                color: forest, fontWeight: FontWeight.w700, fontSize: 12)),
-      ]),
+      GameCard(
+          gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xffe6f6d4), Color(0xffd0efbc)]),
+          borderColor: Colors.white,
+          padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
+          child: Column(children: [
+            Row(children: [
+              IconMedallion(Icons.cottage_rounded,
+                  color: gold, iconColor: forestDeep, size: 46, tilt: -0.04),
+              const SizedBox(width: 11),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(g.homeName,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: ink,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -.6)),
+                    const SizedBox(height: 2),
+                    Text('Level ${g.level} • ${g.levelXp}/100 XP',
+                        style: const TextStyle(
+                            color: forest,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12))
+                  ])),
+              const SizedBox(width: 6),
+              GameButton('Add room',
+                  icon: Icons.add_rounded,
+                  compact: true,
+                  color: green,
+                  onPressed: () => addRoomDialog(context, c)),
+            ]),
+            const SizedBox(height: 11),
+            Progress(g.levelXp / 100, height: 14),
+          ])),
       HouseWorld(c),
       Stats([
         ('${g.rooms.length}', 'Rooms', Icons.meeting_room_rounded, green),
@@ -50,56 +66,79 @@ class HomeScreen extends StatelessWidget {
         ('${g.dueCount}', 'Service due', Icons.build_circle_rounded, coral)
       ]),
       GameButton('Choose your real-life responsibilities',
-          icon: Icons.tune,
+          icon: Icons.tune_rounded,
+          color: purple,
           onPressed: () => openPage(context, ResponsibilitySetup(c))),
       const SectionTitle('Quick activities'),
       Row(children: [
         Expanded(
             child: QuickTile('Daily missions', Icons.task_alt_rounded,
-                const Color(0xffffd9aa), () => onTab(1))),
+                const Color(0xffffe2b8), () => onTab(1),
+                badgeColor: gold, subtitle: 'Earn XP & coins')),
         const SizedBox(width: 10),
         Expanded(
             child: QuickTile('Decorate home', Icons.chair_rounded,
-                const Color(0xffd8d3ff), () => onTab(2)))
+                lavenderCard, () => onTab(2),
+                badgeColor: purple,
+                iconColor: Colors.white,
+                subtitle: 'Style your rooms'))
       ]),
       Row(children: [
         Expanded(
-            child: QuickTile(
-                'My appliances',
-                Icons.local_laundry_service_rounded,
-                const Color(0xffcdeaff),
-                () => onTab(3))),
+            child: QuickTile('My appliances', Icons.local_laundry_service_rounded,
+                skyCard, () => onTab(3),
+                badgeColor: const Color(0xff2e9bd6),
+                iconColor: Colors.white,
+                subtitle: 'Track service dates')),
         const SizedBox(width: 10),
         Expanded(
-            child: QuickTile(
-                'Energy tracker',
-                Icons.bolt_rounded,
-                const Color(0xffd7efbc),
-                () => openPage(context, EnergyScreen(c))))
+            child: QuickTile('Energy tracker', Icons.bolt_rounded,
+                mintCard, () => openPage(context, EnergyScreen(c)),
+                badgeColor: green,
+                iconColor: Colors.white,
+                subtitle: 'Log daily kWh'))
       ]),
       GameCard(
+          gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xfffff5d6), Color(0xffffe2b3)]),
+          borderColor: Colors.white,
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.local_fire_department_rounded,
-              color: coral, size: 30),
-          const SizedBox(width: 8),
+          const IconMedallion(Icons.local_fire_department_rounded,
+              color: coral, iconColor: Colors.white, size: 46),
+          const SizedBox(width: 11),
           Expanded(
-              child: Text(
-                  '${g.habits.history.length} real-life activities completed',
-                  style: Theme.of(context).textTheme.titleMedium))
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text(
+                    '${g.habits.history.length} real-life activities completed',
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 2),
+                Text(
+                    tasks.isNotEmpty && done == tasks.length
+                        ? 'Your daily reward chest is ready in Missions!'
+                        : 'Confirm real-life tasks to unlock your daily chest.',
+                    style: const TextStyle(
+                        color: forest,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600))
+              ]))
         ]),
-        const SizedBox(height: 6),
-        Text(
-            tasks.isNotEmpty && done == tasks.length
-                ? 'Your daily reward chest is ready in Missions.'
-                : 'Choose your responsibilities, explore your rooms and confirm real-life activities.',
-            style: const TextStyle(color: muted)),
-        const SizedBox(height: 10),
-        Progress(tasks.isEmpty ? 0 : done / tasks.length),
-        const SizedBox(height: 10),
-        GameButton('View daily missions',
-            onPressed: () => onTab(1), compact: true)
+        const SizedBox(height: 11),
+        Progress(tasks.isEmpty ? 0 : done / tasks.length,
+            color: gold, height: 14),
+        const SizedBox(height: 11),
+        SizedBox(
+            width: double.infinity,
+            child: GameButton('View daily missions',
+                icon: Icons.rocket_launch_rounded,
+                color: gold,
+                onPressed: () => onTab(1),
+                compact: true))
       ]))
     ]);
   }
@@ -107,22 +146,52 @@ class HomeScreen extends StatelessWidget {
 
 class QuickTile extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final IconData icon;
   final Color color;
+  final Color badgeColor;
+  final Color iconColor;
   final VoidCallback tap;
-  const QuickTile(this.title, this.icon, this.color, this.tap, {super.key});
+  const QuickTile(this.title, this.icon, this.color, this.tap,
+      {this.subtitle,
+      this.badgeColor = gold,
+      this.iconColor = forestDeep,
+      super.key});
   @override
   Widget build(BuildContext context) => GameCard(
       color: color,
+      borderColor: Colors.white.withValues(alpha: .9),
+      padding: const EdgeInsets.all(13),
+      lip: 4,
       onTap: tap,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, size: 35, color: forest),
-        const SizedBox(height: 8),
+        Row(children: [
+          IconMedallion(icon,
+              color: badgeColor, iconColor: iconColor, size: 42),
+          const Spacer(),
+          Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .72),
+                  shape: BoxShape.circle),
+              child: const Icon(Icons.arrow_forward_rounded,
+                  color: forest, size: 16))
+        ]),
+        const SizedBox(height: 10),
         Text(title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
                 color: ink, fontWeight: FontWeight.w900, fontSize: 15)),
-        const SizedBox(height: 4),
-        const Icon(Icons.arrow_forward_rounded, color: forest, size: 18)
+        if (subtitle != null) ...[
+          const SizedBox(height: 2),
+          Text(subtitle!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  color: forest, fontSize: 11.5, fontWeight: FontWeight.w700))
+        ]
       ]));
 }
 
@@ -741,34 +810,47 @@ class _BuilderScreenState extends State<BuilderScreen> {
               }),
           if (placing != null)
             GameCard(
-                color: const Color(0xffffe8bd),
+                color: sunCard,
+                borderColor: gold,
                 child: Row(children: [
+                  const IconMedallion(Icons.touch_app_rounded,
+                      color: gold, iconColor: forestDeep, size: 38),
+                  const SizedBox(width: 10),
                   Expanded(
                       child: Text(
                           'Tap the floor to place ${itemById(placing!).name}.',
-                          style: const TextStyle(fontWeight: FontWeight.w800))),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w900, color: ink))),
                   IconButton(
                       onPressed: () => setState(() => placing = null),
-                      icon: const Icon(Icons.close))
+                      icon: const Icon(Icons.close_rounded, color: forest))
                 ])),
           if (current.isNotEmpty)
             GameCard(
+                color: mintCard,
+                borderColor: green,
                 child: Row(children: [
-              Expanded(
-                  child: Text(itemById(current.first['item'].toString()).name,
-                      style: const TextStyle(fontWeight: FontWeight.w800))),
-              IconButton(
-                  tooltip: 'Mirror furniture',
-                  onPressed: () => c.change((g) => g.rotate(selected!)),
-                  icon: const Icon(Icons.flip, color: green)),
-              IconButton(
-                  tooltip: 'Return to inventory',
-                  onPressed: () async {
-                    await c.change((g) => g.removePlacement(selected!));
-                    setState(() => selected = null);
-                  },
-                  icon: const Icon(Icons.inventory_2_outlined, color: forest))
-            ])),
+                  const IconMedallion(Icons.chair_rounded,
+                      color: green, iconColor: Colors.white, size: 38),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: Text(
+                          itemById(current.first['item'].toString()).name,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w900, color: ink))),
+                  IconButton(
+                      tooltip: 'Mirror furniture',
+                      onPressed: () => c.change((g) => g.rotate(selected!)),
+                      icon: const Icon(Icons.flip_rounded, color: green)),
+                  IconButton(
+                      tooltip: 'Return to inventory',
+                      onPressed: () async {
+                        await c.change((g) => g.removePlacement(selected!));
+                        setState(() => selected = null);
+                      },
+                      icon: const Icon(Icons.inventory_2_rounded,
+                          color: forest))
+                ])),
           GameCard(
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -874,60 +956,66 @@ class _FurnitureTile extends StatelessWidget {
     final inUse = available == 0;
     return AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(9),
+        padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: active ? green : Colors.white, width: 2),
-            boxShadow: const [
+            borderRadius: BorderRadius.circular(23),
+            border: Border.all(
+                color: active ? green : cardBorder, width: active ? 2.4 : 1.7),
+            boxShadow: [
               BoxShadow(
-                  color: Color(0x1407533e),
-                  blurRadius: 12,
-                  offset: Offset(0, 4))
+                  color: active ? greenDeep : forest.withValues(alpha: .12),
+                  offset: const Offset(0, 4)),
+              BoxShadow(
+                  color: forest.withValues(alpha: .08),
+                  blurRadius: 10,
+                  offset: const Offset(0, 6))
             ]),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(
-              height: 132,
-              decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  gradient: RadialGradient(radius: .85, colors: [
-                    Colors.white,
-                    active ? const Color(0xffc7efcf) : const Color(0xffe4eedc)
-                  ])),
-              child: Image.asset('assets/art/${item.art}.png',
-                  fit: BoxFit.contain, excludeFromSemantics: true)),
+          Stack(children: [
+            Container(
+                height: 126,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(15),
+                    gradient: RadialGradient(radius: .85, colors: [
+                      Colors.white,
+                      active ? const Color(0xffc7efcf) : const Color(0xffe7f0de)
+                    ])),
+                child: Image.asset('assets/art/${item.art}.png',
+                    fit: BoxFit.contain, excludeFromSemantics: true)),
+            Positioned(
+                right: 6,
+                top: 6,
+                child: Tag('$available/$owned',
+                    color: inUse ? muted : green, solid: true))
+          ]),
           const SizedBox(height: 8),
           Text(item.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                  fontSize: 16, fontWeight: FontWeight.w800, color: ink)),
+                  fontSize: 15, fontWeight: FontWeight.w900, color: ink)),
           const SizedBox(height: 2),
           Text('$available of $owned available',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: forest)),
+              style: const TextStyle(
+                  fontSize: 11.5, color: muted, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          FilledButton.icon(
-              style: FilledButton.styleFrom(
-                  backgroundColor: gold,
-                  foregroundColor: forest,
-                  disabledBackgroundColor: const Color(0xffeaf2ec),
-                  disabledForegroundColor: forest,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  minimumSize: const Size(0, 42)),
-              onPressed: inUse ? null : onPlace,
-              icon: Icon(
-                  inUse
-                      ? Icons.check_circle_outline
-                      : Icons.add_location_alt_outlined,
-                  size: 18),
-              label: Text(
-                  inUse
-                      ? 'In use'
-                      : active
-                          ? 'View room'
-                          : 'Place',
-                  style: const TextStyle(fontWeight: FontWeight.w800)))
+          GameButton(
+              inUse
+                  ? 'In use'
+                  : active
+                      ? 'View room'
+                      : 'Place',
+              compact: true,
+              color: inUse ? const Color(0xffd7dfd9) : gold,
+              icon: inUse
+                  ? Icons.check_circle_rounded
+                  : Icons.add_location_alt_rounded,
+              onPressed: inUse ? null : onPlace)
         ]));
   }
 }
@@ -941,14 +1029,24 @@ class ColorDot extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
       onTap: tap,
       borderRadius: BorderRadius.circular(24),
-      child: Container(
-          width: 40,
-          height: 40,
+      child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          width: 42,
+          height: 42,
           decoration: BoxDecoration(
               color: color,
               shape: BoxShape.circle,
               border: Border.all(
                   color: selected ? forest : Colors.white,
-                  width: selected ? 3 : 2)),
-          child: selected ? const Icon(Icons.check, color: forest) : null));
+                  width: selected ? 3 : 2.2),
+              boxShadow: [
+                BoxShadow(
+                    color: selected
+                        ? forest.withValues(alpha: .3)
+                        : forest.withValues(alpha: .16),
+                    offset: const Offset(0, 2.5))
+              ]),
+          child: selected
+              ? const Icon(Icons.check_rounded, color: forest, size: 22)
+              : null));
 }

@@ -70,8 +70,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
         return ScreenBody([
           const PageTitle(
               'My appliances', 'Maintain and organize your real appliances',
-              icon: Icons.local_laundry_service_rounded),
-          const Art('login', height: 150, width: double.infinity),
+              icon: Icons.local_laundry_service_rounded, color: purple),
+          const Art('login',
+              height: 140, width: double.infinity, radius: 24, framed: true),
           Stats([
             ('${g.appliances.length}', 'Total', Icons.devices_rounded, purple),
             ('${g.dueCount}', 'Due', Icons.warning_amber_rounded, coral),
@@ -85,7 +86,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
           TextField(
               onChanged: (v) => setState(() => query = v),
               decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
+                  prefixIcon: Icon(Icons.search_rounded, color: forest),
                   hintText: 'Search appliances')),
           Wrap(spacing: 8, children: [
             for (final t in ['All', 'Due', 'Good'])
@@ -122,8 +123,13 @@ class ApplianceTile extends StatelessWidget {
     return GameCard(
         onTap: () => openPage(context, ApplianceDetail(c, a['id'].toString())),
         padding: const EdgeInsets.all(10),
+        borderColor: due ? coral.withValues(alpha: .45) : cardBorder,
         child: Row(children: [
-          ApplianceImage(a, width: 85, height: 76),
+          Container(
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: cardBorder, width: 1.4)),
+              child: ApplianceImage(a, width: 82, height: 74)),
           const SizedBox(width: 11),
           Expanded(
               child: Column(
@@ -133,18 +139,25 @@ class ApplianceTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 2),
                 Text('${c.game.roomName(a['room'].toString())} • ${a['type']}',
-                    style: const TextStyle(color: muted, fontSize: 11)),
+                    style: const TextStyle(
+                        color: muted,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
-                Text('Next: ${textDate(a['nextService']?.toString() ?? '')}',
-                    style: TextStyle(
-                        color: due ? coral : muted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700))
+                Wrap(spacing: 6, runSpacing: 4, children: [
+                  Tag(due ? 'DUE' : 'GOOD',
+                      color: due ? coral : green, solid: due),
+                  Text('Next: ${textDate(a['nextService']?.toString() ?? '')}',
+                      style: TextStyle(
+                          color: due ? coralDeep : muted,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800))
+                ])
               ])),
-          const SizedBox(width: 5),
-          Tag(due ? 'Due' : 'Good', color: due ? coral : green),
-          const Icon(Icons.chevron_right, color: forest)
+          const SizedBox(width: 6),
+          const Icon(Icons.chevron_right_rounded, color: forest)
         ]));
   }
 }
@@ -426,8 +439,30 @@ class ApplianceDetail extends StatelessWidget {
             return ScreenBody([
               PageTitle(a['name'].toString(),
                   '${c.game.roomName(a['room'].toString())} • ${a['type']}',
-                  icon: Icons.devices_rounded),
-              ApplianceImage(a, height: 205, width: double.infinity),
+                  icon: Icons.devices_rounded, color: purple),
+              Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: cardBorder, width: 2),
+                      boxShadow: [
+                        BoxShadow(
+                            color: forest.withValues(alpha: .15),
+                            offset: const Offset(0, 5))
+                      ]),
+                  child: Stack(children: [
+                    ApplianceImage(a, height: 195, width: double.infinity),
+                    Positioned(
+                        right: 10,
+                        top: 10,
+                        child: Tag(due ? 'SERVICE DUE' : 'UP TO DATE',
+                            color: due ? coral : green,
+                            icon: due
+                                ? Icons.warning_amber_rounded
+                                : Icons.check_circle_rounded,
+                            solid: true))
+                  ])),
               GameCard(
                   child: Column(children: [
                 Row(children: [
@@ -518,15 +553,23 @@ class ApplianceDetail extends StatelessWidget {
               GameButton('Mark service completed',
                   icon: Icons.check_circle_rounded,
                   onPressed: () => logService(context, a)),
-              GameButton('Edit details',
-                  icon: Icons.edit_rounded,
-                  color: purple,
-                  onPressed: () =>
-                      openPage(context, ApplianceForm(c, editId: id))),
-              GameButton('Service history',
-                  icon: Icons.history_rounded,
-                  color: gold,
-                  onPressed: () => openPage(context, ServiceHistory(c, id))),
+              Row(children: [
+                Expanded(
+                    child: GameButton('Edit details',
+                        icon: Icons.edit_rounded,
+                        color: purple,
+                        compact: true,
+                        onPressed: () =>
+                            openPage(context, ApplianceForm(c, editId: id)))),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: GameButton('Service history',
+                        icon: Icons.history_rounded,
+                        color: gold,
+                        compact: true,
+                        onPressed: () =>
+                            openPage(context, ServiceHistory(c, id))))
+              ]),
               TextButton.icon(
                   onPressed: () async {
                     final ok = await showDialog<bool>(

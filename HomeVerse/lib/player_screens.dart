@@ -14,97 +14,86 @@ class ProfileScreen extends StatelessWidget {
       animation: c,
       builder: (context, _) {
         final g = c.game;
+        final claimable = goals
+            .where((b) =>
+                !g.claimed.contains(b.id) &&
+                g.badgeProgress(b.id) >= b.target)
+            .length;
         return ScreenBody([
           const PageTitle('My profile', 'Your HomeVerse journey',
-              icon: Icons.person_rounded),
+              icon: Icons.person_rounded, color: purple),
           GameCard(
-              color: const Color(0xffe2f0d0),
+              gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xffe7f7d4), Color(0xffc9ecb6)]),
+              borderColor: Colors.white,
+              padding: const EdgeInsets.all(18),
               child: Column(children: [
-                AvatarView(g, size: 135),
-                const SizedBox(height: 10),
+                AvatarView(g, size: 132),
+                const SizedBox(height: 12),
                 Text(g.name, style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 6),
-                Tag('Level ${g.level} • Home keeper', icon: Icons.star_rounded),
-                const SizedBox(height: 12),
-                Progress(g.levelXp / 100),
-                const SizedBox(height: 5),
+                Tag('Level ${g.level} • ${levelTitle(g.level)}',
+                    icon: Icons.star_rounded, color: purple, solid: true),
+                const SizedBox(height: 14),
+                Progress(g.levelXp / 100, height: 15),
+                const SizedBox(height: 6),
                 Text('${g.levelXp}/100 XP to next level',
                     style: const TextStyle(
-                        color: muted, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 10),
-                GameButton('Customize avatar',
-                    icon: Icons.palette_rounded,
-                    color: gold,
-                    onPressed: () => openPage(context, AvatarScreen(c)))
+                        color: forest,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12.5)),
+                const SizedBox(height: 12),
+                SizedBox(
+                    width: double.infinity,
+                    child: GameButton('Customize avatar',
+                        icon: Icons.palette_rounded,
+                        color: gold,
+                        onPressed: () => openPage(context, AvatarScreen(c))))
               ])),
           Stats([
             ('${g.xp}', 'Total XP', Icons.star_rounded, purple),
             ('${g.coins}', 'Coins', Icons.monetization_on_rounded, green),
             ('${g.gems}', 'Gems', Icons.diamond_rounded, purple)
           ]),
-          GameCard(
-              onTap: () => openPage(context, AchievementsScreen(c)),
-              child: Row(children: [
-                const CircleAvatar(
-                    backgroundColor: gold,
-                    child: Icon(Icons.emoji_events_rounded, color: forest)),
-                const SizedBox(width: 12),
-                Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      Text('Achievements',
-                          style: Theme.of(context).textTheme.titleMedium),
-                      Text(
-                          '${g.claimed.length}/${goals.length} rewards claimed',
-                          style: const TextStyle(color: muted))
-                    ])),
-                const Icon(Icons.chevron_right)
-              ])),
-          for (final (title, sub, icon, page) in [
-            (
-              'Furniture shop',
-              'Spend coins on new decor',
-              Icons.storefront_rounded,
-              FurnitureShop(c)
-            ),
-            (
-              'Energy tracker',
-              'Log and review your energy usage',
-              Icons.bolt_rounded,
-              EnergyScreen(c)
-            ),
-            (
-              'Notifications',
-              'Your mission and maintenance updates',
-              Icons.notifications_rounded,
-              NotificationsScreen(c)
-            ),
-            (
-              'Settings',
-              'Manage home and preferences',
-              Icons.settings_rounded,
-              SettingsScreen(c)
-            )
-          ])
-            GameCard(
-                onTap: () => openPage(context, page),
-                child: Row(children: [
-                  CircleAvatar(
-                      backgroundColor: const Color(0xffdff0d3),
-                      child: Icon(icon, color: forest)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        Text(title,
-                            style: Theme.of(context).textTheme.titleMedium),
-                        Text(sub,
-                            style: const TextStyle(color: muted, fontSize: 12))
-                      ])),
-                  const Icon(Icons.chevron_right)
-                ]))
+          MenuTile(
+              title: 'Achievements',
+              subtitle: '${g.claimed.length}/${goals.length} rewards claimed',
+              icon: Icons.emoji_events_rounded,
+              badgeColor: gold,
+              iconColor: forestDeep,
+              badge: claimable > 0 ? '$claimable READY' : null,
+              onTap: () => openPage(context, AchievementsScreen(c))),
+          MenuTile(
+              title: 'Furniture shop',
+              subtitle: 'Spend coins on new decor',
+              icon: Icons.storefront_rounded,
+              badgeColor: lavenderCard,
+              iconColor: purple,
+              onTap: () => openPage(context, FurnitureShop(c))),
+          MenuTile(
+              title: 'Energy tracker',
+              subtitle: 'Log and review your energy usage',
+              icon: Icons.bolt_rounded,
+              badgeColor: mintCard,
+              iconColor: green,
+              onTap: () => openPage(context, EnergyScreen(c))),
+          MenuTile(
+              title: 'Notifications',
+              subtitle: 'Your mission and maintenance updates',
+              icon: Icons.notifications_rounded,
+              badgeColor: sunCard,
+              iconColor: forestDeep,
+              badge: g.unread > 0 ? '${g.unread}' : null,
+              onTap: () => openPage(context, NotificationsScreen(c))),
+          MenuTile(
+              title: 'Settings',
+              subtitle: 'Manage home and preferences',
+              icon: Icons.settings_rounded,
+              badgeColor: skyCard,
+              iconColor: forest,
+              onTap: () => openPage(context, SettingsScreen(c))),
         ]);
       });
 }
@@ -119,8 +108,20 @@ class AvatarView extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: const LinearGradient(colors: [sky, Color(0xffb9e9bd)]),
-          border: Border.all(color: Colors.white, width: 4)),
+          gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xffb5ebff), Color(0xffb9e9bd)]),
+          border: Border.all(color: Colors.white, width: 4.5),
+          boxShadow: [
+            BoxShadow(
+                color: forest.withValues(alpha: .2),
+                offset: const Offset(0, 5)),
+            BoxShadow(
+                color: gold.withValues(alpha: .28),
+                blurRadius: 16,
+                spreadRadius: 1)
+          ]),
       child: Center(child: WorldAvatar(g, size: size * .55)));
 }
 
@@ -204,14 +205,21 @@ class AchievementsScreen extends StatelessWidget {
                   'Achievements', 'Small wins deserve big celebrations',
                   icon: Icons.emoji_events_rounded),
               GameCard(
-                  color: const Color(0xffffe8bd),
+                  gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xfffff2c9), Color(0xffffdc85)]),
+                  borderColor: Colors.white,
+                  padding: const EdgeInsets.all(18),
                   child: Column(children: [
-                    const Icon(Icons.emoji_events_rounded,
-                        color: Color(0xffdb971c), size: 58),
+                    const IconMedallion(Icons.emoji_events_rounded,
+                        color: gold, iconColor: forestDeep, size: 64),
+                    const SizedBox(height: 10),
                     Text('${g.claimed.length} / ${goals.length} claimed',
                         style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 10),
-                    Progress(g.claimed.length / goals.length, color: gold)
+                    Progress(g.claimed.length / goals.length,
+                        color: gold, height: 15)
                   ])),
               for (int i = 0; i < goals.length; i++)
                 Builder(builder: (context) {
@@ -220,68 +228,92 @@ class AchievementsScreen extends StatelessWidget {
                       claimed = g.claimed.contains(b.id),
                       ready = progress >= b.target;
                   return GameCard(
+                      color: claimed
+                          ? mintCard
+                          : ready
+                              ? sunCard
+                              : Colors.white,
+                      borderColor: claimed
+                          ? green.withValues(alpha: .5)
+                          : ready
+                              ? gold
+                              : cardBorder,
                       child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                        Container(
-                            padding: const EdgeInsets.all(13),
-                            decoration: BoxDecoration(
-                                color: ready ? gold : const Color(0xffe3e5df),
-                                shape: BoxShape.circle),
-                            child: Icon(icons[i],
-                                size: 29, color: ready ? forest : muted)),
-                        const SizedBox(width: 13),
-                        Expanded(
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                              Text(b.name,
-                                  style:
-                                      Theme.of(context).textTheme.titleMedium),
-                              Text(b.description,
-                                  style: const TextStyle(
-                                      color: muted, fontSize: 12)),
-                              const SizedBox(height: 8),
-                              Progress(progress / b.target, color: purple),
-                              const SizedBox(height: 5),
-                              Text(
-                                  '${math.min(progress, b.target)}/${b.target} • +${b.coins} coins +1 gem',
-                                  style: const TextStyle(
-                                      color: muted, fontSize: 12)),
-                              const SizedBox(height: 8),
-                              GameButton(
-                                  claimed
-                                      ? 'Claimed'
-                                      : ready
-                                          ? 'Claim reward'
-                                          : 'Locked',
-                                  color: gold,
-                                  compact: true,
-                                  icon: claimed
-                                      ? Icons.check_rounded
-                                      : ready
-                                          ? Icons.card_giftcard_rounded
-                                          : Icons.lock_rounded,
-                                  onPressed: !claimed && ready
-                                      ? () async {
-                                          try {
-                                            bool claimed = false;
-                                            await c.change((g) {
-                                              claimed = g.claim(b);
-                                            }, reward: true);
-                                            if (claimed) {
-                                              if (!context.mounted) return;
-                                              toast(context,
-                                                  'Achievement reward unlocked!');
+                            IconMedallion(icons[i],
+                                color: claimed
+                                    ? green
+                                    : ready
+                                        ? gold
+                                        : const Color(0xffe3e7df),
+                                iconColor: claimed
+                                    ? Colors.white
+                                    : ready
+                                        ? forestDeep
+                                        : muted,
+                                size: 52),
+                            const SizedBox(width: 13),
+                            Expanded(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                  Text(b.name,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium),
+                                  Text(b.description,
+                                      style: const TextStyle(
+                                          color: muted,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600)),
+                                  const SizedBox(height: 8),
+                                  Progress(progress / b.target,
+                                      color: claimed ? green : purple,
+                                      height: 12),
+                                  const SizedBox(height: 6),
+                                  Wrap(spacing: 6, runSpacing: 4, children: [
+                                    Tag(
+                                        '${math.min(progress, b.target)}/${b.target}',
+                                        color: claimed ? green : purple),
+                                    Tag('+${b.coins} coins · +1 gem',
+                                        color: gold, solid: ready && !claimed)
+                                  ]),
+                                  const SizedBox(height: 9),
+                                  GameButton(
+                                      claimed
+                                          ? 'Claimed'
+                                          : ready
+                                              ? 'Claim reward'
+                                              : 'Locked',
+                                      color: claimed ? green : gold,
+                                      compact: true,
+                                      icon: claimed
+                                          ? Icons.check_rounded
+                                          : ready
+                                              ? Icons.card_giftcard_rounded
+                                              : Icons.lock_rounded,
+                                      onPressed: !claimed && ready
+                                          ? () async {
+                                              try {
+                                                bool claimed = false;
+                                                await c.change((g) {
+                                                  claimed = g.claim(b);
+                                                }, reward: true);
+                                                if (claimed) {
+                                                  if (!context.mounted) return;
+                                                  toast(context,
+                                                      'Achievement reward unlocked!');
+                                                }
+                                              } catch (e) {
+                                                if (!context.mounted) return;
+                                                toast(context, errorText(e));
+                                              }
                                             }
-                                          } catch (e) {
-                                            if (!context.mounted) return;
-                                            toast(context, errorText(e));
-                                          }
-                                        }
-                                      : null)
-                            ]))
-                      ]));
+                                          : null)
+                                ]))
+                          ]));
                 })
             ]);
           }));
@@ -309,12 +341,20 @@ class _FurnitureShopState extends State<FurnitureShop> {
               const PageTitle('Furniture shop', 'Make your home more magical',
                   icon: Icons.storefront_rounded),
               Stack(children: [
-                const Art('shop', height: 170, width: double.infinity),
+                const Art('shop',
+                    height: 165,
+                    width: double.infinity,
+                    radius: 24,
+                    framed: true),
                 Positioned(
-                    right: 8,
-                    top: 8,
-                    child: Tag('${g.coins} coins',
-                        icon: Icons.stars_rounded, color: forest))
+                    right: 12,
+                    top: 12,
+                    child: CurrencyPill(
+                        value: '${g.coins}',
+                        icon: Icons.monetization_on_rounded,
+                        color: gold,
+                        iconColor: forestDeep,
+                        textColor: forestDeep))
               ]),
               SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -338,74 +378,119 @@ class _FurnitureShopState extends State<FurnitureShop> {
                     for (final item in items)
                       GameCard(
                           padding: const EdgeInsets.all(10),
+                          borderColor: g.level < item.level
+                              ? cardBorder
+                              : (g.owned[item.id] ?? 0) > 0
+                                  ? green.withValues(alpha: .45)
+                                  : cardBorder,
                           child: Column(children: [
                             Expanded(
-                                child: Art(item.art,
-                                    width: double.infinity,
-                                    fit: BoxFit.contain)),
+                                child: Stack(children: [
+                              Positioned.fill(
+                                  child: Container(
+                                      decoration: BoxDecoration(
+                                          borderRadius:
+                                              BorderRadius.circular(15),
+                                          gradient: const RadialGradient(
+                                              radius: .85,
+                                              colors: [
+                                                Colors.white,
+                                                Color(0xffe7f0de)
+                                              ])),
+                                      child: Padding(
+                                          padding: const EdgeInsets.all(6),
+                                          child: Image.asset(
+                                              'assets/art/${item.art}.png',
+                                              fit: BoxFit.contain,
+                                              cacheWidth: 320)))),
+                              if ((g.owned[item.id] ?? 0) > 0)
+                                Positioned(
+                                    right: 4,
+                                    top: 4,
+                                    child: Tag('x${g.owned[item.id]}',
+                                        color: green, solid: true)),
+                              if (g.level < item.level)
+                                Positioned(
+                                    left: 4,
+                                    top: 4,
+                                    child: Tag('Lv ${item.level}',
+                                        icon: Icons.lock_rounded,
+                                        color: purple,
+                                        solid: true)),
+                            ])),
+                            const SizedBox(height: 6),
                             Text(item.name,
                                 style: const TextStyle(
-                                    fontWeight: FontWeight.w800),
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 14,
+                                    color: ink),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis),
                             Text('Owned: ${g.owned[item.id] ?? 0}',
                                 style: const TextStyle(
-                                    fontSize: 12, color: muted)),
-                            const SizedBox(height: 5),
-                            GameButton(
-                                g.level < item.level
-                                    ? 'Level ${item.level}'
-                                    : '${item.price} coins',
-                                icon: g.level < item.level
-                                    ? Icons.lock_rounded
-                                    : Icons.stars_rounded,
-                                compact: true,
-                                color: gold,
-                                onPressed: g.level < item.level ||
-                                        g.coins < item.price
-                                    ? null
-                                    : () async {
-                                        final ok = await showDialog<bool>(
-                                            context: context,
-                                            builder: (ctx) => AlertDialog(
-                                                    title: Text(
-                                                        'Buy ${item.name}?'),
-                                                    content: Text(
-                                                        item.category == 'Appliances'
-                                                            ? 'Spend ${item.price} coins? This decorative appliance does not track energy use.'
-                                                            : 'Spend ${item.price} coins? You can place this item in the room builder.'),
-                                                    actions: [
-                                                      TextButton(
-                                                          onPressed: () =>
-                                                              Navigator.pop(
-                                                                  ctx, false),
-                                                          child: const Text(
-                                                              'Cancel')),
-                                                      FilledButton(
-                                                          onPressed: () =>
-                                                              Navigator.pop(
-                                                                  ctx, true),
-                                                          child:
-                                                              const Text('Buy'))
-                                                    ]));
-                                        if (ok == true) {
-                                          try {
-                                            bool bought = false;
-                                            await widget.c.change((g) {
-                                              bought = g.buy(item);
-                                            });
-                                            if (!context.mounted) return;
-                                            toast(
-                                                context,
-                                                bought
-                                                    ? 'Added to your furniture inventory'
-                                                    : 'Not enough coins or level too low');
-                                          } catch (e) {
-                                            if (!context.mounted) return;
-                                            toast(context, errorText(e));
-                                          }
-                                        }
-                                      })
+                                    fontSize: 11.5,
+                                    color: muted,
+                                    fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 6),
+                            SizedBox(
+                                width: double.infinity,
+                                child: GameButton(
+                                    g.level < item.level
+                                        ? 'Level ${item.level}'
+                                        : '${item.price} coins',
+                                    icon: g.level < item.level
+                                        ? Icons.lock_rounded
+                                        : Icons.monetization_on_rounded,
+                                    compact: true,
+                                    color: gold,
+                                    onPressed: g.level < item.level ||
+                                            g.coins < item.price
+                                        ? null
+                                        : () async {
+                                            final ok = await showDialog<bool>(
+                                                context: context,
+                                                builder: (ctx) => AlertDialog(
+                                                        title: Text(
+                                                            'Buy ${item.name}?'),
+                                                        content: Text(
+                                                            item.category ==
+                                                                    'Appliances'
+                                                                ? 'Spend ${item.price} coins? This decorative appliance does not track energy use.'
+                                                                : 'Spend ${item.price} coins? You can place this item in the room builder.'),
+                                                        actions: [
+                                                          TextButton(
+                                                              onPressed: () =>
+                                                                  Navigator.pop(
+                                                                      ctx,
+                                                                      false),
+                                                              child: const Text(
+                                                                  'Cancel')),
+                                                          FilledButton(
+                                                              onPressed: () =>
+                                                                  Navigator.pop(
+                                                                      ctx,
+                                                                      true),
+                                                              child: const Text(
+                                                                  'Buy'))
+                                                        ]));
+                                            if (ok == true) {
+                                              try {
+                                                bool bought = false;
+                                                await widget.c.change((g) {
+                                                  bought = g.buy(item);
+                                                });
+                                                if (!context.mounted) return;
+                                                toast(
+                                                    context,
+                                                    bought
+                                                        ? 'Added to your furniture inventory'
+                                                        : 'Not enough coins or level too low');
+                                              } catch (e) {
+                                                if (!context.mounted) return;
+                                                toast(context, errorText(e));
+                                              }
+                                            }
+                                          }))
                           ]))
                   ]),
               const Text(
@@ -729,19 +814,22 @@ class NotificationsScreen extends StatelessWidget {
                 GameCard(
                     color: a['read'] == true
                         ? Colors.white
-                        : const Color(0xffe2f3d5),
+                        : mintCard,
+                    borderColor: a['read'] == true
+                        ? cardBorder
+                        : green.withValues(alpha: .45),
                     onTap: () => c.change((g) => a['read'] = true),
                     child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          CircleAvatar(
-                              backgroundColor:
+                          IconMedallion(
+                              a['kind'] == 'maintenance'
+                                  ? Icons.build_rounded
+                                  : Icons.star_rounded,
+                              color:
                                   a['kind'] == 'maintenance' ? peach : gold,
-                              child: Icon(
-                                  a['kind'] == 'maintenance'
-                                      ? Icons.build_rounded
-                                      : Icons.star_rounded,
-                                  color: forest)),
+                              iconColor: forestDeep,
+                              size: 42),
                           const SizedBox(width: 12),
                           Expanded(
                               child: Column(
@@ -755,10 +843,12 @@ class NotificationsScreen extends StatelessWidget {
                                 const SizedBox(height: 5),
                                 Text(a['date'].toString().split('T').first,
                                     style: const TextStyle(
-                                        color: muted, fontSize: 11))
+                                        color: muted,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700))
                               ])),
                           if (a['read'] != true)
-                            const Icon(Icons.circle, size: 10, color: green)
+                            const Tag('NEW', color: green, solid: true)
                         ]))
             ]);
           }));
@@ -841,37 +931,49 @@ class SettingsScreen extends StatelessWidget {
               GameCard(
                   child: Column(children: [
                 ListTile(
-                    leading: const Icon(Icons.person_rounded, color: forest),
-                    title: const Text('Display name'),
+                    leading: const IconMedallion(Icons.person_rounded,
+                        color: lavenderCard, iconColor: purple, size: 40),
+                    title: const Text('Display name',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(g.name),
-                    trailing: const Icon(Icons.edit),
+                    trailing: const Icon(Icons.edit_rounded, color: forest),
                     onTap: () => rename(context, false)),
-                const Divider(),
+                const Divider(color: cardBorder),
                 ListTile(
-                    leading: const Icon(Icons.home_rounded, color: forest),
-                    title: const Text('Home name'),
+                    leading: const IconMedallion(Icons.home_rounded,
+                        color: mintCard, iconColor: forest, size: 40),
+                    title: const Text('Home name',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text(g.homeName),
-                    trailing: const Icon(Icons.edit),
+                    trailing: const Icon(Icons.edit_rounded, color: forest),
                     onTap: () => rename(context, true))
               ])),
               GameCard(
                   child: Column(children: [
                 SwitchListTile(
-                    secondary:
-                        const Icon(Icons.volume_up_rounded, color: forest),
-                    title: const Text('Reward sounds'),
+                    secondary: const IconMedallion(Icons.volume_up_rounded,
+                        color: sunCard, iconColor: forestDeep, size: 40),
+                    title: const Text('Reward sounds',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
                     value: g.sound,
                     onChanged: (v) => c.change((g) => g.sound = v)),
+                const Divider(height: 1, color: cardBorder),
                 SwitchListTile(
-                    secondary:
-                        const Icon(Icons.vibration_rounded, color: forest),
-                    title: const Text('Haptic feedback'),
+                    secondary: const IconMedallion(Icons.vibration_rounded,
+                        color: skyCard, iconColor: forest, size: 40),
+                    title: const Text('Haptic feedback',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
                     value: g.haptics,
                     onChanged: (v) => c.change((g) => g.haptics = v)),
+                const Divider(height: 1, color: cardBorder),
                 SwitchListTile(
-                    secondary: const Icon(Icons.notifications_active_rounded,
-                        color: forest),
-                    title: const Text('Maintenance reminders'),
+                    secondary: const IconMedallion(
+                        Icons.notifications_active_rounded,
+                        color: lavenderCard,
+                        iconColor: purple,
+                        size: 40),
+                    title: const Text('Maintenance reminders',
+                        style: TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: const Text(
                         '7 days before next service; notification permission required'),
                     value: g.notifications,
