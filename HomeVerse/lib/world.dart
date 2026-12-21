@@ -162,12 +162,17 @@ class WorldAvatar extends StatelessWidget {
                 child: Image.asset(
                     pose != null
                         ? 'assets/art/play_$pose.png'
-                        : game.avatarHair=='Side part'&&game.avatarOutfit!='Green'?'assets/art/play_hair.png':game.avatarOutfit == 'Green'
-                            ? 'assets/art/habit_avatar_green.png'
-                            : 'assets/art/hero_avatar.png',
+                        : game.avatarHair == 'Side part' &&
+                                game.avatarOutfit != 'Green'
+                            ? 'assets/art/play_hair.png'
+                            : game.avatarOutfit == 'Green'
+                                ? 'assets/art/habit_avatar_green.png'
+                                : 'assets/art/hero_avatar.png',
                     cacheWidth: 256,
                     fit: BoxFit.contain)),
-            if (game.avatarHair == 'Side part' && game.avatarOutfit=='Green' && pose == null)
+            if (game.avatarHair == 'Side part' &&
+                game.avatarOutfit == 'Green' &&
+                pose == null)
               Positioned.fill(
                   child: ClipRect(
                       clipper: const _HairClip(),
@@ -326,7 +331,12 @@ class _HouseWorldState extends State<HouseWorld> {
     final room = rooms[index];
     final now = DateTime.now();
     final tasks = game.habits.scheduled(game, now).where((r) => r.room == id);
-    final needsAttention=game.habits.scheduled(game,now).where((r)=>!game.habits.done(r,now)&&game.habits.state(r,now)!='na').map((r)=>r.room).toSet();
+    final needsAttention = game.habits
+        .scheduled(game, now)
+        .where((r) =>
+            !game.habits.done(r, now) && game.habits.state(r, now) != 'na')
+        .map((r) => r.room)
+        .toSet();
     final remaining = tasks
         .where((r) =>
             !game.habits.done(r, now) && game.habits.state(r, now) != 'na')
@@ -516,10 +526,25 @@ class _HouseWorldState extends State<HouseWorld> {
                               Expanded(
                                   child: ClipRRect(
                                       borderRadius: BorderRadius.circular(13),
-                                      child: Stack(fit:StackFit.expand,children:[Image.asset(
-                                              roomAsset(r['type'].toString()),
-                                              fit: BoxFit.cover,
-                                              cacheWidth: 240),if(needsAttention.contains(r['id']))const Positioned(right:3,top:3,child:CircleAvatar(backgroundColor:gold,radius:11,child:Icon(Icons.bolt,color:forestDeep,size:18)))]))),
+                                      child: Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            Image.asset(
+                                                roomAsset(r['type'].toString()),
+                                                fit: BoxFit.cover,
+                                                cacheWidth: 240),
+                                            if (needsAttention
+                                                .contains(r['id']))
+                                              const Positioned(
+                                                  right: 3,
+                                                  top: 3,
+                                                  child: CircleAvatar(
+                                                      backgroundColor: gold,
+                                                      radius: 11,
+                                                      child: Icon(Icons.bolt,
+                                                          color: forestDeep,
+                                                          size: 18)))
+                                          ]))),
                               Padding(
                                   padding: const EdgeInsets.symmetric(
                                       vertical: 4, horizontal: 3),
