@@ -319,13 +319,7 @@ class _FurnitureShopState extends State<FurnitureShop> {
               SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(children: [
-                    for (final s in [
-                      'All',
-                      'Furniture',
-                      'Decor',
-                      'Lighting',
-                      'Plants'
-                    ])
+                    for (final s in furnitureCategories)
                       Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: ChoiceChip(
@@ -377,7 +371,9 @@ class _FurnitureShopState extends State<FurnitureShop> {
                                                     title: Text(
                                                         'Buy ${item.name}?'),
                                                     content: Text(
-                                                        'Spend ${item.price} coins? You can place this item in the room builder.'),
+                                                        item.category == 'Appliances'
+                                                            ? 'Spend ${item.price} coins? This decorative appliance does not track energy use.'
+                                                            : 'Spend ${item.price} coins? You can place this item in the room builder.'),
                                                     actions: [
                                                       TextButton(
                                                           onPressed: () =>

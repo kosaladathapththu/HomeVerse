@@ -92,23 +92,7 @@ class Art extends StatelessWidget {
       child: Container(
           height: height,
           width: width,
-          padding: const {
-            'bed',
-            'woodbed',
-            'sofa',
-            'wardrobe',
-            'desk',
-            'shelf',
-            'beanbag',
-            'lamp',
-            'plant',
-            'tv',
-            'ac',
-            'fridge',
-            'washer',
-            'heater',
-            'fan'
-          }.contains(name)
+          padding: furniture.any((item) => item.art == name)
               ? const EdgeInsets.all(10)
               : EdgeInsets.zero,
           decoration: const BoxDecoration(
@@ -117,23 +101,7 @@ class Art extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: [Color(0xfff4f7ec), Color(0xffe6eddc)])),
           child: Image.asset(
-              'assets/art/$name.${const {
-                'bed',
-                'woodbed',
-                'sofa',
-                'wardrobe',
-                'desk',
-                'shelf',
-                'beanbag',
-                'lamp',
-                'plant',
-                'tv',
-                'ac',
-                'fridge',
-                'washer',
-                'heater',
-                'fan'
-              }.contains(name) ? 'png' : 'jpg'}',
+              'assets/art/$name.${furniture.any((item) => item.art == name) ? 'png' : 'jpg'}',
               cacheWidth: 640,
               height: height,
               width: width,

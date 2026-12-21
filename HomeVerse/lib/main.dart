@@ -413,7 +413,7 @@ class _SetupScreenState extends State<SetupScreen> {
         const GameCard(
             color: Color(0xffe0f4d5),
             child: Text(
-                'Starter gift: 250 coins, one bed and one plant. You can earn more by completing real-world missions.',
+                'Starter gift: 250 coins, furniture for every room. You can earn more by completing real-world missions.',
                 style: TextStyle(color: forest, fontWeight: FontWeight.w700)))
       ]));
 }

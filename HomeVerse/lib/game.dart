@@ -24,6 +24,20 @@ class Item {
       {this.level = 1});
 }
 
+const starterFurniture = {
+  'bed': 1,
+  'plant': 1,
+  'nightstand': 1,
+  'coffee': 1,
+  'chair': 2,
+  'dining': 1,
+  'towels': 1,
+  'bench': 1,
+  'hamper': 1,
+  'reading': 1,
+  'herbs': 1,
+};
+
 const furniture = [
   Item('bed', 'Modern bed', 'Furniture', 'bed', 150),
   Item('woodbed', 'Wooden bed', 'Furniture', 'woodbed', 120),
@@ -35,7 +49,32 @@ const furniture = [
   Item('lamp', 'Bedside lamp', 'Lighting', 'lamp', 60),
   Item('plant', 'Indoor plant', 'Plants', 'plant', 50),
   Item('tv', 'TV unit', 'Furniture', 'tv', 280, level: 3),
+  Item('dining', 'Dining table', 'Furniture', 'dining', 145),
+  Item('coffee', 'Coffee table', 'Furniture', 'coffee', 85),
+  Item('chair', 'Blue chair', 'Furniture', 'chair', 65),
+  Item('stool', 'Sage stool', 'Furniture', 'stool', 35),
+  Item('bench', 'Garden bench', 'Furniture', 'bench', 110),
+  Item('nightstand', 'Nightstand', 'Furniture', 'nightstand', 70),
+  Item('dresser', 'Blue dresser', 'Furniture', 'dresser', 165),
+  Item('vanity', 'Sink vanity', 'Furniture', 'vanity', 155),
+  Item('island', 'Kitchen island', 'Furniture', 'island', 195),
+  Item('hamper', 'Laundry basket', 'Decor', 'hamper', 40),
+  Item('towels', 'Towel stand', 'Decor', 'towels', 55),
+  Item('mirror', 'Floor mirror', 'Decor', 'mirror', 75),
+  Item('lantern', 'Patio lantern', 'Lighting', 'lantern', 45),
+  Item('floorlamp', 'Floor lamp', 'Lighting', 'floorlamp', 90),
+  Item('reading', 'Reading lamp', 'Lighting', 'reading', 50),
+  Item('flowers', 'Flower box', 'Plants', 'flowers', 55),
+  Item('hedge', 'Box hedge', 'Plants', 'hedge', 75),
+  Item('herbs', 'Kitchen herbs', 'Plants', 'herbs', 30),
+  Item('topiary', 'Topiary', 'Plants', 'topiary', 95),
+  Item('washer', 'Washer', 'Appliances', 'washer', 190),
+  Item('fridge', 'Refrigerator', 'Appliances', 'fridge', 210),
+  Item('fan', 'Fan', 'Appliances', 'fan', 80),
+  Item('ac', 'AC unit', 'Appliances', 'ac', 220),
+  Item('heater', 'Water heater', 'Appliances', 'heater', 140),
 ];
+final furnitureCategories = {'All', for (final item in furniture) item.category};
 Item itemById(String id) =>
     furniture.firstWhere((i) => i.id == id, orElse: () => furniture.first);
 const applianceArt = {
@@ -149,7 +188,7 @@ class GameState {
         placements = placements ?? [],
         energy = energy ?? [],
         alerts = alerts ?? [],
-        owned = owned ?? {'bed': 1, 'plant': 1},
+        owned = owned ?? Map.of(starterFurniture),
         completed = completed ?? {},
         claimed = claimed ?? {};
   factory GameState.fromJson(Map<String, dynamic> j) => GameState(
@@ -174,8 +213,11 @@ class GameState {
       placements: maps(j['placements']),
       energy: maps(j['energy']),
       alerts: maps(j['alerts']),
-      owned: (j['owned'] as Map? ?? {'bed': 1, 'plant': 1})
-          .map((k, v) => MapEntry(k.toString(), asInt(v))),
+      owned: {
+        ...starterFurniture,
+        for (final entry in (j['owned'] as Map? ?? {}).entries)
+          entry.key.toString(): asInt(entry.value),
+      },
       completed: Set<String>.from(j['completed'] ?? []),
       claimed: Set<String>.from(j['claimed'] ?? []))
     ..habits =

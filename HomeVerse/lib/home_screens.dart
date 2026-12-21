@@ -673,6 +673,7 @@ class BuilderScreen extends StatefulWidget {
 }
 
 class _BuilderScreenState extends State<BuilderScreen> {
+  final _canvasKey = GlobalKey();
   String? selected, placing;
   String category = 'All';
   GameController get c => widget.c;
@@ -714,6 +715,7 @@ class _BuilderScreenState extends State<BuilderScreen> {
                     await c.change((g) => g.selectedRoom = v!);
                   })),
           RoomCanvas(c, room,
+              key: _canvasKey,
               selected: selected,
               onSelect: (id) => setState(() => selected = id),
               onPlace: (xy) async {
@@ -792,74 +794,142 @@ class _BuilderScreenState extends State<BuilderScreen> {
               ])),
           SectionTitle('Your furniture',
               action: 'Shop', onTap: () => openPage(context, FurnitureShop(c))),
-          SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                for (final cat in [
-                  'All',
-                  'Furniture',
-                  'Decor',
-                  'Lighting',
-                  'Plants'
-                ])
-                  Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ChoiceChip(
-                          label: Text(cat),
-                          selected: category == cat,
-                          onSelected: (_) => setState(() => category = cat)))
-              ])),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final cat in furnitureCategories)
+              ChoiceChip(
+                  label: Text(cat),
+                  selected: category == cat,
+                  selectedColor: forest,
+                  backgroundColor: Colors.white,
+                  side: BorderSide.none,
+                  shape: const StadiumBorder(),
+                  showCheckmark: false,
+                  labelStyle: TextStyle(
+                      color: category == cat ? Colors.white : forest,
+                      fontWeight: FontWeight.w700),
+                  onSelected: (_) => setState(() => category = cat))
+          ]),
           if (owned.isEmpty)
             const EmptyState(
                 'Nothing here yet', 'Visit the furniture shop to add items.',
-                icon: Icons.chair_rounded),
-          GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: .91,
-              children: [
+                icon: Icons.chair_rounded)
+          else
+            LayoutBuilder(builder: (listContext, bounds) {
+              final columns = bounds.maxWidth < 300 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 19
+                  ? 1
+                  : 2;
+              return Wrap(spacing: 12, runSpacing: 12, children: [
                 for (final item in owned)
-                  GameCard(
-                      color: placing == item.id
-                          ? const Color(0xffffe8bd)
-                          : Colors.white,
-                      padding: const EdgeInsets.all(10),
-                      child: Column(children: [
-                        Expanded(
-                            child: Art(item.art,
-                                width: double.infinity, fit: BoxFit.contain)),
-                        Text(item.name,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
-                        Text(
-                            '${g.available(item.id)} available / ${g.owned[item.id]} owned',
-                            style: const TextStyle(fontSize: 11, color: muted)),
-                        const SizedBox(height: 5),
-                        GameButton('Place',
-                            compact: true,
-                            color: gold,
-                            onPressed: g.available(item.id) > 0
-                                ? () => setState(() {
-                                      placing = item.id;
-                                      selected = null;
-                                    })
-                                : null)
-                      ]))
-              ]),
-          GameButton('Furniture shop',
-              icon: Icons.storefront_rounded,
-              color: purple,
-              onPressed: () => openPage(context, FurnitureShop(c))),
+                  SizedBox(
+                      width: (bounds.maxWidth - 12 * (columns - 1)) / columns,
+                      child: _FurnitureTile(item, g.available(item.id),
+                          g.owned[item.id]!, placing == item.id, () async {
+                        setState(() {
+                          placing = item.id;
+                          selected = null;
+                        });
+                        final duration = MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 350);
+                        // The lazy list may have disposed the room while browsing.
+                        if (_canvasKey.currentContext == null) {
+                          final position = Scrollable.of(listContext).position;
+                          if (duration == Duration.zero) {
+                            position.jumpTo(0);
+                            await WidgetsBinding.instance.endOfFrame;
+                          } else {
+                            await position.animateTo(0,
+                                duration: duration, curve: Curves.easeOut);
+                          }
+                        }
+                        final canvas = _canvasKey.currentContext;
+                        if (canvas != null && placing == item.id) {
+                          await Scrollable.ensureVisible(canvas,
+                              alignment: .2,
+                              duration: duration,
+                              curve: Curves.easeOut);
+                        }
+                      }))
+              ]);
+            }),
           const Text(
               'Tap furniture to select it. Drag to move it. All changes save automatically.',
               style: TextStyle(color: muted, fontSize: 12),
               textAlign: TextAlign.center)
         ]);
       });
+}
+
+class _FurnitureTile extends StatelessWidget {
+  final Item item;
+  final int available, owned;
+  final bool active;
+  final VoidCallback onPlace;
+  const _FurnitureTile(
+      this.item, this.available, this.owned, this.active, this.onPlace);
+
+  @override
+  Widget build(BuildContext context) {
+    final inUse = available == 0;
+    return AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.all(9),
+        decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: active ? green : Colors.white, width: 2),
+            boxShadow: const [
+              BoxShadow(
+                  color: Color(0x1407533e),
+                  blurRadius: 12,
+                  offset: Offset(0, 4))
+            ]),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(
+              height: 132,
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: RadialGradient(radius: .85, colors: [
+                    Colors.white,
+                    active ? const Color(0xffc7efcf) : const Color(0xffe4eedc)
+                  ])),
+              child: Image.asset('assets/art/${item.art}.png',
+                  fit: BoxFit.contain, excludeFromSemantics: true)),
+          const SizedBox(height: 8),
+          Text(item.name,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  fontSize: 16, fontWeight: FontWeight.w800, color: ink)),
+          const SizedBox(height: 2),
+          Text('$available of $owned available',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: forest)),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+              style: FilledButton.styleFrom(
+                  backgroundColor: gold,
+                  foregroundColor: forest,
+                  disabledBackgroundColor: const Color(0xffeaf2ec),
+                  disabledForegroundColor: forest,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: const Size(0, 42)),
+              onPressed: inUse ? null : onPlace,
+              icon: Icon(
+                  inUse
+                      ? Icons.check_circle_outline
+                      : Icons.add_location_alt_outlined,
+                  size: 18),
+              label: Text(
+                  inUse
+                      ? 'In use'
+                      : active
+                          ? 'View room'
+                          : 'Place',
+                  style: const TextStyle(fontWeight: FontWeight.w800)))
+        ]));
+  }
 }
 
 class ColorDot extends StatelessWidget {

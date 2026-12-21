@@ -9,6 +9,31 @@ GameState sample() {
 }
 
 void main() {
+  test('existing homes get new items once and keep purchases', () {
+    final save = sample().toJson();
+    save['owned'] = {'bed': 3, 'woodbed': 1, 'plant': 1};
+    final g = GameState.fromJson(save);
+    expect(g.available('bed'), 3);
+    expect(g.available('woodbed'), 1);
+    expect(g.available('chair'), 2);
+    expect(g.buy(itemById('chair')), isTrue);
+    expect(g.coins, 185);
+    expect(g.place('chair', g.activeRoom, .5, .5), isTrue);
+    final restored = GameState.fromJson(g.toJson());
+    expect(restored.available('chair'), 2);
+    expect(restored.owned, g.owned);
+  });
+
+  test('every starter piece can be used in each room type', () {
+    for (final type in roomTypes) {
+      for (final id in starterFurniture.keys) {
+        final g = GameState()..createHome('Home', 'House', [type]);
+        expect(itemById(id).id, id);
+        expect(g.place(id, g.activeRoom, .5, .5), isTrue);
+      }
+    }
+  });
+
   test('new home includes starter coins and inventory', () {
     final g = sample();
     expect(g.rooms.length, 2);

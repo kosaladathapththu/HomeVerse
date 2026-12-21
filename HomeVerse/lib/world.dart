@@ -195,8 +195,8 @@ Rect furnitureRect(Size room, Offset point, String art) {
   final bed = art == 'bed' || art == 'woodbed';
   final scale = switch (art) {
     'bed' || 'woodbed' || 'sofa' => .39,
-    'lamp' || 'plant' => .18,
-    'beanbag' => .23,
+    'lamp' || 'plant' || 'herbs' || 'reading' || 'lantern' => .18,
+    'beanbag' || 'stool' || 'nightstand' || 'hamper' || 'chair' => .23,
     _ => .31,
   };
   final side = room.shortestSide * scale;
