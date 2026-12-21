@@ -33,12 +33,23 @@ class HomeVerseApp extends StatelessWidget {
         if (!kIsWeb) return child!;
         return LayoutBuilder(builder: (context, b) {
           final w = math.min(b.maxWidth, 480.0);
-          return ColoredBox(
-              color: const Color(0xff13382e),
+          return DecoratedBox(
+              decoration: const BoxDecoration(
+                  gradient: RadialGradient(
+                      center: Alignment(0, -.2),
+                      radius: 1.1,
+                      colors: [Color(0xff144c3c), Color(0xff0b2921)])),
               child: Center(
-                  child: SizedBox(
+                  child: Container(
                       width: w,
                       height: b.maxHeight,
+                      decoration: BoxDecoration(boxShadow: [
+                        BoxShadow(
+                            color: Colors.black.withValues(alpha: .35),
+                            blurRadius: 48,
+                            spreadRadius: 2)
+                      ]),
+                      clipBehavior: Clip.antiAlias,
                       child: MediaQuery(
                           data: MediaQuery.of(context)
                               .copyWith(size: Size(w, b.maxHeight)),
@@ -59,8 +70,8 @@ class HomeVerseApp extends StatelessWidget {
                       child: const Center(
                           child:
                               Column(mainAxisSize: MainAxisSize.min, children: [
-                        Logo(size: 42),
-                        SizedBox(height: 10),
+                        GentleFloat(distance: 8, child: Logo(size: 42)),
+                        SizedBox(height: 12),
                         Tag('Loading your home…',
                             icon: Icons.auto_awesome_rounded, color: forest),
                         SizedBox(height: 22),
@@ -157,37 +168,45 @@ class WelcomeScreen extends StatelessWidget {
                             child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Logo(size: 40),
+                                  const GentleFloat(
+                                      distance: 6, child: Logo(size: 40)),
                                   const SizedBox(height: 8),
                                   const Tag('Your home. Your little world.',
                                       icon: Icons.favorite_rounded,
                                       color: forest),
                                   const SizedBox(height: 18),
-                                  Stack(clipBehavior: Clip.none, children: [
-                                    const Art('welcome',
-                                        height: 310,
-                                        width: double.infinity,
-                                        radius: 28,
-                                        framed: true),
-                                    Positioned(
-                                        left: 14,
-                                        bottom: -12,
-                                        child: Transform.rotate(
-                                            angle: -0.05,
-                                            child: const Tag('COZY SIM',
-                                                icon: Icons.cottage_rounded,
-                                                color: gold,
-                                                solid: true))),
-                                    Positioned(
-                                        right: 14,
-                                        top: -10,
-                                        child: Transform.rotate(
-                                            angle: 0.06,
-                                            child: const Tag('OFFLINE',
-                                                icon: Icons.shield_rounded,
-                                                color: purple,
-                                                solid: true)))
-                                  ]),
+                                  FadeSlideIn(
+                                      index: 1,
+                                      child: Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            const Art('homeverse_hero_house',
+                                                ext: 'png',
+                                                height: 280,
+                                                width: double.infinity,
+                                                radius: 28,
+                                                framed: true),
+                                            Positioned(
+                                                left: 14,
+                                                bottom: -12,
+                                                child: Transform.rotate(
+                                                    angle: -0.05,
+                                                    child: const Tag('COZY SIM',
+                                                        icon: Icons
+                                                            .cottage_rounded,
+                                                        color: gold,
+                                                        solid: true))),
+                                            Positioned(
+                                                right: 14,
+                                                top: -10,
+                                                child: Transform.rotate(
+                                                    angle: 0.06,
+                                                    child: const Tag('OFFLINE',
+                                                        icon: Icons
+                                                            .shield_rounded,
+                                                        color: purple,
+                                                        solid: true)))
+                                          ])),
                                   const SizedBox(height: 26),
                                   Text('Make real life a little more magical.',
                                       style: Theme.of(context)
@@ -523,12 +542,16 @@ class _SetupScreenState extends State<SetupScreen> {
             icon: Icons.cottage_rounded,
             color: step == 0 ? gold : green),
         if (step == 0) ...[
-          const Art('house',
-              height: 220,
-              width: double.infinity,
-              fit: BoxFit.contain,
-              radius: 26,
-              framed: true),
+          const GentleFloat(
+              distance: 5,
+              duration: Duration(milliseconds: 3400),
+              child: Art('homeverse_hero_house',
+                  ext: 'png',
+                  height: 245,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  radius: 28,
+                  framed: true)),
           GameCard(
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

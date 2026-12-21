@@ -30,7 +30,7 @@ class ProfileScreen extends StatelessWidget {
               borderColor: Colors.white,
               padding: const EdgeInsets.all(18),
               child: Column(children: [
-                AvatarView(g, size: 132),
+                GentleFloat(distance: 5, child: AvatarView(g, size: 132)),
                 const SizedBox(height: 12),
                 Text(g.name, style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 6),

@@ -987,8 +987,10 @@ class HabitRewards extends StatelessWidget {
                   borderColor: Colors.white,
                   padding: const EdgeInsets.all(18),
                   child: Column(children: [
-                    const IconMedallion(Icons.redeem_rounded,
-                        color: gold, iconColor: forestDeep, size: 72),
+                    const GentleFloat(
+                        distance: 6,
+                        child: IconMedallion(Icons.redeem_rounded,
+                            color: gold, iconColor: forestDeep, size: 72)),
                     const SizedBox(height: 12),
                     Text('Daily reward chest',
                         style: Theme.of(context).textTheme.titleLarge),

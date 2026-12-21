@@ -207,7 +207,12 @@ class RoomsScreen extends StatelessWidget {
           builder: (context, _) => ScreenBody([
                 PageTitle('My rooms', 'Manage your real home, room by room',
                     icon: Icons.meeting_room_rounded),
-                const Art('house', height: 190, width: double.infinity),
+                const Art('homeverse_hero_house',
+                    ext: 'png',
+                    height: 195,
+                    width: double.infinity,
+                    radius: 24,
+                    framed: true),
                 for (final r in c.game.rooms)
                   GameCard(
                       onTap: () => openPage(
