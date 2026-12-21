@@ -74,8 +74,7 @@ ThemeData homeTheme() => ThemeData(
         filled: true,
         fillColor: Colors.white,
         hintStyle: const TextStyle(color: muted, fontWeight: FontWeight.w500),
-        labelStyle:
-            const TextStyle(color: forest, fontWeight: FontWeight.w700),
+        labelStyle: const TextStyle(color: forest, fontWeight: FontWeight.w700),
         border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
             borderSide: const BorderSide(color: cardBorder, width: 1.6)),
@@ -102,45 +101,13 @@ ThemeData homeTheme() => ThemeData(
     switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
             (s) => s.contains(WidgetState.selected) ? Colors.white : forest),
-        trackColor: WidgetStateProperty.resolveWith((s) =>
-            s.contains(WidgetState.selected) ? green : const Color(0xffe0e6dd)),
-        trackOutlineColor: WidgetStateProperty.resolveWith((s) =>
-            s.contains(WidgetState.selected)
-                ? greenDeep
-                : const Color(0xffc3cfc6))),
-    dialogTheme: DialogThemeData(
-        backgroundColor: const Color(0xfffffdf7),
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(26),
-            side: const BorderSide(color: cardBorder, width: 2)),
-        titleTextStyle: const TextStyle(
-            color: ink,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -.3)),
-    bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: Color(0xfffffdf7),
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)))),
-    filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-            backgroundColor: green,
-            foregroundColor: Colors.white,
-            textStyle: const TextStyle(fontWeight: FontWeight.w900),
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)))),
-    textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-            foregroundColor: forest,
-            textStyle: const TextStyle(fontWeight: FontWeight.w800))),
-    snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: forest,
-        contentTextStyle: const TextStyle(
-            color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5),
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: gold, width: 1.6))));
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? green : const Color(0xffe0e6dd)),
+        trackOutlineColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? greenDeep : const Color(0xffc3cfc6))),
+    dialogTheme: DialogThemeData(backgroundColor: const Color(0xfffffdf7), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26), side: const BorderSide(color: cardBorder, width: 2)), titleTextStyle: const TextStyle(color: ink, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -.3)),
+    bottomSheetTheme: const BottomSheetThemeData(backgroundColor: Color(0xfffffdf7), shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28)))),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, textStyle: const TextStyle(fontWeight: FontWeight.w900), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)))),
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: forest, textStyle: const TextStyle(fontWeight: FontWeight.w800))),
+    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: forest, contentTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: gold, width: 1.6))));
 
 void toast(BuildContext context, String message) {
   if (context.mounted) {
@@ -329,27 +296,27 @@ class _GameButtonState extends State<GameButton> {
         child: Padding(
             padding: EdgeInsets.only(bottom: lipHeight),
             child: GestureDetector(
-                onTapDown: enabled ? (_) => setState(() => pressed = true) : null,
-                onTapUp: enabled ? (_) => setState(() => pressed = false) : null,
+                onTapDown:
+                    enabled ? (_) => setState(() => pressed = true) : null,
+                onTapUp:
+                    enabled ? (_) => setState(() => pressed = false) : null,
                 onTapCancel:
                     enabled ? () => setState(() => pressed = false) : null,
                 child: AnimatedContainer(
                     duration: const Duration(milliseconds: 70),
                     curve: Curves.easeOut,
                     transform: Matrix4.translationValues(0, drop, 0),
-                    decoration: BoxDecoration(
-                        borderRadius: radius,
-                        boxShadow: [
-                          BoxShadow(
-                              color: lipColor,
-                              offset: Offset(0, lipHeight - drop),
-                              blurRadius: 0),
-                          if (!pressed && enabled)
-                            BoxShadow(
-                                color: base.withValues(alpha: .28),
-                                offset: const Offset(0, 7),
-                                blurRadius: 10)
-                        ]),
+                    decoration: BoxDecoration(borderRadius: radius, boxShadow: [
+                      BoxShadow(
+                          color: lipColor,
+                          offset: Offset(0, lipHeight - drop),
+                          blurRadius: 0),
+                      if (!pressed && enabled)
+                        BoxShadow(
+                            color: base.withValues(alpha: .28),
+                            offset: const Offset(0, 7),
+                            blurRadius: 10)
+                    ]),
                     child: Material(
                         color: Colors.transparent,
                         borderRadius: radius,
@@ -365,8 +332,10 @@ class _GameButtonState extends State<GameButton> {
                                     borderRadius: radius,
                                     border: Border.all(
                                         color: isLight
-                                            ? Colors.white.withValues(alpha: .85)
-                                            : Colors.white.withValues(alpha: .42),
+                                            ? Colors.white
+                                                .withValues(alpha: .85)
+                                            : Colors.white
+                                                .withValues(alpha: .42),
                                         width: 1.6)),
                                 child: Stack(children: [
                                   Positioned(
@@ -395,7 +364,8 @@ class _GameButtonState extends State<GameButton> {
                                             if (widget.icon != null) ...[
                                               Icon(widget.icon,
                                                   color: fg,
-                                                  size: widget.compact ? 18 : 22),
+                                                  size:
+                                                      widget.compact ? 18 : 22),
                                               const SizedBox(width: 7)
                                             ],
                                             Flexible(
@@ -418,8 +388,7 @@ class Progress extends StatelessWidget {
   final double value;
   final Color color;
   final double height;
-  const Progress(this.value,
-      {super.key, this.color = lime, this.height = 14});
+  const Progress(this.value, {super.key, this.color = lime, this.height = 14});
   @override
   Widget build(BuildContext context) {
     final target = value.clamp(0.0, 1.0).toDouble();
@@ -428,8 +397,8 @@ class Progress extends StatelessWidget {
         decoration: BoxDecoration(
             color: const Color(0xffdfe6d4),
             borderRadius: BorderRadius.circular(height),
-            border: Border.all(
-                color: forest.withValues(alpha: .16), width: 1.4)),
+            border:
+                Border.all(color: forest.withValues(alpha: .16), width: 1.4)),
         clipBehavior: Clip.antiAlias,
         child: LayoutBuilder(builder: (context, constraints) {
           return TweenAnimationBuilder<double>(
@@ -489,12 +458,15 @@ class Tag extends StatelessWidget {
             Icon(icon, size: 14, color: fg),
             const SizedBox(width: 4)
           ],
-          Text(text,
-              style: TextStyle(
-                  color: fg,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 11.5,
-                  letterSpacing: .1))
+          Flexible(
+              child: Text(text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      color: fg,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 11.5,
+                      letterSpacing: .1)))
         ]));
   }
 }
@@ -697,15 +669,14 @@ class MenuTile extends StatelessWidget {
         IconMedallion(icon, color: badgeColor, iconColor: iconColor, size: 44),
         const SizedBox(width: 12),
         Expanded(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 2),
-              Text(subtitle,
-                  style: const TextStyle(
-                      color: muted, fontSize: 12, fontWeight: FontWeight.w600))
-            ])),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 2),
+          Text(subtitle,
+              style: const TextStyle(
+                  color: muted, fontSize: 12, fontWeight: FontWeight.w600))
+        ])),
         if (badge != null) ...[
           Tag(badge!, color: coral, solid: true),
           const SizedBox(width: 6)
@@ -713,8 +684,8 @@ class MenuTile extends StatelessWidget {
         Container(
             width: 30,
             height: 30,
-            decoration: const BoxDecoration(
-                color: cream, shape: BoxShape.circle),
+            decoration:
+                const BoxDecoration(color: cream, shape: BoxShape.circle),
             child: const Icon(Icons.chevron_right_rounded,
                 color: forest, size: 20))
       ]));
@@ -734,8 +705,7 @@ class EmptyState extends StatelessWidget {
         Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-                color: mintCard.withValues(alpha: .7),
-                shape: BoxShape.circle),
+                color: mintCard.withValues(alpha: .7), shape: BoxShape.circle),
             child: IconMedallion(icon,
                 color: gold, iconColor: forestDeep, size: 58)),
         const SizedBox(height: 12),
@@ -781,7 +751,8 @@ class Logo extends StatelessWidget {
                 boxShadow: const [
                   BoxShadow(color: goldDeep, offset: Offset(0, 2.5))
                 ]),
-            child: Icon(Icons.cottage_rounded, color: forestDeep, size: size * .85)),
+            child: Icon(Icons.cottage_rounded,
+                color: forestDeep, size: size * .85)),
         SizedBox(width: size * .22),
         Text('Home',
             style: TextStyle(
@@ -824,14 +795,13 @@ class PageTitle extends StatelessWidget {
             tilt: -0.06),
         const SizedBox(width: 12),
         Expanded(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-              Text(title, style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 2),
-              Text(subtitle,
-                  style: const TextStyle(
-                      color: muted, fontWeight: FontWeight.w700, fontSize: 13))
-            ]))
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 2),
+          Text(subtitle,
+              style: const TextStyle(
+                  color: muted, fontWeight: FontWeight.w700, fontSize: 13))
+        ]))
       ]);
 }

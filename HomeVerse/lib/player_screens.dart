@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'game.dart';
+import 'habits.dart' show levelTitle;
 import 'world.dart' show WorldAvatar;
 import 'services.dart';
 import 'theme.dart';
@@ -16,8 +17,7 @@ class ProfileScreen extends StatelessWidget {
         final g = c.game;
         final claimable = goals
             .where((b) =>
-                !g.claimed.contains(b.id) &&
-                g.badgeProgress(b.id) >= b.target)
+                !g.claimed.contains(b.id) && g.badgeProgress(b.id) >= b.target)
             .length;
         return ScreenBody([
           const PageTitle('My profile', 'Your HomeVerse journey',
@@ -274,8 +274,7 @@ class AchievementsScreen extends StatelessWidget {
                                       height: 12),
                                   const SizedBox(height: 6),
                                   Wrap(spacing: 6, runSpacing: 4, children: [
-                                    Tag(
-                                        '${math.min(progress, b.target)}/${b.target}',
+                                    Tag('${math.min(progress, b.target)}/${b.target}',
                                         color: claimed ? green : purple),
                                     Tag('+${b.coins} coins · +1 gem',
                                         color: gold, solid: ready && !claimed)
@@ -452,11 +451,11 @@ class _FurnitureShopState extends State<FurnitureShop> {
                                                 builder: (ctx) => AlertDialog(
                                                         title: Text(
                                                             'Buy ${item.name}?'),
-                                                        content: Text(
-                                                            item.category ==
-                                                                    'Appliances'
-                                                                ? 'Spend ${item.price} coins? This decorative appliance does not track energy use.'
-                                                                : 'Spend ${item.price} coins? You can place this item in the room builder.'),
+                                                        content: Text(item
+                                                                    .category ==
+                                                                'Appliances'
+                                                            ? 'Spend ${item.price} coins? This decorative appliance does not track energy use.'
+                                                            : 'Spend ${item.price} coins? You can place this item in the room builder.'),
                                                         actions: [
                                                           TextButton(
                                                               onPressed: () =>
@@ -812,9 +811,7 @@ class NotificationsScreen extends StatelessWidget {
                     icon: Icons.notifications_none_rounded),
               for (final a in g.alerts)
                 GameCard(
-                    color: a['read'] == true
-                        ? Colors.white
-                        : mintCard,
+                    color: a['read'] == true ? Colors.white : mintCard,
                     borderColor: a['read'] == true
                         ? cardBorder
                         : green.withValues(alpha: .45),
@@ -826,8 +823,7 @@ class NotificationsScreen extends StatelessWidget {
                               a['kind'] == 'maintenance'
                                   ? Icons.build_rounded
                                   : Icons.star_rounded,
-                              color:
-                                  a['kind'] == 'maintenance' ? peach : gold,
+                              color: a['kind'] == 'maintenance' ? peach : gold,
                               iconColor: forestDeep,
                               size: 42),
                           const SizedBox(width: 12),

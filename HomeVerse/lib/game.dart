@@ -74,7 +74,10 @@ const furniture = [
   Item('ac', 'AC unit', 'Appliances', 'ac', 220),
   Item('heater', 'Water heater', 'Appliances', 'heater', 140),
 ];
-final furnitureCategories = {'All', for (final item in furniture) item.category};
+final furnitureCategories = {
+  'All',
+  for (final item in furniture) item.category
+};
 Item itemById(String id) =>
     furniture.firstWhere((i) => i.id == id, orElse: () => furniture.first);
 const applianceArt = {

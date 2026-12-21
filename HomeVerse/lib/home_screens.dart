@@ -77,23 +77,23 @@ class HomeScreen extends StatelessWidget {
                 badgeColor: gold, subtitle: 'Earn XP & coins')),
         const SizedBox(width: 10),
         Expanded(
-            child: QuickTile('Decorate home', Icons.chair_rounded,
-                lavenderCard, () => onTab(2),
+            child: QuickTile('Decorate home', Icons.chair_rounded, lavenderCard,
+                () => onTab(2),
                 badgeColor: purple,
                 iconColor: Colors.white,
                 subtitle: 'Style your rooms'))
       ]),
       Row(children: [
         Expanded(
-            child: QuickTile('My appliances', Icons.local_laundry_service_rounded,
-                skyCard, () => onTab(3),
+            child: QuickTile('My appliances',
+                Icons.local_laundry_service_rounded, skyCard, () => onTab(3),
                 badgeColor: const Color(0xff2e9bd6),
                 iconColor: Colors.white,
                 subtitle: 'Track service dates')),
         const SizedBox(width: 10),
         Expanded(
-            child: QuickTile('Energy tracker', Icons.bolt_rounded,
-                mintCard, () => openPage(context, EnergyScreen(c)),
+            child: QuickTile('Energy tracker', Icons.bolt_rounded, mintCard,
+                () => openPage(context, EnergyScreen(c)),
                 badgeColor: green,
                 iconColor: Colors.white,
                 subtitle: 'Log daily kWh'))
@@ -106,40 +106,40 @@ class HomeScreen extends StatelessWidget {
           borderColor: Colors.white,
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const IconMedallion(Icons.local_fire_department_rounded,
-              color: coral, iconColor: Colors.white, size: 46),
-          const SizedBox(width: 11),
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                Text(
-                    '${g.habits.history.length} real-life activities completed',
-                    style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 2),
-                Text(
-                    tasks.isNotEmpty && done == tasks.length
-                        ? 'Your daily reward chest is ready in Missions!'
-                        : 'Confirm real-life tasks to unlock your daily chest.',
-                    style: const TextStyle(
-                        color: forest,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600))
-              ]))
-        ]),
-        const SizedBox(height: 11),
-        Progress(tasks.isEmpty ? 0 : done / tasks.length,
-            color: gold, height: 14),
-        const SizedBox(height: 11),
-        SizedBox(
-            width: double.infinity,
-            child: GameButton('View daily missions',
-                icon: Icons.rocket_launch_rounded,
-                color: gold,
-                onPressed: () => onTab(1),
-                compact: true))
-      ]))
+            Row(children: [
+              const IconMedallion(Icons.local_fire_department_rounded,
+                  color: coral, iconColor: Colors.white, size: 46),
+              const SizedBox(width: 11),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(
+                        '${g.habits.history.length} real-life activities completed',
+                        style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 2),
+                    Text(
+                        tasks.isNotEmpty && done == tasks.length
+                            ? 'Your daily reward chest is ready in Missions!'
+                            : 'Confirm real-life tasks to unlock your daily chest.',
+                        style: const TextStyle(
+                            color: forest,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600))
+                  ]))
+            ]),
+            const SizedBox(height: 11),
+            Progress(tasks.isEmpty ? 0 : done / tasks.length,
+                color: gold, height: 14),
+            const SizedBox(height: 11),
+            SizedBox(
+                width: double.infinity,
+                child: GameButton('View daily missions',
+                    icon: Icons.rocket_launch_rounded,
+                    color: gold,
+                    onPressed: () => onTab(1),
+                    compact: true))
+          ]))
     ]);
   }
 }
@@ -848,8 +848,8 @@ class _BuilderScreenState extends State<BuilderScreen> {
                         await c.change((g) => g.removePlacement(selected!));
                         setState(() => selected = null);
                       },
-                      icon: const Icon(Icons.inventory_2_rounded,
-                          color: forest))
+                      icon:
+                          const Icon(Icons.inventory_2_rounded, color: forest))
                 ])),
           GameCard(
               child: Column(
@@ -926,7 +926,9 @@ class _BuilderScreenState extends State<BuilderScreen> {
                           }
                         }
                         final canvas = _canvasKey.currentContext;
-                        if (canvas != null && placing == item.id) {
+                        if (canvas != null &&
+                            canvas.mounted &&
+                            placing == item.id) {
                           await Scrollable.ensureVisible(canvas,
                               alignment: .2,
                               duration: duration,

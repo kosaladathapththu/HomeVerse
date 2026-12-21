@@ -114,8 +114,26 @@ Future<void> objectDetails(
                     ],
                     if (h.done(r, now)) ...[
                       const SizedBox(height: 8),
-                      const Tag('Reward already collected for this occurrence.',
-                          icon: Icons.verified_rounded, color: green)
+                      Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 8),
+                          decoration: BoxDecoration(
+                              color: green.withValues(alpha: .12),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                  color: green.withValues(alpha: .35))),
+                          child: const Row(children: [
+                            Icon(Icons.verified_rounded,
+                                color: green, size: 18),
+                            SizedBox(width: 8),
+                            Expanded(
+                                child: Text(
+                                    'Reward already collected for this occurrence.',
+                                    style: TextStyle(
+                                        color: forest,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800)))
+                          ]))
                     ]
                   ])),
               actions: [
@@ -133,19 +151,20 @@ Future<void> objectDetails(
                               compact: true,
                               onPressed: () =>
                                   Navigator.pop(ctx, 'confirmed')))),
-                Row(children: [
-                  Expanded(
-                      child: TextButton(
+                Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 4,
+                    children: [
+                      TextButton(
                           onPressed: () => Navigator.pop(ctx, 'unknown'),
-                          child: const Text('Unknown'))),
-                  Expanded(
-                      child: TextButton(
+                          child: const Text('Unknown')),
+                      TextButton(
                           onPressed: () => Navigator.pop(ctx, 'na'),
-                          child: const Text('Not applicable'))),
-                  TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Close')),
-                ])
+                          child: const Text('Not applicable')),
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Close')),
+                    ])
               ]));
   if (choice == null) return;
   var earned = false;
@@ -300,8 +319,8 @@ class _HabitDashboardState extends State<HabitDashboard> {
                         ? Color.lerp(Colors.white, color, .22)!
                         : Colors.white,
                     borderColor: active ? color : cardBorder,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 9, vertical: 10),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
                     radius: 18,
                     lip: 3,
                     child: Column(children: [
@@ -328,10 +347,8 @@ class _HabitDashboardState extends State<HabitDashboard> {
                               fontWeight: FontWeight.w900,
                               color: forest)),
                       const SizedBox(height: 5),
-                      Progress(
-                          selected.isEmpty ? 0 : rDone / selected.length,
-                          color: color,
-                          height: 7),
+                      Progress(selected.isEmpty ? 0 : rDone / selected.length,
+                          color: color, height: 7),
                     ]));
               }))
             ]
@@ -345,8 +362,7 @@ class _HabitDashboardState extends State<HabitDashboard> {
                       child: ChoiceChip(
                           label: Text(routine),
                           selected: filter == routine,
-                          onSelected: (_) =>
-                              setState(() => filter = routine))),
+                          onSelected: (_) => setState(() => filter = routine))),
               ])),
           if (filter == 'Leaving home')
             const GameCard(
@@ -365,8 +381,7 @@ class _HabitDashboardState extends State<HabitDashboard> {
                               fontWeight: FontWeight.w600)))
                 ])),
           if (tasks.isEmpty)
-            EmptyState(
-                'Ready to build your rhythm?',
+            EmptyState('Ready to build your rhythm?',
                 'Choose the responsibilities and objects that exist in your home to begin.',
                 icon: Icons.tune_rounded,
                 action: GameButton('Choose responsibilities',
@@ -385,12 +400,15 @@ class _HabitDashboardState extends State<HabitDashboard> {
               return GameCard(
                   onTap: () => objectDetails(context, c, r),
                   color: isDone ? const Color(0xffe7f7e3) : Colors.white,
-                  borderColor: isDone ? green.withValues(alpha: .5) : cardBorder,
+                  borderColor:
+                      isDone ? green.withValues(alpha: .5) : cardBorder,
                   padding: const EdgeInsets.all(12),
                   lip: 3.5,
                   child: Row(children: [
                     IconMedallion(objectIcon(r.object),
-                        color: isDone ? green : _stateColor(st).withValues(alpha: .16),
+                        color: isDone
+                            ? green
+                            : _stateColor(st).withValues(alpha: .16),
                         iconColor: isDone ? Colors.white : _stateColor(st),
                         size: 46),
                     const SizedBox(width: 11),
@@ -419,8 +437,7 @@ class _HabitDashboardState extends State<HabitDashboard> {
                                 icon: isDone
                                     ? Icons.check_circle_rounded
                                     : Icons.touch_app_rounded),
-                            if (!isDone)
-                              Tag('+${r.xp} XP', color: purple)
+                            if (!isDone) Tag('+${r.xp} XP', color: purple)
                           ])
                         ])),
                     const SizedBox(width: 6),
@@ -776,7 +793,8 @@ class _ResponsibilityFormState extends State<ResponsibilityForm> {
                   onChanged: (v) => setState(() => customPlacement = v)),
               if (customPlacement) ...[
                 const Text('Position along the floor axes',
-                    style: TextStyle(color: muted, fontWeight: FontWeight.w700)),
+                    style:
+                        TextStyle(color: muted, fontWeight: FontWeight.w700)),
                 Slider(
                     value: objectX,
                     min: .08,
@@ -804,7 +822,14 @@ class _ResponsibilityFormState extends State<ResponsibilityForm> {
               select(
                   'Recurrence',
                   recurrence,
-                  ['Daily', 'Weekly', 'Weekdays', 'Interval', 'Once', 'Optional'],
+                  [
+                    'Daily',
+                    'Weekly',
+                    'Weekdays',
+                    'Interval',
+                    'Once',
+                    'Optional'
+                  ],
                   (v) => recurrence = v),
               const SizedBox(height: 12),
               if (recurrence == 'Weekdays') ...[
@@ -936,10 +961,17 @@ class HabitRewards extends StatelessWidget {
           builder: (context, _) {
             final h = c.game.habits;
             const entries = [
-              ('First bloom', 'Complete 1 activity', Icons.local_florist_rounded),
+              (
+                'First bloom',
+                'Complete 1 activity',
+                Icons.local_florist_rounded
+              ),
               ('Cozy fern', 'Complete 7 activities', Icons.eco_rounded),
-              ('Miniature cottage', 'Complete 20 activities',
-                  Icons.cottage_rounded),
+              (
+                'Miniature cottage',
+                'Complete 20 activities',
+                Icons.cottage_rounded
+              ),
               ('Homekeeper outfit', 'Reach level 5', Icons.checkroom_rounded),
               ('Companion cat', 'Reach level 10', Icons.pets_rounded),
               ('Garden expansion', 'Reach level 15', Icons.park_rounded),
@@ -999,8 +1031,9 @@ class HabitRewards extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                 Text('Weekly challenge',
-                                    style:
-                                        Theme.of(context).textTheme.titleMedium),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium),
                                 const Text(
                                     'Complete 7 scheduled activities this week.',
                                     style: TextStyle(
@@ -1071,8 +1104,7 @@ class HabitRewards extends StatelessWidget {
                   ]),
               GameButton('Collect album completion reward',
                   icon: Icons.auto_awesome_rounded,
-                  color: gold,
-                  onPressed: () async {
+                  color: gold, onPressed: () async {
                 try {
                   await c.change((g) {
                     if (g.habits.collectibles.length >= 6 &&
@@ -1098,9 +1130,8 @@ class HabitStatistics extends StatelessWidget {
     final weekStart = DateTime(now.year, now.month, now.day - now.weekday + 1);
     final monthStart = DateTime(now.year, now.month);
     final activeDays = h.history
-        .where((e) => e['date']
-            .toString()
-            .startsWith(dayKey(now).substring(0, 7)))
+        .where(
+            (e) => e['date'].toString().startsWith(dayKey(now).substring(0, 7)))
         .map((e) => e['date'])
         .toSet()
         .length;
@@ -1126,11 +1157,11 @@ class HabitStatistics extends StatelessWidget {
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                      Text('Level ${c.game.level} · ${levelTitle(c.game.level)}',
+                      Text(
+                          'Level ${c.game.level} · ${levelTitle(c.game.level)}',
                           style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 2),
-                      Text(
-                          '${h.history.length} real-life activities completed',
+                      Text('${h.history.length} real-life activities completed',
                           style: const TextStyle(
                               color: forest,
                               fontWeight: FontWeight.w700,
@@ -1191,8 +1222,7 @@ class HabitStatistics extends StatelessWidget {
                               child: Text('$total',
                                   textAlign: TextAlign.right,
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      color: ink)))
+                                      fontWeight: FontWeight.w900, color: ink)))
                         ]));
                   }),
                 const SizedBox(height: 4),
@@ -1250,8 +1280,8 @@ class HabitStatistics extends StatelessWidget {
               ])),
           const SectionTitle('Activities to revisit'),
           if (missed.isEmpty && pending.isEmpty)
-            const EmptyState('All caught up!',
-                'No missed or pending activities right now.',
+            const EmptyState(
+                'All caught up!', 'No missed or pending activities right now.',
                 icon: Icons.check_circle_rounded)
           else
             GameCard(

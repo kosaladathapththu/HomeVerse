@@ -430,7 +430,8 @@ class _HouseWorldState extends State<HouseWorld> {
                   tooltip: 'Next room',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => select((index + 1) % rooms.length),
-                  icon: const Icon(Icons.chevron_right_rounded, color: forest))),
+                  icon:
+                      const Icon(Icons.chevron_right_rounded, color: forest))),
         ],
       ]),
       const SizedBox(height: 8),
@@ -486,9 +487,8 @@ class _HouseWorldState extends State<HouseWorld> {
                                       style: TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w900,
-                                          color: active
-                                              ? Colors.white
-                                              : forest))),
+                                          color:
+                                              active ? Colors.white : forest))),
                             ]))));
               })),
     ]);
@@ -604,9 +604,7 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                   child: Column(children: [
                     Row(children: [
                       const IconMedallion(Icons.favorite_rounded,
-                          color: green,
-                          iconColor: Colors.white,
-                          size: 36),
+                          color: green, iconColor: Colors.white, size: 36),
                       const SizedBox(width: 10),
                       Expanded(
                           child: Text('Room care • ${g.health(widget.id)}%',
@@ -615,9 +613,7 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                                   fontWeight: FontWeight.w900,
                                   color: forest))),
                       Tag('Lv ${g.level}',
-                          icon: Icons.star_rounded,
-                          color: purple,
-                          solid: true)
+                          icon: Icons.star_rounded, color: purple, solid: true)
                     ]),
                     const SizedBox(height: 8),
                     Progress(g.health(widget.id) / 100, height: 13),
@@ -671,9 +667,8 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                     title: a['name'].toString(),
                     subtitle: a['type'].toString(),
                     icon: Icons.devices_rounded,
-                    badgeColor: g.isDue(a)
-                        ? coral.withValues(alpha: .2)
-                        : mintCard,
+                    badgeColor:
+                        g.isDue(a) ? coral.withValues(alpha: .2) : mintCard,
                     iconColor: g.isDue(a) ? coral : forest,
                     badge: g.isDue(a) ? 'DUE' : null,
                     onTap: () => openAppliance(a)),
@@ -691,8 +686,7 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                     child: GameButton('Rename room',
                         icon: Icons.edit_rounded,
                         color: purple,
-                        compact: true,
-                        onPressed: () async {
+                        compact: true, onPressed: () async {
                   final field =
                       TextEditingController(text: r['name'].toString());
                   final value = await showDialog<String>(
@@ -727,8 +721,7 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                     child: GameButton('Move earlier',
                         icon: Icons.swap_horiz_rounded,
                         color: gold,
-                        compact: true,
-                        onPressed: () async {
+                        compact: true, onPressed: () async {
                   try {
                     await c.change((g) {
                       final index =
@@ -771,8 +764,7 @@ class VisualRoomPicker extends StatelessWidget {
               GameCard(
                   color:
                       selected.contains(type) ? roomColor(type) : Colors.white,
-                  borderColor:
-                      selected.contains(type) ? green : cardBorder,
+                  borderColor: selected.contains(type) ? green : cardBorder,
                   padding: const EdgeInsets.all(8),
                   lip: selected.contains(type) ? 4 : 3,
                   onTap: () => onToggle(type),

@@ -164,8 +164,13 @@ void main() {
     }
   });
   test('furniture placement respects free responsibility objects', () {
-    final placedTask = Responsibility(id: 'sink', name: 'Wash dishes',
-      room: task.room, object: 'sink', x: .5, y: .5);
+    final placedTask = Responsibility(
+        id: 'sink',
+        name: 'Wash dishes',
+        room: task.room,
+        object: 'sink',
+        x: .5,
+        y: .5);
     game.habits.definitions.add(placedTask);
     expect(() => game.place('bed', task.room, .5, .5), throwsStateError);
     expect(game.owned['bed'], 1);

@@ -57,19 +57,17 @@ class HomeVerseApp extends StatelessWidget {
                               end: Alignment.bottomCenter,
                               colors: [sky, Color(0xffd7f1c2), cream])),
                       child: const Center(
-                          child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                            Logo(size: 42),
-                            SizedBox(height: 10),
-                            Tag('Loading your home…',
-                                icon: Icons.auto_awesome_rounded,
-                                color: forest),
-                            SizedBox(height: 22),
-                            SizedBox(
-                                width: 170,
-                                child: Progress(.65, color: gold, height: 12))
-                          ]))));
+                          child:
+                              Column(mainAxisSize: MainAxisSize.min, children: [
+                        Logo(size: 42),
+                        SizedBox(height: 10),
+                        Tag('Loading your home…',
+                            icon: Icons.auto_awesome_rounded, color: forest),
+                        SizedBox(height: 22),
+                        SizedBox(
+                            width: 170,
+                            child: Progress(.65, color: gold, height: 12))
+                      ]))));
             }
             if (controller.error != null && controller.accountId == null) {
               return Scaffold(
@@ -154,8 +152,8 @@ class WelcomeScreen extends StatelessWidget {
                     builder: (context, bounds) => SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
                         child: ConstrainedBox(
-                            constraints:
-                                BoxConstraints(minHeight: bounds.maxHeight - 38),
+                            constraints: BoxConstraints(
+                                minHeight: bounds.maxHeight - 38),
                             child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
@@ -400,8 +398,8 @@ class _AuthScreenState extends State<AuthScreen> {
                           obscureText: hide,
                           decoration: InputDecoration(
                               labelText: 'Password',
-                              prefixIcon: const Icon(Icons.lock_rounded,
-                                  color: green),
+                              prefixIcon:
+                                  const Icon(Icons.lock_rounded, color: green),
                               suffixIcon: IconButton(
                                   onPressed: () => setState(() => hide = !hide),
                                   icon: Icon(
@@ -679,7 +677,8 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
                               label: 'Notifications',
                               child: Tooltip(
                                   message: 'Notifications',
-                                  child: Stack(clipBehavior: Clip.none, children: [
+                                  child:
+                                      Stack(clipBehavior: Clip.none, children: [
                                     Container(
                                         width: 38,
                                         height: 38,
@@ -780,9 +779,9 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
                                                     begin: Alignment.topCenter,
                                                     end: Alignment.bottomCenter,
                                                     colors: [
-                                                      Color(0xffffe27e),
-                                                      gold
-                                                    ])
+                                                        Color(0xffffe27e),
+                                                        gold
+                                                      ])
                                                 : null,
                                             borderRadius:
                                                 BorderRadius.circular(19),
