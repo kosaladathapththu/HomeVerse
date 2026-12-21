@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'placement.dart';
 import 'habits.dart';
+part 'collection.dart';
 
 String dayKey([DateTime? date]) {
   final d = date ?? DateTime.now();
@@ -147,6 +148,8 @@ const goals = [
 ];
 
 class GameState {
+  final activities = <Treasure, CollectionGame>{};
+  bool catFollows = false;
   final Map<String, int> matchStars = {};
   final Map<String, String> matchDays = {};
   HabitProgress habits = HabitProgress();
@@ -225,13 +228,24 @@ class GameState {
       },
       completed: Set<String>.from(j['completed'] ?? []),
       claimed: Set<String>.from(j['claimed'] ?? []))
+    ..catFollows = j['catFollows'] == true
+    ..activities.addAll({
+      for (final t in Treasure.values)
+        if (j['activities']?[t.name] is Map)
+          t: CollectionGame.load(t, j['activities'][t.name])
+    })
     ..matchStars.addAll((j['matchStars'] as Map? ?? {})
         .map((k, v) => MapEntry(k.toString(), asInt(v))))
     ..matchDays.addAll(Map<String, String>.from(j['matchDays'] ?? {}))
     ..habits =
-        HabitProgress.fromJson(Map<String, dynamic>.from(j['habits'] ?? {}));
+        HabitProgress.fromJson(Map<String, dynamic>.from(j['habits'] ?? {}))
+    ..unlockAlbum();
   Map<String, dynamic> toJson() => {
         'habits': habits.toJson(),
+        'activities': {
+          for (final e in activities.entries) e.key.name: e.value.toJson()
+        },
+        'catFollows': catFollows,
         'matchStars': matchStars,
         'matchDays': matchDays,
         'saveVersion': 2,
@@ -515,6 +529,7 @@ class GameState {
   }
 
   void refreshAlerts() {
+    unlockAlbum();
     final now = DateTime.now();
     habits.recordPlan(this, now);
     if (notifications && !habits.quiet(now)) {

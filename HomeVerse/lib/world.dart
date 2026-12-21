@@ -163,6 +163,12 @@ class WorldAvatar extends StatelessWidget {
                         : 'assets/art/hero_avatar.png',
                     cacheWidth: 256,
                     fit: BoxFit.contain)),
+            if (game.catFollows)
+              Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Text('\u{1F408}',
+                      style: TextStyle(fontSize: size * .46))),
           ])));
 }
 

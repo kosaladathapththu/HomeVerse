@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'game.dart';
 import 'world.dart';
 import 'room_match.dart';
+import 'collection_screen.dart';
 import 'habit_screens.dart';
 import 'services.dart';
 import 'theme.dart';
@@ -69,6 +70,21 @@ class HomeScreen extends StatelessWidget {
           ])),
       MatchBanner(c),
       HouseWorld(c),
+      if (g.habits.collectibles.isNotEmpty) ...[
+        SectionTitle('My collectibles',
+            action: 'Album', onTap: () => openPage(context, HabitRewards(c))),
+        SizedBox(
+            height: 185 *
+                MediaQuery.textScalerOf(context).scale(14).clamp(14, 28) /
+                14,
+            child: ListView(scrollDirection: Axis.horizontal, children: [
+              for (final t in Treasure.values)
+                if (g.habits.collectibles.contains(t.title))
+                  Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: SizedBox(width: 155, child: CollectionTile(c, t))),
+            ])),
+      ],
       Stats([
         ('${g.rooms.length}', 'Rooms', Icons.meeting_room_rounded, green),
         ('$done/${tasks.length}', 'Habits', Icons.task_alt_rounded, purple),

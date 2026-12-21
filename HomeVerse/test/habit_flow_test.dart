@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homeverse/game.dart';
+import 'package:homeverse/collection_screen.dart';
 import 'package:homeverse/habits.dart';
 import 'package:homeverse/habit_screens.dart';
 import 'package:homeverse/services.dart';
@@ -41,6 +42,45 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(MethodChannel(channel), (_) async => 1);
     }
+  });
+  testWidgets('collectible cards open on mobile and save plant care',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = MemoryStore();
+    final c = GameController(store, ReminderService())..accountId = 'test';
+    c.game.sound = false;
+    c.game.haptics = false;
+    c.game.habits.collectibles.addAll(Treasure.values.map((t) => t.title));
+    await tester.pumpWidget(MaterialApp(
+        theme: homeTheme(),
+        home: Scaffold(
+            body: Center(
+                child: SizedBox(
+                    width: 145,
+                    height: 185,
+                    child: CollectionTile(c, Treasure.bloom))))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Grow a flower'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CollectionScreen), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Fertilizer +2'), 140);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fertilizer +2'));
+    await tester.pumpAndSettle();
+    expect(c.game.activity(Treasure.bloom).growth, 1);
+    expect(store.saved, contains('activities'));
+    for (final item in Treasure.values.skip(1)) {
+      await tester.pumpWidget(MaterialApp(
+          theme: homeTheme(),
+          key: ValueKey(item),
+          home: CollectionScreen(c, item)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+    c.dispose();
   });
   test('v2 migration adds idempotent account-scoped tables', () async {
     final db = RecordingDatabase();

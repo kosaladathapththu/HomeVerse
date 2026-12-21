@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'game.dart';
+import 'collection_screen.dart';
 import 'habits.dart';
 import 'services.dart';
 import 'theme.dart';
@@ -467,7 +468,7 @@ class _HabitDashboardState extends State<HabitDashboard> {
           ]),
           MenuTile(
               title: 'Album, rewards & weekly challenge',
-              subtitle: 'Open your daily chest & view collectibles',
+              subtitle: 'Open your chest and play collectible missions',
               icon: Icons.redeem_rounded,
               badgeColor: gold,
               iconColor: forestDeep,
@@ -960,22 +961,7 @@ class HabitRewards extends StatelessWidget {
           animation: c,
           builder: (context, _) {
             final h = c.game.habits;
-            const entries = [
-              (
-                'First bloom',
-                'Complete 1 activity',
-                Icons.local_florist_rounded
-              ),
-              ('Cozy fern', 'Complete 7 activities', Icons.eco_rounded),
-              (
-                'Miniature cottage',
-                'Complete 20 activities',
-                Icons.cottage_rounded
-              ),
-              ('Homekeeper outfit', 'Reach level 5', Icons.checkroom_rounded),
-              ('Companion cat', 'Reach level 10', Icons.pets_rounded),
-              ('Garden expansion', 'Reach level 15', Icons.park_rounded),
-            ];
+            const entries = Treasure.values;
             return ScreenBody([
               const PageTitle('Rewards & album', 'Celebrate every milestone',
                   icon: Icons.redeem_rounded, color: gold),
@@ -1066,43 +1052,11 @@ class HabitRewards extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
-                  childAspectRatio: 1.05,
+                  mainAxisExtent: 185 *
+                      MediaQuery.textScalerOf(context).scale(14).clamp(14, 28) /
+                      14,
                   children: [
-                    for (final (item, requirement, icon) in entries)
-                      Builder(builder: (_) {
-                        final owned = h.collectibles.contains(item);
-                        return GameCard(
-                            color: owned ? mintCard : Colors.white,
-                            borderColor: owned ? green : cardBorder,
-                            padding: const EdgeInsets.all(11),
-                            child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  IconMedallion(
-                                      owned ? icon : Icons.lock_rounded,
-                                      color: owned
-                                          ? gold
-                                          : const Color(0xffe4e8e1),
-                                      iconColor: owned ? forestDeep : muted,
-                                      size: 48),
-                                  const SizedBox(height: 8),
-                                  Text(item,
-                                      textAlign: TextAlign.center,
-                                      maxLines: 2,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 13.5,
-                                          color: ink)),
-                                  const SizedBox(height: 3),
-                                  Text(owned ? 'Collected!' : requirement,
-                                      textAlign: TextAlign.center,
-                                      maxLines: 2,
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          color: owned ? green : muted))
-                                ]));
-                      })
+                    for (final item in entries) CollectionTile(c, item)
                   ]),
               GameButton('Collect album completion reward',
                   icon: Icons.auto_awesome_rounded,

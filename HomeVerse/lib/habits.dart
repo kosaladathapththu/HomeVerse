@@ -369,16 +369,7 @@ class HabitProgress {
         _bonus(g, '${dayKey(now)}:routine:$routine', 50, 25, now);
       }
     }
-    if (history.isNotEmpty) collectibles.add('First bloom');
-    if (history.length >= 7 && collectibles.add('Cozy fern')) {
-      g.owned['plant'] = (g.owned['plant'] ?? 0) + 1;
-    }
-    if (history.length >= 20 && collectibles.add('Miniature cottage')) {
-      g.owned['shelf'] = (g.owned['shelf'] ?? 0) + 1;
-    }
-    if (g.level >= 5) collectibles.add('Homekeeper outfit');
-    if (g.level >= 10) collectibles.add('Companion cat');
-    if (g.level >= 15) collectibles.add('Garden expansion');
+    g.unlockAlbum();
     return true;
   }
 
