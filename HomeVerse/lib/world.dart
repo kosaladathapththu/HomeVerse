@@ -355,7 +355,22 @@ class _HouseWorldState extends State<HouseWorld> {
                       label: const Text('Enter')),
                 ])),
           ])),
-      const SizedBox(height: 14),
+      Row(children: [
+        Expanded(
+            child: Text('Rooms  ·  ${index + 1} / ${rooms.length}',
+                style: const TextStyle(
+                    fontWeight: FontWeight.w700, color: forest))),
+        if (rooms.length > 1) ...[
+          IconButton(
+              tooltip: 'Previous room',
+              onPressed: () => select((index - 1) % rooms.length),
+              icon: const Icon(Icons.chevron_left_rounded)),
+          IconButton(
+              tooltip: 'Next room',
+              onPressed: () => select((index + 1) % rooms.length),
+              icon: const Icon(Icons.chevron_right_rounded)),
+        ],
+      ]),
       SizedBox(
           height: 118,
           child: ListView.separated(
@@ -964,14 +979,14 @@ class _MaterialOverlay extends CustomPainter {
           WorldRoomPainter.floors[floor % 4].withValues(alpha: .42));
     }
     if (wall != 0) {
-      final color = WorldRoomPainter.walls[wall % 4].withValues(alpha: .4);
+      final color = WorldRoomPainter.walls[wall % 4].withValues(alpha: .24);
       face(
           c,
           [
             a,
             b,
-            Offset(s.width * .5, s.height * .20),
-            Offset(s.width * .06, s.height * .38)
+            Offset(s.width * .5, s.height * .085),
+            Offset(s.width * .06, s.height * .30)
           ],
           color);
       face(
@@ -979,8 +994,8 @@ class _MaterialOverlay extends CustomPainter {
           [
             b,
             e,
-            Offset(s.width * .94, s.height * .38),
-            Offset(s.width * .5, s.height * .20)
+            Offset(s.width * .94, s.height * .30),
+            Offset(s.width * .5, s.height * .085)
           ],
           color);
     }

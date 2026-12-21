@@ -1,8 +1,20 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homeverse/world.dart';
+import 'package:homeverse/game.dart';
+import 'package:flutter/services.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('each supported room has its own bundled environment', () async {
+    final assets = roomTypes.map(roomAsset).toSet();
+    expect(assets, hasLength(roomTypes.length));
+    expect(assets, isNot(contains(roomAsset('Unknown'))));
+    for (final path in assets) {
+      final bytes = await rootBundle.load(path);
+      expect(bytes.lengthInBytes, greaterThan(0), reason: path);
+    }
+    expect(roomAsset('Study room'), roomAsset('Study'));
+  });
   test('Isometric floor coordinates round-trip at mobile and tablet sizes', () {
     for (final size in [
       const Size(320, 300),

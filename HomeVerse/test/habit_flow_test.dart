@@ -117,6 +117,32 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     c.dispose();
   });
+  testWidgets('gallery opens a renamed room with the correct environment',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final c = GameController(MemoryStore(), ReminderService());
+    c.game.createHome('Oak House', 'House', roomTypes);
+    c.game.rooms.last['name'] = 'Library';
+    await tester.pumpWidget(MaterialApp(
+        theme: homeTheme(),
+        home: Scaffold(body: SingleChildScrollView(child: HouseWorld(c)))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Previous room'));
+    await tester.pumpAndSettle();
+    expect(
+        tester.widget<RoomBackdrop>(find.byType(RoomBackdrop)).type, 'Study');
+    await tester.tap(find.text('Enter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Library'), findsOneWidget);
+    expect(
+        tester.widget<RoomBackdrop>(find.byType(RoomBackdrop)).type, 'Study');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
   test('failed writes restore pre-completion rewards and state', () async {
     final store = MemoryStore()..fail = true;
     final c = GameController(store, ReminderService())..accountId = 'test';

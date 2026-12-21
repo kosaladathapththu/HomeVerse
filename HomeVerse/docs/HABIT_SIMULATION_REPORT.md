@@ -65,7 +65,7 @@ The automated coverage includes recurrence, date renewal, routine rewards, objec
 ## Remaining limitations
 
 - Several household objects use existing furniture artwork or semantic icons with state effects. A complete set of realistic before-and-after sprites for every object remains unfinished.
-- Rooms share the existing room environment. Distinct realistic environments for each room type remain unfinished.
+- Seven separate room environments now appear in the home gallery, setup, editor and exploration. Built-in architecture and fixtures are static artwork. Player furniture and activity sprites are independent layers.
 - Movement uses a full-body sprite with tweening and flipping. Multi-frame walking, collision-aware pathfinding and continuous idle animation remain unfinished.
 - Character customization currently provides blue and green outfits. Additional hair, skin and outfit render variants remain unfinished. Earlier saved customization values remain stored.
 - Pet and expansion collectibles currently appear in the album. Animated room pets and a dedicated expansion-unlock experience remain unfinished.
