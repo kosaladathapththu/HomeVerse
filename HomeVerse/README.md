@@ -1,6 +1,25 @@
-# HomeVerse — Flutter mobile game project
+# HomeVerse
 
-HomeVerse is an offline-first, gamified home-care simulation. Create a virtual home, decorate rooms, complete self-reported household missions, earn coins and XP, register appliances, track service dates, and record daily energy usage. The Flutter widgets are real interactive controls, not static screenshot screens. Illustration assets were extracted from the supplied HomeVerse concept artwork; the room editor, avatar and app icon are programmatically drawn. The interface follows the concept's cozy green, cream, gold and purple visual language, with practical layout adjustments for mobile devices.
+**Play the game. Improve your life.**
+
+HomeVerse is an offline-first Flutter game. Complete a small task in your real home, tap its counterpart in a virtual room, and watch the room change. Spend earned coins on furniture and unlock playable collectibles.
+
+## First day
+
+1. Try the optional bedroom scene before signing in. Choose **Play offline as a guest** or use a local account. The demo transfers the bed reward only to a new home that includes a bedroom on the same day. Choosing **Remind me later** selects the bed reminder for a new bedroom. Review or disable it in routine setup.
+2. Choose rooms and enable only relevant activities. Tap the next task on **Home** to enter its room. Walk by tapping the floor, pinch to zoom, or tap a glowing object. **Today** provides the same actions without walking.
+3. Confirm only what you actually did. HomeVerse records your observation and time. It cannot sense a real appliance, door or window. Use **Unknown** when unsure, or **Not applicable** to exclude an irrelevant activity from the chest goal.
+4. In **Collection**, set a goal of one, three, five or all applicable scheduled activities. The goal caps at the number available. A day with zero applicable tasks pays no chest. Tap the ready chest to earn 40 XP, 30 coins and one gem once that local day.
+5. Seven activities in a Monday-to-Sunday week earn 75 XP, 50 coins and a rotating garden item. Past prizes remain yours. Try the plant, lighting, pattern, pet and orchard games in the album. Plant turns advance only when you play.
+6. Win the cat maze to name your companion, play together, add a charm and toggle following. Furniture gifts unlock at levels 5, 15, 20, 30 and 50. The level 50 trophy appears in Collection. Tap your coins for the shop and use Build to place items.
+
+## Save compatibility and testing
+
+Android uses local SQLite and Chrome uses SQLite WASM. Keep the browser origin and profile unchanged. The existing account save now includes dailyTarget, mutedRoutines, petName and petBow with defaults for older saves. The existing habit bonuses ledger stores one-time milestones and daily and weekly claims. The game controller serializes changes and the existing database transaction checks for conflicting saves. No table reset or schema upgrade is required.
+
+The generated transparent sprites in assets/art/play_*.png are individual objects and movement poses. Room backgrounds, furniture and tappable objects are separate layers. The controller honors sound and haptic settings. Android reminders use the existing notification permission and quiet hours. Browser reminders run while the app is open.
+
+Run flutter test for the guest tutorial, object interactions, saved rewards, next-day scheduling, collectible puzzles, collision and failure recovery. Widget tests use an in-memory save double. Device testing should use a test account before changing real responsibilities.
 
 ## Quick start (Windows / Android)
 
@@ -28,13 +47,12 @@ For macOS/Linux with an Android toolchain installed, run `bash scripts/bootstrap
 From the nested `HomeVerse` project directory containing `pubspec.yaml`, stop any running Flutter session and run:
 
 ```powershell
-flutter create --platforms=web --project-name homeverse .
 flutter pub get
 dart run sqflite_common_ffi_web:setup
 flutter run -d chrome --web-port=8080
 ```
 
-Run the `flutter create` command only if the `web/` folder is missing. The SQLite setup generates `web/sqlite3.wasm` and `web/sqflite_sw.js`. Keep the same browser profile, hostname and port to retain browser-local game saves. This is a separate local database from Android, with no cloud synchronization. Browser storage can be cleared by the browser or user. In Chrome press F12, then Ctrl+Shift+M, and select a mobile viewport (390 × 844 is the design size). Web photos are saved in the local game state; native scheduled notifications are disabled on the web, but in-app alerts remain available. Use Android for testing native device functions.
+The SQLite setup generates `web/sqlite3.wasm` and `web/sqflite_sw.js`. Keep the same browser profile, hostname and port to retain browser-local game saves. This is a separate local database from Android, with no cloud synchronization. Browser storage can be cleared by the browser or user. In Chrome press F12, then Ctrl+Shift+M, and select a mobile viewport (390 × 844 is the design size). Web photos are saved in the local game state; native scheduled notifications are disabled on the web, but in-app alerts remain available. Use Android for testing native device functions.
 
 ### Build an Android APK
 
@@ -56,12 +74,13 @@ The Home tab now renders a live isometric floor plan based on the rooms stored i
 |---|---|
 | Welcome / account | Start as guest, register, or sign in locally |
 | Home setup | Choose a home type/name and rooms |
-| Home dashboard | See room care, XP, currency and quick activities |
+| Home | Explore rooms, see your next task and open the chest |
 | Rooms | Inspect room care, add rooms, mark a room tidy |
-| Missions | Complete real-life activities and earn XP/coins once per day |
+| Today | Use Quick Check, choose routines and manage reminders |
 | Build | Select an owned item, tap the floor, drag to move, rotate or return to stock |
 | Shop | Buy furniture using earned virtual coins; some items require a level |
-| Inventory | Search/filter appliances; add, edit, remove, and take/select photos |
+| Collection | Open chests, play unlocked missions and visit your pet |
+| Profile / Appliances | Manage devices, photos and maintenance |
 | Appliance details | Track warranty and service dates; record a completed service |
 | Service history | Review previous service records |
 | Profile / avatar | Review progress and change avatar colors and hair |
@@ -90,7 +109,7 @@ Enable maintenance reminders in Settings and grant notification permission. Loca
 
 ## Verification and troubleshooting
 
-See `docs/TEST_PLAN.md` for test cases and `docs/IMPLEMENTATION_NOTES.md` for scope and limitations. No Dart/Flutter compiler or Android emulator was available during file preparation. Static checks and SQL schema validation were performed; actual compilation and device tests remain necessary. Do not describe this as a fully tested production release until you have run them.
+See `docs/TEST_PLAN.md` for test cases and `docs/IMPLEMENTATION_NOTES.md` for scope and limitations. The gameplay update passed Flutter analysis and 47 tests. The Android 16 device check covered installing the update, a cold launch and startup errors. It did not change the owner's real activities.
 
 - Flutter command missing: install Flutter SDK and update PATH.
 - Gradle/SDK problem: update Flutter stable, install Android SDK 35 or higher, use Android Studio's supported JDK, then run `flutter doctor -v`.
@@ -102,7 +121,7 @@ For iOS, use a Mac with Xcode and Flutter, generate an iOS wrapper in a temporar
 
 ## Digital twin implementation update
 
-The world uses Flutter widgets and a lightweight 2.5D sprite renderer in `lib/world.dart`; Flame has not been added because the current room scenes do not require a separate game loop. The generated `assets/art/room_environment.png` is an empty environment plate, with separate furniture, character, appliance records and functional controls. `hero_avatar.png` is copied from the approved standalone reference. Runtime images use bounded decode sizes. The approved screenshot is never used as a runtime interface.
+The world uses Flutter widgets and a lightweight 2.5D sprite renderer in lib/world.dart. Seven room backgrounds support separate layers for the character, furniture, appliances and responsibilities. The approved character and matching generated movement frames use bounded image decoding.
 
 `lib/placement.dart` contains normalized floor snapping, wall bounds, furniture spacing and sampled walking collision rules. Build and explore share the same floor projection. `RoomStage` interpolates character movement and sorts the actor and objects by floor depth. Houses support pinch zoom; rooms support pinch zoom, custom names and moving earlier in the saved house order. Existing purchases, daily rewards, service history and local authentication remain available.
 
@@ -139,8 +158,8 @@ flutter test
 flutter build web
 ```
 
-### Scope and limitations of this update
+### Runtime limits
 
-This is an incremental implementation, not the complete requested transformation. The seven room types currently share one new environment plate; unique fully rendered kitchen, bathroom, garden and utility environments are unfinished. The approved character is a single facing sprite with interpolated movement and direction flipping, not a walking frame sequence. Existing customization controls still use the original profile preview; world sprite outfits, hair and skin variants are unfinished. Room order is configurable, but arbitrary room dimensions and floor-plan positioning are not implemented. Collision uses a conservative spacing radius, not item-specific rotated footprints or pathfinding. Undo/redo, weekly goals, ambient audio, interactive lights and a full redesign of all 24 interfaces are not implemented. Existing missions/economy/appliance functionality is retained. Native camera, reminders, account restart persistence and all requested manual journeys still need device/browser verification. This is a 2.5D app, not a real-time 3D engine.
+Movement checks a straight line against spacing radii. An obstructed route can require another tap. Individual action poses use the blue outfit. Outfit and hair preferences appear when the character is standing. The room artwork is pre-rendered. Some less common tasks use fallback icons.
 
-The original generated counter test was preserved locally as `test/widget_test.dart.original` and replaced by a meaningful approved-character asset smoke test. Tests cover economy, duplicate rewards, JSON save compatibility, coordinate conversion, placement and walking collisions. Consult `docs/DIGITAL_TWIN_REPORT.md` for measured build results.
+The release build currently uses the project's debug signing configuration. Configure a private release key before distributing a store build. Keep the same signing identity for in-place updates. Test alerts, camera permissions, low-memory performance and the full saved-account journey on representative phones before distribution.
