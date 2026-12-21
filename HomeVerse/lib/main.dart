@@ -13,7 +13,7 @@ import 'storage.dart';
 import 'theme.dart';
 import 'world.dart';
 
-Future<void> main() async {
+Future<void> main() async {0
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final reminders = ReminderService();
