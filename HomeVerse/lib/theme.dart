@@ -726,7 +726,7 @@ class _GameButtonState extends State<GameButton> {
                                                                         ? 13
                                                                         : 15.5)))
                                                       ]))
-                                            ]))))))))));
+                                            ])))))))))));
   }
 }
 
