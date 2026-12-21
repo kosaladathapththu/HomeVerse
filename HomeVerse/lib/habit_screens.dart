@@ -1,6 +1,5 @@
 import 'play.dart';
 import 'world.dart' show HabitObjectSprite;
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'game.dart';
 import 'collection_screen.dart';
@@ -235,21 +234,6 @@ class HabitDashboard extends StatefulWidget {
 
 class _HabitDashboardState extends State<HabitDashboard> {
   String filter = 'All';
-  Timer? timer;
-  @override
-  void initState() {
-    super.initState();
-    timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    timer?.cancel();
-    super.dispose();
-  }
-
   void open(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
@@ -975,6 +959,9 @@ class HabitRewards extends StatelessWidget {
           builder: (context, _) {
             final h = c.game.habits;
             const entries = Treasure.values;
+            final (weeklyCount, weekKey, gift) =
+                h.weeklyProgress(DateTime.now());
+            final weeklyClaimed = h.bonuses.contains(weekKey);
             return ScreenBody([
               const PageTitle('Rewards & album', 'Celebrate every milestone',
                   icon: Icons.redeem_rounded, color: gold),
@@ -1002,14 +989,16 @@ class HabitRewards extends StatelessWidget {
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleMedium),
-                                const Text(
-                                    'Finish 7 activities this week for a seasonal garden gift.',
+                                Text(
+                                    '$weeklyCount/7 activities this week - ${itemById(gift).name}',
                                     style: TextStyle(
                                         color: muted,
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600))
                               ]))
                         ]),
+                        const SizedBox(height: 10),
+                        Progress(weeklyCount / 7, color: purple),
                         const SizedBox(height: 10),
                         const Wrap(spacing: 6, children: [
                           Tag('+75 XP', color: purple, solid: true),
@@ -1018,11 +1007,16 @@ class HabitRewards extends StatelessWidget {
                         const SizedBox(height: 12),
                         SizedBox(
                             width: double.infinity,
-                            child: GameButton('Collect weekly reward',
+                            child: GameButton(
+                                weeklyClaimed
+                                    ? 'Collected this week'
+                                    : 'Collect weekly reward',
                                 icon: Icons.card_giftcard_rounded,
                                 color: purple,
                                 compact: true,
-                                onPressed: () => claim(context))),
+                                onPressed: weeklyClaimed || weeklyCount < 7
+                                    ? null
+                                    : () => claim(context))),
                       ])),
               SectionTitle(
                   'Collectible album (${h.collectibles.length}/${entries.length})'),
@@ -1038,21 +1032,34 @@ class HabitRewards extends StatelessWidget {
                   children: [
                     for (final item in entries) CollectionTile(c, item)
                   ]),
-              GameButton('Collect album completion reward',
+              GameButton(
+                  h.bonuses.contains('album')
+                      ? 'Album reward collected'
+                      : 'Collect album completion reward',
                   icon: Icons.auto_awesome_rounded,
-                  color: gold, onPressed: () async {
-                try {
-                  await c.change((g) {
-                    if (g.habits.collectibles.length >= 6 &&
-                        g.habits.bonuses.add('album')) {
-                      g.reward(100, 100);
-                      g.gems += 5;
-                    }
-                  });
-                } catch (e) {
-                  if (context.mounted) toast(context, errorText(e));
-                }
-              }),
+                  color: gold,
+                  onPressed: h.bonuses.contains('album') ||
+                          h.collectibles.length < 6
+                      ? null
+                      : () async {
+                          try {
+                            bool won = false;
+                            await c.change((g) {
+                              if (g.habits.collectibles.length >= 6 &&
+                                  g.habits.bonuses.add('album')) {
+                                g.reward(100, 100);
+                                g.gems += 5;
+                                won = true;
+                              }
+                            });
+                            if (won && context.mounted) {
+                              burst(context, '+100 XP   +100 coins   +5 gems');
+                              await c.celebrate();
+                            }
+                          } catch (e) {
+                            if (context.mounted) toast(context, errorText(e));
+                          }
+                        }),
             ]);
           }));
 }

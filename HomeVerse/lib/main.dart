@@ -768,11 +768,14 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
                                   ])))))
                 ]),
             body: IndexedStack(index: index, children: [
-              HomeScreen(c, onTab: tab),
-              HabitDashboard(c),
-              BuilderScreen(c),
-              HabitRewards(c, embedded: true),
-              ProfileScreen(c)
+              for (final (i, page) in <Widget>[
+                HomeScreen(c, onTab: tab),
+                HabitDashboard(c),
+                BuilderScreen(c),
+                HabitRewards(c, embedded: true),
+                ProfileScreen(c)
+              ].indexed)
+                TickerMode(enabled: i == index, child: page)
             ]),
             bottomNavigationBar: SafeArea(
                 top: false,

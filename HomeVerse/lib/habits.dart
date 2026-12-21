@@ -337,7 +337,8 @@ class HabitProgress {
   String state(Responsibility r, DateTime now) {
     final current = states[key(r, now)];
     if (current != null) return current;
-    if (r.due(now) || r.recurrence == 'Optional') return 'unknown';
+    if (r.requiresCheck || r.due(now) || r.recurrence == 'Optional')
+      return 'unknown';
     final previous = states.keys
         .where((k) =>
             k.endsWith(':${r.id}') &&
@@ -424,16 +425,25 @@ class HabitProgress {
     return true;
   }
 
-  bool weekly(GameState g, DateTime now) {
+  (int, String, String) weeklyProgress(DateTime now) {
     final monday = DateTime(now.year, now.month, now.day - now.weekday + 1);
     final count = history.where((h) {
       final date = DateTime.parse(h['date'] as String);
       return !date.isBefore(monday) && !date.isAfter(dateOnly(now));
     }).length;
-    if (count < 7 || !_bonus(g, '${dayKey(monday)}:weekly', 75, 50, now)) {
+    return (
+      count,
+      '${dayKey(monday)}:weekly',
+      ['flowers', 'lantern', 'herbs', 'bench'][monday.month % 4]
+    );
+  }
+
+  bool weekly(GameState g, DateTime now) {
+    final (count, key, prize) = weeklyProgress(now);
+    if (count < 7 || !_bonus(g, key, 75, 50, now)) {
       return false;
     }
-    final prize = ['flowers', 'lantern', 'herbs', 'bench'][monday.month % 4];
+
     g.owned[prize] = (g.owned[prize] ?? 0) + 1;
     g.addAlert('Weekly garden gift', itemById(prize).name);
     return true;

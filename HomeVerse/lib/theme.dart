@@ -1130,28 +1130,30 @@ class Logo extends StatelessWidget {
                     child: Icon(Icons.cottage_rounded,
                         color: forestDeep, size: size * .85)))));
     if (!showWordmark) return mark;
-    return FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize: MainAxisSize.min, children: [
-      mark,
-      SizedBox(width: size * .32),
-      Text('Home',
-          style: TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: size,
-              color: forest,
-              letterSpacing: -1.1,
-              height: 1)),
-      ShaderMask(
-          shaderCallback: (bounds) =>
-              const LinearGradient(colors: [Color(0xff9d59e8), purpleDeep])
-                  .createShader(bounds),
-          child: Text('Verse',
+    return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          mark,
+          SizedBox(width: size * .32),
+          Text('Home',
               style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: size,
-                  color: Colors.white,
+                  color: forest,
                   letterSpacing: -1.1,
-                  height: 1)))
-    ]));
+                  height: 1)),
+          ShaderMask(
+              shaderCallback: (bounds) =>
+                  const LinearGradient(colors: [Color(0xff9d59e8), purpleDeep])
+                      .createShader(bounds),
+              child: Text('Verse',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: size,
+                      color: Colors.white,
+                      letterSpacing: -1.1,
+                      height: 1)))
+        ]));
   }
 }
 
