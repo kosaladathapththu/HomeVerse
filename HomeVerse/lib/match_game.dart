@@ -62,10 +62,11 @@ extension MatchProgress on GameState {
     final best = matchStars[room] ?? 0;
     final prize = i == decks.length - 1 && best == 0;
     if (round.stars > best) matchStars[room] = round.stars;
-    if (matchDays[room] == dayKey(now))
+    if (matchDays[room] == dayKey(now)) {
       return round.stars > best
           ? 'New personal best!'
           : 'Daily prize already collected';
+    }
     matchDays[room] = dayKey(now);
     reward(10, 15 + 5 * i);
     if (prize) owned['floorlamp'] = (owned['floorlamp'] ?? 0) + 1;

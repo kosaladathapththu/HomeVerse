@@ -69,11 +69,12 @@ class _RoomMatchState extends State<RoomMatch> {
       }, reward: g.matchDays[roomTypes[r.stage]] != dayKey());
       if (mounted && round == r) setState(() => result = prize);
     } catch (_) {
-      if (mounted && round == r)
+      if (mounted && round == r) {
         setState(() {
           failed = true;
           result = 'Could not save your prize.';
         });
+      }
     }
   }
 
