@@ -19,48 +19,31 @@ class HomeScreen extends StatelessWidget {
     final tasks = g.habits.scheduled(g, now);
     final done = tasks.where((r) => g.habits.done(r, now)).length;
     return ScreenBody([
-      const PageTitle('My home', 'Better Habits, Better Life.',
-          icon: Icons.cottage_rounded),
-      GameCard(
-          color: const Color(0xffd7efc6),
-          padding: const EdgeInsets.all(10),
-          child: Column(children: [
-            Row(children: [
-              const CircleAvatar(
-                  backgroundColor: gold,
-                  child: Icon(Icons.star_rounded, color: forest)),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text('Level ${g.level}',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            color: forest,
-                            fontSize: 17)),
-                    const SizedBox(height: 4),
-                    Progress(g.levelXp / 100)
-                  ])),
-              const SizedBox(width: 12),
-              Text('${g.levelXp}/100 XP',
-                  style: const TextStyle(
-                      color: forest, fontWeight: FontWeight.w700, fontSize: 11))
-            ]),
-            const SizedBox(height: 10),
-            HouseWorld(c),
-            const SizedBox(height: 9),
-            Row(children: [
-              Tag('${g.homeHealth}% care', icon: Icons.favorite, color: forest),
-              const Spacer(),
-              TextButton.icon(
-                  onPressed: () => addRoomDialog(context, c),
-                  icon: const Icon(Icons.add_circle_outline),
-                  label: const Text('Add room'))
-            ]),
-            const SizedBox(height: 9),
-            Text(g.homeName, style: Theme.of(context).textTheme.titleLarge)
-          ])),
+      Row(children: [
+        Expanded(
+            child: Text(g.homeName,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    color: ink,
+                    fontSize: 25,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -.7))),
+        TextButton.icon(
+            onPressed: () => addRoomDialog(context, c),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: const Text('Add room')),
+      ]),
+      Row(children: [
+        Text('Level ${g.level}',
+            style: const TextStyle(fontWeight: FontWeight.w800, color: forest)),
+        const SizedBox(width: 12),
+        Expanded(child: Progress(g.levelXp / 100)),
+        const SizedBox(width: 12),
+        Text('${g.levelXp}/100 XP',
+            style: const TextStyle(
+                color: forest, fontWeight: FontWeight.w700, fontSize: 12)),
+      ]),
+      HouseWorld(c),
       Stats([
         ('${g.rooms.length}', 'Rooms', Icons.meeting_room_rounded, green),
         ('$done/${tasks.length}', 'Habits', Icons.task_alt_rounded, purple),
@@ -564,7 +547,7 @@ class _RoomCanvasState extends State<RoomCanvas> {
     return ClipRRect(
         borderRadius: BorderRadius.circular(22),
         child: AspectRatio(
-            aspectRatio: 1.16,
+            aspectRatio: 1,
             child: LayoutBuilder(builder: (context, b) {
               final w = b.maxWidth, h = b.maxHeight;
               (double, double) normalized(Offset p) {
@@ -578,7 +561,9 @@ class _RoomCanvasState extends State<RoomCanvas> {
               return Stack(children: [
                 Positioned.fill(
                     child: RoomBackdrop(
-                        wall: asInt(r?['wall']), floor: asInt(r?['floor']))),
+                        type: r?['type']?.toString() ?? '',
+                        wall: asInt(r?['wall']),
+                        floor: asInt(r?['floor']))),
                 Positioned(
                     left: 10,
                     top: 10,

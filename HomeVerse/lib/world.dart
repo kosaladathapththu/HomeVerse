@@ -166,15 +166,20 @@ class WorldAvatar extends StatelessWidget {
           ])));
 }
 
-String roomProp(String type) => switch (type) {
-      'Bedroom' => 'bed',
-      'Living room' => 'sofa',
-      'Kitchen' => 'desk',
-      'Bathroom' => 'shelf',
-      'Garden' => 'plant',
-      'Utility room' => 'wardrobe',
-      _ => 'desk'
-    };
+String roomAsset(String type) {
+  final key = switch (type) {
+    'Bedroom' => 'bedroom',
+    'Living room' => 'living',
+    'Kitchen' => 'kitchen',
+    'Bathroom' => 'bathroom',
+    'Study' || 'Study room' => 'study',
+    'Garden' => 'garden',
+    'Utility room' => 'utility',
+    _ => 'environment',
+  };
+  return 'assets/art/room_$key.png';
+}
+
 Widget sprite(String name, {double? width, double? height}) =>
     Image.asset('assets/art/$name.png',
         cacheWidth: 256,
@@ -254,245 +259,150 @@ class HouseWorld extends StatefulWidget {
 }
 
 class _HouseWorldState extends State<HouseWorld> {
-  bool entering = false;
-  String? destination;
-  Future<void> enter(String id) async {
-    if (entering) return;
-    setState(() {
-      entering = true;
-      destination = id;
-    });
-    await Future<void>.delayed(const Duration(milliseconds: 320));
-    if (!mounted) return;
-    await Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => WorldRoomScreen(widget.c, id)));
-    if (mounted) setState(() => entering = false);
+  String? focused;
+  final strip = ScrollController();
+
+  @override
+  void dispose() {
+    strip.dispose();
+    super.dispose();
+  }
+
+  void select(int index) {
+    final rooms = widget.c.game.rooms;
+    setState(() => focused = rooms[index]['id'].toString());
+    if (strip.hasClients) {
+      final offset = index * 108.0 + 50 - strip.position.viewportDimension / 2;
+      strip.animateTo(offset.clamp(0.0, strip.position.maxScrollExtent),
+          duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final g = widget.c.game, rooms = g.rooms;
-    if (rooms.isEmpty) {
-      return const SizedBox(
-          height: 200, child: Center(child: Text('Add a room to begin.')));
-    }
-    const cellW = 148.0, cellH = 86.0, stepX = 77.0, stepY = 46.0;
-    final cols = rooms.length == 1 ? 1 : 2, rows = (rooms.length / cols).ceil();
-    final width = cellW + (rows + cols - 2) * stepX + 24,
-        height = cellH + (rows + cols - 2) * stepY + 88;
-    Offset center(int i) => Offset(
-        12 + cellW / 2 + (rows - 1 + i % cols - i ~/ cols) * stepX,
-        48 + cellH / 2 + (i % cols + i ~/ cols) * stepY);
-    final order = List<int>.generate(rooms.length, (i) => i)
-      ..sort((a, b) => (a % cols + a ~/ cols).compareTo(b % cols + b ~/ cols));
-    final sel = rooms.indexWhere((r) => r['id'] == destination);
-    final player = center(sel < 0 ? 0 : sel);
-    return ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: Container(
-            height: math.min(430.0, math.max(270.0, height * .95)),
-            decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xffb6e8fb), Color(0xffdff0ad)])),
-            child: Stack(children: [
-              Positioned.fill(
-                  child: InteractiveViewer(
-                      minScale: 1,
-                      maxScale: 3,
-                      child: FittedBox(
-                          fit: BoxFit.contain,
-                          child: SizedBox(
-                              width: width,
-                              height: height,
-                              child: Stack(clipBehavior: Clip.none, children: [
-                                for (final i in order)
-                                  Positioned(
-                                      left: center(i).dx - cellW / 2,
-                                      top: center(i).dy - cellH / 2 - 30,
-                                      width: cellW,
-                                      height: cellH + 35,
-                                      child: CustomPaint(
-                                          painter: _MapTilePainter(
-                                              roomColor(
-                                                  rooms[i]['type'].toString()),
-                                              g.health(rooms[i]['id']
-                                                      .toString()) <
-                                                  80))),
-                                for (final i in order)
-                                  Builder(builder: (context) {
-                                    final r = rooms[i],
-                                        id = r['id'].toString(),
-                                        pt = center(i);
-                                    final placed = g.placements
-                                        .where((p) => p['room'] == id)
-                                        .toList();
-                                    final type = r['type'].toString();
-                                    return Positioned(
-                                        left: pt.dx - 64,
-                                        top: pt.dy - 41,
-                                        width: 128,
-                                        height: 95,
-                                        child: Semantics(
-                                            button: true,
-                                            label: 'Enter ${r['name']}',
-                                            child: GestureDetector(
-                                                behavior:
-                                                    HitTestBehavior.opaque,
-                                                onTap: () => enter(id),
-                                                child: Stack(
-                                                    clipBehavior: Clip.none,
-                                                    children: [
-                                                      Positioned(
-                                                          top: 0,
-                                                          left: 35,
-                                                          width: 58,
-                                                          height: 55,
-                                                          child: placed.isEmpty
-                                                              ? Icon(
-                                                                  roomIcon(
-                                                                      type),
-                                                                  size: 40,
-                                                                  color: forest
-                                                                      .withValues(
-                                                                          alpha:
-                                                                              .56))
-                                                              : sprite(itemById(placed
-                                                                      .first[
-                                                                          'item']
-                                                                      .toString())
-                                                                  .art)),
-                                                      if (g.appliances.any(
-                                                          (a) =>
-                                                              a['room'] == id))
-                                                        const Positioned(
-                                                            top: 0,
-                                                            right: 2,
-                                                            child: Icon(
-                                                                Icons
-                                                                    .electrical_services_rounded,
-                                                                size: 16,
-                                                                color: forest)),
-                                                      Positioned(
-                                                          bottom: 5,
-                                                          left: 2,
-                                                          right: 2,
-                                                          child: Container(
-                                                              padding:
-                                                                  const EdgeInsets
-                                                                      .symmetric(
-                                                                      horizontal:
-                                                                          4,
-                                                                      vertical:
-                                                                          5),
-                                                              decoration: BoxDecoration(
-                                                                  color: const Color(
-                                                                      0xfffffdf7),
-                                                                  borderRadius: BorderRadius.circular(10),
-                                                                  boxShadow: const [
-                                                                    BoxShadow(
-                                                                        color: Color(
-                                                                            0x22446633),
-                                                                        blurRadius:
-                                                                            5,
-                                                                        offset: Offset(
-                                                                            0,
-                                                                            2))
-                                                                  ]),
-                                                              child: Column(
-                                                                  mainAxisSize:
-                                                                      MainAxisSize
-                                                                          .min,
-                                                                  children: [
-                                                                    Text(
-                                                                        r['name']
-                                                                            .toString(),
-                                                                        maxLines:
-                                                                            1,
-                                                                        overflow:
-                                                                            TextOverflow
-                                                                                .ellipsis,
-                                                                        style: const TextStyle(
-                                                                            fontSize:
-                                                                                12,
-                                                                            fontWeight:
-                                                                                FontWeight.w900,
-                                                                            color: forest)),
-                                                                    Text(
-                                                                        '${g.health(id)}%  •  Enter ›',
-                                                                        style: TextStyle(
-                                                                            fontSize:
-                                                                                10,
-                                                                            fontWeight: FontWeight
-                                                                                .w700,
-                                                                            color: g.health(id) < 80
-                                                                                ? coral
-                                                                                : green))
-                                                                  ])))
-                                                    ]))));
-                                  }),
-                                AnimatedPositioned(
-                                    duration: const Duration(milliseconds: 300),
-                                    curve: Curves.easeInOut,
-                                    left: player.dx - 24,
-                                    top: player.dy - 67,
-                                    child: WorldAvatar(g, size: 48)),
-                              ]))))),
-              const Positioned(
-                  left: 10,
-                  top: 8,
-                  child: Tag('Live home',
-                      icon: Icons.home_rounded, color: forest)),
-              Positioned(
-                  bottom: 8,
-                  left: 8,
-                  right: 8,
-                  child: Center(
-                      child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: .93),
-                              borderRadius: BorderRadius.circular(20)),
-                          child: Text(
-                              entering
-                                  ? 'Entering room…'
-                                  : 'Tap a room to enter',
-                              style: const TextStyle(
-                                  color: forest,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 12)))))
-            ])));
+    final game = widget.c.game;
+    final rooms = game.rooms;
+    if (rooms.isEmpty) return const Text('Add a room to begin.');
+    final id =
+        game.roomById(focused ?? '') == null ? game.activeRoom : focused!;
+    final index = rooms.indexWhere((room) => room['id'] == id);
+    final room = rooms[index];
+    final now = DateTime.now();
+    final tasks = game.habits.scheduled(game, now).where((r) => r.room == id);
+    final remaining = tasks.where((r) => !game.habits.done(r, now)).length;
+    void enter() => Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => WorldRoomScreen(widget.c, id)));
+    return Column(children: [
+      Material(
+          color: const Color(0xfffffdf7),
+          borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
+          elevation: 2,
+          shadowColor: const Color(0x443c2a17),
+          child: Column(children: [
+            Semantics(
+                button: true,
+                label: 'Enter ${room['name']}',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: enter,
+                  onHorizontalDragEnd: (details) {
+                    final speed = details.primaryVelocity ?? 0;
+                    if (speed.abs() > 80) {
+                      select((index + (speed < 0 ? 1 : -1)) % rooms.length);
+                    }
+                  },
+                  child: IgnorePointer(
+                      child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    child: RoomStage(
+                        key: ValueKey(id),
+                        game: game,
+                        room: room,
+                        preview: true,
+                        player: const Offset(.81, .55),
+                        onWalk: (_) {},
+                        onDecorate: enter,
+                        onAppliance: (_) {}),
+                  )),
+                )),
+            Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 12, 14),
+                child: Row(children: [
+                  Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                        Text(room['name'].toString(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                color: ink)),
+                        Text(
+                            tasks.isEmpty
+                                ? '${game.health(id)}% room care'
+                                : remaining == 0
+                                    ? 'All activities complete'
+                                    : '$remaining of ${tasks.length} left today',
+                            style: const TextStyle(color: muted, fontSize: 13)),
+                      ])),
+                  FilledButton.icon(
+                      onPressed: enter,
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                      iconAlignment: IconAlignment.end,
+                      label: const Text('Enter')),
+                ])),
+          ])),
+      const SizedBox(height: 14),
+      SizedBox(
+          height: 118,
+          child: ListView.separated(
+              controller: strip,
+              scrollDirection: Axis.horizontal,
+              itemCount: rooms.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, i) {
+                final r = rooms[i];
+                return Semantics(
+                    selected: i == index,
+                    button: true,
+                    child: InkWell(
+                        onTap: () => select(i),
+                        borderRadius: BorderRadius.circular(16),
+                        child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
+                            width: 100,
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                                color: i == index ? forest : Colors.white,
+                                borderRadius: BorderRadius.circular(16)),
+                            child: Column(children: [
+                              Expanded(
+                                  child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(13),
+                                      child: SizedBox.expand(
+                                          child: Image.asset(
+                                              roomAsset(r['type'].toString()),
+                                              fit: BoxFit.cover,
+                                              cacheWidth: 240)))),
+                              Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      vertical: 5, horizontal: 2),
+                                  child: Text(r['name'].toString(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: i == index
+                                              ? Colors.white
+                                              : forest))),
+                            ]))));
+              })),
+    ]);
   }
-}
-
-class _MapTilePainter extends CustomPainter {
-  final Color color;
-  final bool overdue;
-  const _MapTilePainter(this.color, this.overdue);
-  @override
-  void paint(Canvas c, Size s) {
-    final w = s.width, h = s.height;
-    final a = Offset(0, h * .56),
-        b = Offset(w * .5, h * .18),
-        e = Offset(w, h * .56),
-        d = Offset(w * .5, h * .94);
-    final aa = a.translate(0, -h * .18),
-        bb = b.translate(0, -h * .18),
-        ee = e.translate(0, -h * .18);
-    face(c, [a, d, d.translate(0, 7), a.translate(0, 7)], shade(color, .28));
-    face(c, [d, e, e.translate(0, 7), d.translate(0, 7)], shade(color, .4));
-    face(c, [a, b, e, d], color, edge: shade(color, .22));
-    face(c, [a, b, bb, aa], Color.lerp(color, Colors.white, .55)!,
-        edge: Colors.white);
-    face(c, [b, e, ee, bb], shade(color, .12), edge: Colors.white);
-    if (overdue) c.drawCircle(d.translate(0, -4), 5, Paint()..color = coral);
-  }
-
-  @override
-  bool shouldRepaint(covariant _MapTilePainter old) =>
-      old.color != color || old.overdue != overdue;
 }
 
 class WorldRoomScreen extends StatefulWidget {
@@ -723,12 +633,10 @@ class VisualRoomPicker extends StatelessWidget {
                     Expanded(
                         child: Stack(children: [
                       Positioned.fill(
-                          child: CustomPaint(
-                              painter: WorldRoomPainter(
-                                  wall: (roomIcons[type] ?? 0) % 4, floor: 1))),
-                      Align(
-                          alignment: const Alignment(0, .2),
-                          child: sprite(roomProp(type), width: 72, height: 72)),
+                          child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Image.asset(roomAsset(type),
+                                  fit: BoxFit.contain, cacheWidth: 320))),
                       Positioned(
                           right: 0,
                           top: 0,
@@ -755,6 +663,7 @@ class VisualRoomPicker extends StatelessWidget {
 class RoomStage extends StatelessWidget {
   final GameState game;
   final Map<String, dynamic> room;
+  final bool preview;
   final Offset player;
   final ValueChanged<Offset> onWalk;
   final VoidCallback onDecorate;
@@ -765,6 +674,7 @@ class RoomStage extends StatelessWidget {
       required this.game,
       required this.room,
       required this.player,
+      this.preview = false,
       required this.onWalk,
       required this.onDecorate,
       required this.onAppliance,
@@ -773,7 +683,7 @@ class RoomStage extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: AspectRatio(
-            aspectRatio: .92,
+            aspectRatio: 1,
             child: LayoutBuilder(builder: (context, b) {
               final size = Size(b.maxWidth, b.maxHeight);
               final items =
@@ -893,6 +803,7 @@ class RoomStage extends StatelessWidget {
                       return Stack(children: [
                         Positioned.fill(
                             child: RoomBackdrop(
+                                type: room['type'].toString(),
                                 wall: asInt(room['wall']),
                                 floor: asInt(room['floor']))),
                         Positioned.fill(
@@ -916,26 +827,30 @@ class RoomStage extends StatelessWidget {
                                   }
                                 })),
                         ...nodes.map((n) => n.$2),
-                        Positioned(
-                            left: 10,
-                            top: 10,
-                            child: Tag(
-                                night ? 'Evening at home' : 'Explore your room',
-                                icon: night
-                                    ? Icons.nightlight_round
-                                    : Icons.wb_sunny_rounded,
-                                color: forest)),
-                        const Positioned(
-                            left: 10,
-                            right: 10,
-                            bottom: 12,
-                            child: Text(
-                                'Tap to walk   Pinch to zoom   Tap objects',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                    color: forest,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800))),
+                        if (!preview) ...[
+                          Positioned(
+                              left: 10,
+                              top: 10,
+                              child: Tag(
+                                  night
+                                      ? 'Evening at home'
+                                      : 'Explore your room',
+                                  icon: night
+                                      ? Icons.nightlight_round
+                                      : Icons.wb_sunny_rounded,
+                                  color: forest)),
+                          const Positioned(
+                              left: 10,
+                              right: 10,
+                              bottom: 12,
+                              child: Text(
+                                  'Tap to walk   Pinch to zoom   Tap objects',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                      color: forest,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800))),
+                        ],
                       ]);
                     },
                   ));
@@ -1020,10 +935,12 @@ class HabitObjectSprite extends StatelessWidget {
 
 class RoomBackdrop extends StatelessWidget {
   final int wall, floor;
-  const RoomBackdrop({super.key, this.wall = 0, this.floor = 0});
+  final String type;
+  const RoomBackdrop(
+      {required this.type, super.key, this.wall = 0, this.floor = 0});
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        Image.asset('assets/art/room_environment.png',
+        Image.asset(roomAsset(type),
             fit: BoxFit.fill,
             cacheWidth: 960,
             errorBuilder: (_, __, ___) => CustomPaint(
