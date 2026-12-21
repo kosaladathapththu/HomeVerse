@@ -147,6 +147,8 @@ const goals = [
 ];
 
 class GameState {
+  final Map<String, int> matchStars = {};
+  final Map<String, String> matchDays = {};
   HabitProgress habits = HabitProgress();
   String name,
       homeName,
@@ -223,10 +225,15 @@ class GameState {
       },
       completed: Set<String>.from(j['completed'] ?? []),
       claimed: Set<String>.from(j['claimed'] ?? []))
+    ..matchStars.addAll((j['matchStars'] as Map? ?? {})
+        .map((k, v) => MapEntry(k.toString(), asInt(v))))
+    ..matchDays.addAll(Map<String, String>.from(j['matchDays'] ?? {}))
     ..habits =
         HabitProgress.fromJson(Map<String, dynamic>.from(j['habits'] ?? {}));
   Map<String, dynamic> toJson() => {
         'habits': habits.toJson(),
+        'matchStars': matchStars,
+        'matchDays': matchDays,
         'saveVersion': 2,
         'name': name,
         'homeName': homeName,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'game.dart';
 import 'world.dart';
+import 'room_match.dart';
 import 'habit_screens.dart';
 import 'services.dart';
 import 'theme.dart';
@@ -59,6 +60,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 11),
             Progress(g.levelXp / 100, height: 14),
           ])),
+      MatchBanner(c),
       HouseWorld(c),
       Stats([
         ('${g.rooms.length}', 'Rooms', Icons.meeting_room_rounded, green),
