@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -55,7 +56,15 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
+    for (final channel in [
+      'xyz.luan/audioplayers',
+      'xyz.luan/audioplayers.global'
+    ]) {
+      t.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(MethodChannel(channel), (_) async => 1);
+    }
     final c = GameController(LocalStore(), ReminderService());
+
     await t.pumpWidget(MaterialApp(home: RoomMatch(c)));
     await t.tap(find.text('1. Bedroom'));
     await t.pumpAndSettle();
@@ -66,6 +75,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.pumpAndSettle();
     expect(find.text('6 moves left'), findsOneWidget);
+    c.dispose();
     expect(t.takeException(), isNull);
   });
 }
