@@ -1,3 +1,4 @@
+import 'play.dart';
 import 'package:flutter/material.dart';
 import 'game.dart';
 import 'world.dart';
@@ -19,57 +20,63 @@ class HomeScreen extends StatelessWidget {
     final g = c.game;
     final now = DateTime.now();
     final tasks = g.habits.scheduled(g, now);
-    final done = tasks.where((r) => g.habits.done(r, now)).length;
+    final pending = tasks
+        .where((r) => !g.habits.done(r, now) && g.habits.state(r, now) != 'na')
+        .toList()
+      ..sort((a, b) => a.time.compareTo(b.time));
+    final next = pending.firstOrNull;
+    final (count, target) = g.habits.goal(g, now);
     return ScreenBody([
+      Row(children: [
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${g.homeName}  \u2022  Lv ${g.level}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  color: forest, fontSize: 18, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 5),
+          Progress(g.levelXp / 100, height: 9, color: gold),
+          Text('${g.levelXp}/100 XP   \u2022   $count done today',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold))
+        ])),
+        const SizedBox(width: 8),
+        DailyTreasure(c, compact: true),
+        IconButton(
+            tooltip: 'Add room',
+            onPressed: () => addRoomDialog(context, c),
+            icon: const Icon(Icons.add_home_rounded, color: forest))
+      ]),
       GameCard(
-          gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xff126a5e), Color(0xff063e39)]),
-          borderColor: Colors.white,
-          padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
-          child: Column(children: [
-            Row(children: [
-              CircleAvatar(
-                  radius: 26,
-                  backgroundColor: sunCard,
-                  child: ClipOval(
-                      child: Image.asset('assets/art/hero_avatar.png',
-                          width: 50,
-                          height: 50,
-                          fit: BoxFit.cover,
-                          cacheWidth: 160))),
-              const SizedBox(width: 11),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(g.homeName,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 21,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: -.6)),
-                    const SizedBox(height: 2),
-                    Text('Level ${g.level}  •  ${g.levelXp}/100 XP',
-                        style: const TextStyle(
-                            color: sunCard,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12))
-                  ])),
-              const SizedBox(width: 6),
-              GameButton('Add room',
-                  icon: Icons.add_rounded,
-                  compact: true,
-                  color: gold,
-                  onPressed: () => addRoomDialog(context, c)),
-            ]),
-            const SizedBox(height: 11),
-            Progress(g.levelXp / 100, color: gold, height: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          color: next == null ? mintCard : sunCard,
+          onTap: () => next != null
+              ? enterRoom(context, c, next.room)
+              : target == 0
+                  ? openPage(context, ResponsibilitySetup(c))
+                  : onTab(3),
+          child: Row(children: [
+            if (next != null)
+              SizedBox.square(
+                  dimension: 48,
+                  child: HabitObjectSprite(next, g.habits.state(next, now)))
+            else
+              const Icon(Icons.stars_rounded, color: green),
+            const SizedBox(width: 8),
+            Expanded(
+                child: Text(
+                    next == null
+                        ? (target == 0
+                            ? 'Pick your real-life adventures'
+                            : 'All done! Explore your rewards')
+                        : '${next.name}\n${g.roomName(next.room)}   +${next.xp} XP   +${next.coins} coins',
+                    style: const TextStyle(
+                        color: forest, fontWeight: FontWeight.w800))),
+            const Icon(Icons.arrow_forward_rounded, color: forest)
           ])),
-      MatchBanner(c),
       HouseWorld(c),
+      MatchBanner(c),
       if (g.habits.collectibles.isNotEmpty) ...[
         SectionTitle('My collectibles',
             action: 'Album', onTap: () => openPage(context, HabitRewards(c))),
@@ -85,86 +92,20 @@ class HomeScreen extends StatelessWidget {
                       child: SizedBox(width: 155, child: CollectionTile(c, t))),
             ])),
       ],
-      Stats([
-        ('${g.rooms.length}', 'Rooms', Icons.meeting_room_rounded, green),
-        ('$done/${tasks.length}', 'Habits', Icons.task_alt_rounded, purple),
-        ('${g.dueCount}', 'Service due', Icons.build_circle_rounded, coral)
-      ]),
-      GameButton('Choose your real-life responsibilities',
-          icon: Icons.tune_rounded,
-          color: purple,
-          onPressed: () => openPage(context, ResponsibilitySetup(c))),
-      const SectionTitle('Quick activities'),
-      Row(children: [
-        Expanded(
-            child: QuickTile('Daily missions', Icons.task_alt_rounded,
-                const Color(0xffffe2b8), () => onTab(1),
-                badgeColor: gold, subtitle: 'Earn XP & coins')),
-        const SizedBox(width: 10),
-        Expanded(
-            child: QuickTile('Decorate home', Icons.chair_rounded, lavenderCard,
-                () => onTab(2),
-                badgeColor: purple,
-                iconColor: Colors.white,
-                subtitle: 'Style your rooms'))
-      ]),
-      Row(children: [
-        Expanded(
-            child: QuickTile('My appliances',
-                Icons.local_laundry_service_rounded, skyCard, () => onTab(3),
-                badgeColor: const Color(0xff2e9bd6),
-                iconColor: Colors.white,
-                subtitle: 'Track service dates')),
-        const SizedBox(width: 10),
-        Expanded(
-            child: QuickTile('Energy tracker', Icons.bolt_rounded, mintCard,
-                () => openPage(context, EnergyScreen(c)),
-                badgeColor: green,
-                iconColor: Colors.white,
-                subtitle: 'Log daily kWh'))
-      ]),
-      GameCard(
-          gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xfffff5d6), Color(0xffffe2b3)]),
-          borderColor: Colors.white,
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const IconMedallion(Icons.local_fire_department_rounded,
-                  color: coral, iconColor: Colors.white, size: 46),
-              const SizedBox(width: 11),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(
-                        '${g.habits.history.length} real-life activities completed',
-                        style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 2),
-                    Text(
-                        tasks.isNotEmpty && done == tasks.length
-                            ? 'Your daily reward chest is ready in Missions!'
-                            : 'Confirm real-life tasks to unlock your daily chest.',
-                        style: const TextStyle(
-                            color: forest,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600))
-                  ]))
-            ]),
-            const SizedBox(height: 11),
-            Progress(tasks.isEmpty ? 0 : done / tasks.length,
-                color: gold, height: 14),
-            const SizedBox(height: 11),
-            SizedBox(
-                width: double.infinity,
-                child: GameButton('View daily missions',
-                    icon: Icons.rocket_launch_rounded,
-                    color: gold,
-                    onPressed: () => onTab(1),
-                    compact: true))
-          ]))
+      Wrap(alignment: WrapAlignment.center, children: [
+        TextButton.icon(
+            icon: const Icon(Icons.bolt),
+            label: const Text('Quick Check'),
+            onPressed: () => onTab(1)),
+        TextButton.icon(
+            icon: const Icon(Icons.tune),
+            label: const Text('Choose tasks'),
+            onPressed: () => openPage(context, ResponsibilitySetup(c))),
+        TextButton.icon(
+            icon: const Icon(Icons.chair),
+            label: const Text('Decorate'),
+            onPressed: () => onTab(2))
+      ])
     ]);
   }
 }

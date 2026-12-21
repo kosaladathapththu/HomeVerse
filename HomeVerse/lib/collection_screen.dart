@@ -4,8 +4,6 @@ import 'game.dart';
 import 'services.dart';
 import 'theme.dart';
 
-const emblems = ['🌸', '🌿', '🏡', '👕', '🐈', '🌳'];
-
 class CollectionTile extends StatelessWidget {
   final GameController c;
   final Treasure t;
@@ -42,9 +40,18 @@ class CollectionTile extends StatelessWidget {
               SizedBox(width: 100, child: PlantView(a))
             else
               Center(
-                  child: Text(emblems[t.index],
-                      style: TextStyle(
-                          fontSize: 44, color: open ? null : Colors.black38))),
+                  child: Image.asset(
+                      'assets/art/${[
+                        'flowers',
+                        'plant',
+                        'homeverse_cottage',
+                        'habit_avatar_green',
+                        'play_cat',
+                        'topiary'
+                      ][t.index]}.png',
+                      cacheWidth: 160,
+                      color: open ? null : muted.withValues(alpha: .42),
+                      colorBlendMode: BlendMode.srcIn)),
             if (!open)
               const Positioned(
                   bottom: 0,

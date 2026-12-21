@@ -1,8 +1,10 @@
+import 'play.dart';
+import 'game.dart';
+import 'habits.dart';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'appliance_screens.dart';
 import 'habit_screens.dart';
 import 'home_screens.dart';
 import 'player_screens.dart';
@@ -95,7 +97,9 @@ class HomeVerseApp extends StatelessWidget {
                                     await controller.init();
                                   }))))));
             }
-            if (controller.accountId == null) return WelcomeScreen(controller);
+            if (controller.accountId == null) {
+              return FirstVisit(controller, WelcomeScreen(controller));
+            }
             if (controller.game.homeName.isEmpty) {
               return SetupScreen(controller);
             }
@@ -507,10 +511,29 @@ class _SetupScreenState extends State<SetupScreen> {
   Future<void> create() async {
     if (busy) return;
     setState(() => busy = true);
+    final nav = Navigator.of(context);
+    final controller = widget.c;
     try {
-      await widget.c.change(
-          (g) => g.createHome(name.text.trim(), type, selected.toList()),
-          reward: true);
+      await widget.c.change((g) {
+        g.createHome(name.text.trim(), type, selected.toList());
+        final bedroom =
+            g.rooms.where((r) => r['type'] == 'Bedroom').firstOrNull;
+        if (bedroom != null &&
+            (widget.c.demoBedDay == dayKey() || widget.c.laterBed)) {
+          final task = roomSuggestions(bedroom).first;
+          g.habits.definitions.add(task);
+          if (widget.c.demoBedDay == dayKey()) {
+            g.habits.complete(g, task, DateTime.now());
+          }
+          if (widget.c.laterBed) task.reminder = true;
+        }
+      }, sync: true, reward: true);
+      controller.demoBedDay = null;
+      controller.laterBed = false;
+      if (nav.mounted) {
+        nav.push(
+            MaterialPageRoute(builder: (_) => ResponsibilitySetup(controller)));
+      }
     } catch (e) {
       if (!mounted) return;
       toast(context, errorText(e));
@@ -652,8 +675,7 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) {
-      c.game.refreshAlerts();
-      c.persist().catchError((Object e) {
+      c.change((_) {}, sync: true).catchError((Object e) {
         debugPrint('$e');
       });
       setState(() {});
@@ -749,7 +771,7 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
               HomeScreen(c, onTab: tab),
               HabitDashboard(c),
               BuilderScreen(c),
-              InventoryScreen(c),
+              HabitRewards(c, embedded: true),
               ProfileScreen(c)
             ]),
             bottomNavigationBar: SafeArea(
@@ -779,9 +801,9 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
                     child: Row(children: [
                       for (final (i, icon, label) in [
                         (0, Icons.home_rounded, 'Home'),
-                        (1, Icons.task_alt_rounded, 'Missions'),
+                        (1, Icons.task_alt_rounded, 'Today'),
                         (2, Icons.construction_rounded, 'Build'),
-                        (3, Icons.inventory_2_rounded, 'Inventory'),
+                        (3, Icons.auto_awesome_rounded, 'Collection'),
                         (4, Icons.person_rounded, 'Profile')
                       ])
                         Expanded(

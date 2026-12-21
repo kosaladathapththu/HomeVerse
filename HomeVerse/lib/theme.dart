@@ -109,8 +109,7 @@ ThemeData homeTheme() => ThemeData(
         filled: true,
         fillColor: const Color(0xfffffefb),
         hintStyle: const TextStyle(color: muted, fontWeight: FontWeight.w500),
-        labelStyle:
-            const TextStyle(color: forest, fontWeight: FontWeight.w700),
+        labelStyle: const TextStyle(color: forest, fontWeight: FontWeight.w700),
         border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
             borderSide: const BorderSide(color: cardBorder, width: 1.5)),
@@ -148,34 +147,11 @@ ThemeData homeTheme() => ThemeData(
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
             side: const BorderSide(color: cardBorder, width: 1.6)),
-        titleTextStyle: const TextStyle(
-            color: ink,
-            fontSize: 20,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -.3)),
-    bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: Color(0xfffffefb),
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(30)))),
-    filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-            backgroundColor: green,
-            foregroundColor: Colors.white,
-            textStyle: const TextStyle(fontWeight: FontWeight.w900),
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16)))),
-    textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-            foregroundColor: forest,
-            textStyle: const TextStyle(fontWeight: FontWeight.w800))),
-    snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: forest,
-        contentTextStyle: const TextStyle(
-            color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5),
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: gold, width: 1.6))));
+        titleTextStyle: const TextStyle(color: ink, fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: -.3)),
+    bottomSheetTheme: const BottomSheetThemeData(backgroundColor: Color(0xfffffefb), shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30)))),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, textStyle: const TextStyle(fontWeight: FontWeight.w900), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)))),
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: forest, textStyle: const TextStyle(fontWeight: FontWeight.w800))),
+    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: forest, contentTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: gold, width: 1.6))));
 
 void toast(BuildContext context, String message) {
   if (context.mounted) {
@@ -311,7 +287,8 @@ class _GentleFloatState extends State<GentleFloat>
         child: widget.child,
         builder: (_, child) => Transform.translate(
             offset: Offset(
-                0, math.sin(c.value * math.pi) * widget.distance -
+                0,
+                math.sin(c.value * math.pi) * widget.distance -
                     widget.distance / 2),
             child: child));
   }
@@ -559,8 +536,8 @@ class _GameCardState extends State<GameCard> {
                     onHighlightChanged: interactive
                         ? (v) => setState(() => _pressed = v)
                         : null,
-                    child:
-                        Padding(padding: widget.padding, child: widget.child)))));
+                    child: Padding(
+                        padding: widget.padding, child: widget.child)))));
   }
 }
 
@@ -619,20 +596,19 @@ class _GameButtonState extends State<GameButton> {
                         duration: const Duration(milliseconds: 70),
                         curve: Curves.easeOut,
                         transform: Matrix4.translationValues(0, drop, 0),
-                        decoration: BoxDecoration(
-                            borderRadius: radius,
-                            boxShadow: [
-                              BoxShadow(
-                                  color: lipColor,
-                                  offset: Offset(0, lipHeight - drop),
-                                  blurRadius: 0),
-                              if (!pressed && enabled)
-                                BoxShadow(
-                                    color: base.withValues(alpha: .32),
-                                    offset: const Offset(0, 10),
-                                    blurRadius: 18,
-                                    spreadRadius: -4)
-                            ]),
+                        decoration:
+                            BoxDecoration(borderRadius: radius, boxShadow: [
+                          BoxShadow(
+                              color: lipColor,
+                              offset: Offset(0, lipHeight - drop),
+                              blurRadius: 0),
+                          if (!pressed && enabled)
+                            BoxShadow(
+                                color: base.withValues(alpha: .32),
+                                offset: const Offset(0, 10),
+                                blurRadius: 18,
+                                spreadRadius: -4)
+                        ]),
                         child: Material(
                             color: Colors.transparent,
                             borderRadius: radius,
@@ -701,10 +677,10 @@ class _GameButtonState extends State<GameButton> {
                                                             null) ...[
                                                           Icon(widget.icon,
                                                               color: fg,
-                                                              size: widget
-                                                                      .compact
-                                                                  ? 18
-                                                                  : 22),
+                                                              size:
+                                                                  widget.compact
+                                                                      ? 18
+                                                                      : 22),
                                                           const SizedBox(
                                                               width: 7)
                                                         ],
@@ -734,8 +710,7 @@ class Progress extends StatelessWidget {
   final double value;
   final Color color;
   final double height;
-  const Progress(this.value,
-      {super.key, this.color = lime, this.height = 14});
+  const Progress(this.value, {super.key, this.color = lime, this.height = 14});
   @override
   Widget build(BuildContext context) {
     final target = value.clamp(0.0, 1.0).toDouble();
@@ -744,8 +719,8 @@ class Progress extends StatelessWidget {
         decoration: BoxDecoration(
             color: const Color(0xffe1e7d8),
             borderRadius: BorderRadius.circular(height),
-            border: Border.all(
-                color: forest.withValues(alpha: .14), width: 1.3)),
+            border:
+                Border.all(color: forest.withValues(alpha: .14), width: 1.3)),
         clipBehavior: Clip.antiAlias,
         child: LayoutBuilder(builder: (context, constraints) {
           return TweenAnimationBuilder<double>(
@@ -775,8 +750,8 @@ class Progress extends StatelessWidget {
                                 child: Align(
                                     alignment: Alignment.topCenter,
                                     child: Container(
-                                        margin:
-                                            const EdgeInsets.fromLTRB(4, 2, 4, 0),
+                                        margin: const EdgeInsets.fromLTRB(
+                                            4, 2, 4, 0),
                                         height: height * .28,
                                         decoration: BoxDecoration(
                                             color: Colors.white
@@ -1044,15 +1019,14 @@ class MenuTile extends StatelessWidget {
         IconMedallion(icon, color: badgeColor, iconColor: iconColor, size: 44),
         const SizedBox(width: 12),
         Expanded(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 2),
-              Text(subtitle,
-                  style: const TextStyle(
-                      color: muted, fontSize: 12, fontWeight: FontWeight.w600))
-            ])),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 2),
+          Text(subtitle,
+              style: const TextStyle(
+                  color: muted, fontSize: 12, fontWeight: FontWeight.w600))
+        ])),
         if (badge != null) ...[
           Tag(badge!, color: coral, solid: true),
           const SizedBox(width: 6)
@@ -1104,14 +1078,14 @@ class ScreenBody extends StatelessWidget {
   const ScreenBody(this.children, {super.key});
   @override
   Widget build(BuildContext context) => AmbientBackdrop(
-      child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
-          children: [
-        for (int i = 0; i < children.length; i++) ...[
-          FadeSlideIn(index: i, child: children[i]),
-          if (i < children.length - 1) const SizedBox(height: 12)
-        ]
-      ]));
+          child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+              children: [
+            for (int i = 0; i < children.length; i++) ...[
+              FadeSlideIn(index: i, child: children[i]),
+              if (i < children.length - 1) const SizedBox(height: 12)
+            ]
+          ]));
 }
 
 /// Modern HomeVerse brand logo mark using the generated icon asset.
@@ -1156,7 +1130,7 @@ class Logo extends StatelessWidget {
                     child: Icon(Icons.cottage_rounded,
                         color: forestDeep, size: size * .85)))));
     if (!showWordmark) return mark;
-    return Row(mainAxisSize: MainAxisSize.min, children: [
+    return FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize: MainAxisSize.min, children: [
       mark,
       SizedBox(width: size * .32),
       Text('Home',
@@ -1167,9 +1141,9 @@ class Logo extends StatelessWidget {
               letterSpacing: -1.1,
               height: 1)),
       ShaderMask(
-          shaderCallback: (bounds) => const LinearGradient(
-                  colors: [Color(0xff9d59e8), purpleDeep])
-              .createShader(bounds),
+          shaderCallback: (bounds) =>
+              const LinearGradient(colors: [Color(0xff9d59e8), purpleDeep])
+                  .createShader(bounds),
           child: Text('Verse',
               style: TextStyle(
                   fontWeight: FontWeight.w900,
@@ -1177,7 +1151,7 @@ class Logo extends StatelessWidget {
                   color: Colors.white,
                   letterSpacing: -1.1,
                   height: 1)))
-    ]);
+    ]));
   }
 }
 

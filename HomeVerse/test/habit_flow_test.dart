@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:homeverse/main.dart' show HomeVerseApp;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +26,16 @@ class RecordingDatabase implements DatabaseExecutor {
 
 class MemoryStore extends LocalStore {
   String? saved;
+  @override
+  Future<String> guest() async => 'test';
+  @override
+  Future<void> setSession(String? id) async {}
+  @override
+  Future<GameState?> load(String id) async => saved == null
+      ? (GameState()
+        ..sound = false
+        ..haptics = false)
+      : GameState.fromJson(jsonDecode(saved!));
   bool fail = false;
   @override
   Future<void> save(String id, String json) async {
@@ -42,6 +54,84 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(MethodChannel(channel), (_) async => 1);
     }
+  });
+  testWidgets('guest tutorial to chest, decoration and next morning',
+      (tester) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = MemoryStore();
+    final c = GameController(store, ReminderService())..loading = false;
+    c.game.sound = false;
+    c.game.haptics = false;
+    await tester.pumpWidget(HomeVerseApp(controller: c));
+    await tester.pumpAndSettle();
+    Future<void> press(String text, {bool scroll = false}) async {
+      final match = find.text(text);
+      if (scroll) {
+        await tester.scrollUntilVisible(match, 180,
+            scrollable: find.byType(Scrollable).first);
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(match.first);
+      await tester.pumpAndSettle();
+    }
+
+    await press('Enter bedroom');
+    await press("Yes, I\u2019ve done it!");
+    await press('Create my home');
+    await press('Play offline as a guest', scroll: true);
+    await press('Continue to rooms', scroll: true);
+    await press('Create my home', scroll: true);
+    await press('Done');
+    expect(c.game.habits.history, hasLength(1));
+    await press('Open chest');
+    expect(c.game.gems, 1);
+    await press('Today');
+    await press('Collection');
+    await press('Home');
+    final now = DateTime.now();
+    await c.change((g) {
+      expect(g.habits.chest(g, now), false);
+      expect(g.buy(itemById('lantern')), true);
+      expect(g.place('lantern', g.activeRoom, .8, .8), true);
+    });
+    final restored = (await store.load('test'))!;
+    expect(restored.placements.single['item'], 'lantern');
+    expect(restored.habits.collectibles, contains('First bloom'));
+    expect(restored.habits.chest(restored, now), false);
+    final next = DateTime(now.year, now.month, now.day + 1);
+    expect(restored.habits.goal(restored, next), (0, 1));
+    expect(restored.habits.state(restored.habits.definitions.first, next),
+        'unknown');
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
+  test('safety, goal and category preferences survive reload', () {
+    final g = GameState()..createHome('Test', 'House', ['Bedroom']);
+    final now = DateTime.now();
+    final door = Responsibility(
+        id: 'd',
+        name: 'Lock',
+        room: g.activeRoom,
+        object: 'door',
+        reminder: true);
+    final bed =
+        Responsibility(id: 'b', name: 'Bed', room: g.activeRoom, object: 'bed');
+    g.habits.definitions.addAll([door, bed]);
+    expect(door.requiresCheck, true);
+    g.habits.mark(door, 'na', now);
+    expect(g.habits.chest(g, now), false);
+    g.habits.complete(g, bed, now);
+    expect(g.habits.chest(g, now), true);
+    g.mutedRoutines.add(door.routine);
+    g.dailyTarget = 3;
+    g.petBow = true;
+    final saved = GameState.fromJson(jsonDecode(jsonEncode(g.toJson())));
+    expect(saved.petBow, true);
+    expect(saved.dailyTarget, 3);
+    expect(saved.reminds(door), false);
   });
   testWidgets('collectible cards open on mobile and save plant care',
       (tester) async {

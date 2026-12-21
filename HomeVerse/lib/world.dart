@@ -1,3 +1,4 @@
+import 'play.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'game.dart';
@@ -140,7 +141,8 @@ class WorldRoomPainter extends CustomPainter {
 class WorldAvatar extends StatelessWidget {
   final GameState game;
   final double size;
-  const WorldAvatar(this.game, {this.size = 48, super.key});
+  final String? pose;
+  const WorldAvatar(this.game, {this.size = 48, this.pose, super.key});
   @override
   Widget build(BuildContext context) => IgnorePointer(
       child: SizedBox(
@@ -158,18 +160,34 @@ class WorldAvatar extends StatelessWidget {
                         color: const Color(0x40312c26)))),
             Positioned.fill(
                 child: Image.asset(
-                    game.avatarOutfit == 'Green'
-                        ? 'assets/art/habit_avatar_green.png'
-                        : 'assets/art/hero_avatar.png',
+                    pose != null
+                        ? 'assets/art/play_$pose.png'
+                        : game.avatarOutfit == 'Green'
+                            ? 'assets/art/habit_avatar_green.png'
+                            : 'assets/art/hero_avatar.png',
                     cacheWidth: 256,
                     fit: BoxFit.contain)),
+            if (game.avatarHair == 'Side part' && pose == null)
+              Positioned.fill(
+                  child: ClipRect(
+                      clipper: const _HairClip(),
+                      child: Image.asset('assets/art/play_hair.png',
+                          cacheWidth: 196, fit: BoxFit.contain))),
             if (game.catFollows)
               Positioned(
                   right: 0,
                   bottom: 0,
-                  child: Text('\u{1F408}',
-                      style: TextStyle(fontSize: size * .46))),
+                  child:
+                      Kitten(game, size: size * .68, playing: pose == 'win')),
           ])));
+}
+
+class _HairClip extends CustomClipper<Rect> {
+  const _HairClip();
+  @override
+  Rect getClip(Size size) => Rect.fromLTWH(0, 0, size.width, size.height * .25);
+  @override
+  bool shouldReclip(_HairClip oldClipper) => false;
 }
 
 String roomAsset(String type) {
@@ -257,6 +275,19 @@ class FloorFurniture extends StatelessWidget {
   }
 }
 
+void enterRoom(BuildContext context, GameController c, String id) {
+  Navigator.push(
+      context,
+      PageRouteBuilder<void>(
+          pageBuilder: (_, __, ___) => WorldRoomScreen(c, id),
+          transitionsBuilder: (_, a, __, child) => FadeTransition(
+              opacity: a,
+              child: ScaleTransition(
+                  scale: Tween(begin: .88, end: 1.0).animate(
+                      CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+                  child: child))));
+}
+
 class HouseWorld extends StatefulWidget {
   final GameController c;
   const HouseWorld(this.c, {super.key});
@@ -295,9 +326,11 @@ class _HouseWorldState extends State<HouseWorld> {
     final room = rooms[index];
     final now = DateTime.now();
     final tasks = game.habits.scheduled(game, now).where((r) => r.room == id);
-    final remaining = tasks.where((r) => !game.habits.done(r, now)).length;
-    void enter() => Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => WorldRoomScreen(widget.c, id)));
+    final remaining = tasks
+        .where((r) =>
+            !game.habits.done(r, now) && game.habits.state(r, now) != 'na')
+        .length;
+    void enter() => enterRoom(context, widget.c, id);
     return Column(children: [
       Container(
           decoration: BoxDecoration(
@@ -455,7 +488,10 @@ class _HouseWorldState extends State<HouseWorld> {
                     selected: active,
                     button: true,
                     child: InkWell(
-                        onTap: () => select(i),
+                        onTap: () {
+                          select(i);
+                          enterRoom(context, widget.c, r['id'].toString());
+                        },
                         borderRadius: BorderRadius.circular(18),
                         child: AnimatedContainer(
                             duration: const Duration(milliseconds: 180),
@@ -511,6 +547,49 @@ class WorldRoomScreen extends StatefulWidget {
 
 class _WorldRoomScreenState extends State<WorldRoomScreen> {
   Offset player = const Offset(.75, .75);
+  String? pose;
+  bool approaching = false;
+  Future<void> interact(Responsibility r) async {
+    if (approaching) return;
+    approaching = true;
+    final all = c.game.habits.definitions
+        .where((e) => e.active && e.room == widget.id)
+        .toList();
+    final point = responsibilityPosition(r, all.indexOf(r), all.length);
+    final obstacles = c.game.roomObstacles(widget.id);
+    for (final d in [
+      const Offset(.19, 0),
+      const Offset(0, .19),
+      const Offset(-.19, 0),
+      const Offset(0, -.19)
+    ]) {
+      final end = Offset(point.x, point.y) + d;
+      if (end.dx >= .06 &&
+          end.dx <= .94 &&
+          end.dy >= .06 &&
+          end.dy <= .94 &&
+          clearWalk(player.dx, player.dy, end.dx, end.dy, obstacles)) {
+        setState(() => player = end);
+        break;
+      }
+    }
+    final before = c.game.habits.done(r, DateTime.now());
+    await objectDetails(context, c, r);
+    approaching = false;
+    if (!mounted ||
+        before ||
+        !c.game.habits.done(r, DateTime.now()) ||
+        MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    setState(() => pose = 'reach');
+    await Future<void>.delayed(const Duration(milliseconds: 260));
+    if (!mounted) return;
+    setState(() => pose = 'win');
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+    if (mounted) setState(() => pose = null);
+  }
+
   GameController get c => widget.c;
   void walk(Offset pos) {
     final target = Offset(
@@ -640,7 +719,8 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                       onWalk: walk,
                       onDecorate: decorate,
                       onAppliance: openAppliance,
-                      onResponsibility: (r) => objectDetails(context, c, r))),
+                      pose: pose,
+                      onResponsibility: interact)),
               Row(children: [
                 Expanded(
                     child: GameButton('Tidy room',
@@ -822,6 +902,7 @@ class VisualRoomPicker extends StatelessWidget {
 /// The same normalized floor is used by build mode and exploration.
 /// Sprite nodes are sorted together with the actor on every animation frame.
 class RoomStage extends StatelessWidget {
+  final String? pose;
   final GameState game;
   final Map<String, dynamic> room;
   final bool preview;
@@ -839,6 +920,7 @@ class RoomStage extends StatelessWidget {
       required this.onWalk,
       required this.onDecorate,
       required this.onAppliance,
+      this.pose,
       this.onResponsibility});
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -958,7 +1040,17 @@ class RoomStage extends StatelessWidget {
                             top: at.dy - 87,
                             child: Transform.flip(
                                 flipX: player.dx < actor.dx,
-                                child: WorldAvatar(game, size: 52)))
+                                child: GentleFloat(
+                                    distance: 1.5,
+                                    child: WorldAvatar(game,
+                                        size: 52,
+                                        pose: (player - actor).distance > .001
+                                            ? ((actor.dx * 16 + actor.dy * 16)
+                                                    .floor()
+                                                    .isEven
+                                                ? "step1"
+                                                : "step2")
+                                            : pose))))
                       ));
                       nodes.sort((a, b) => a.$1.compareTo(b.$1));
                       return Stack(children: [
@@ -1049,12 +1141,20 @@ class HabitObjectSprite extends StatelessWidget {
       'bed' || 'pillows' => confirmed ? 'bed' : 'habit_bed_untidy',
       'sofa' || 'cushions' => 'sofa',
       'clothes' => 'wardrobe',
-      'desk' || 'surface' || 'utensils' => 'desk',
+      'desk' ||
+      'bin' ||
+      'iron' ||
+      'door' ||
+      'lamp' ||
+      'window' =>
+        confirmed ? 'play_${kind}_done' : 'play_$kind',
+      'curtains' => confirmed ? 'play_window' : 'play_window_done',
+      'surface' || 'utensils' => 'desk',
       'plant' || 'garden' => 'plant',
       'books' || 'study' => 'shelf',
       'computer' => 'tv',
       'sink' => confirmed ? 'habit_sink_clean' : 'habit_sink',
-      'washer' || 'fridge' || 'tv' || 'lamp' => kind,
+      'washer' || 'fridge' || 'tv' => kind,
       _ => '',
     };
     return Tooltip(
@@ -1079,12 +1179,25 @@ class HabitObjectSprite extends StatelessWidget {
                               duration: const Duration(milliseconds: 450),
                               child: KeyedSubtree(
                                   key: ValueKey(art), child: sprite(art))))),
-              if (!confirmed && !responsibility.safety && state != 'na')
+              if (!confirmed &&
+                  state != 'na' &&
+                  (responsibility.due(DateTime.now()) ||
+                      responsibility.recurrence == 'Optional'))
                 const Positioned(
-                    left: 5,
+                    left: 0,
+                    top: 4,
+                    child: GentleFloat(
+                        distance: 3,
+                        child: Icon(Icons.arrow_circle_down_rounded,
+                            color: gold, size: 21))),
+              if (kind == 'plant' && confirmed)
+                const Positioned(
                     bottom: 2,
-                    child: Icon(Icons.scatter_plot,
-                        color: Color(0xff936947), size: 22)),
+                    right: 2,
+                    child: GentleFloat(
+                        distance: 4,
+                        child: Icon(Icons.water_drop,
+                            color: Colors.lightBlue, size: 20))),
               if (kind == 'plant' && confirmed)
                 Positioned.fill(
                     child: IgnorePointer(

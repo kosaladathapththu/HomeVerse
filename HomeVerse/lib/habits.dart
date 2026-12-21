@@ -4,6 +4,13 @@ import 'game.dart';
 int calendarDay(DateTime d) =>
     DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(2000)).inDays;
 
+String adventure(String routine) => switch (routine) {
+      'Morning' => 'Morning Adventure',
+      'Leaving home' => 'Ready to Leave',
+      'Evening' => 'Evening Adventure',
+      _ => routine
+    };
+
 class Responsibility {
   final String id, name, description, room, object, category, routine;
   final String recurrence, start, time, priority;
@@ -12,6 +19,18 @@ class Responsibility {
   final double? x, y;
   bool active, reminder;
   final bool safety;
+  bool get requiresCheck =>
+      safety ||
+      const {
+        'iron',
+        'door',
+        'lamp',
+        'window',
+        'tap',
+        'cooker',
+        'charger',
+        'fridge'
+      }.contains(object);
   Responsibility(
       {required this.id,
       required this.name,
@@ -347,7 +366,11 @@ class HabitProgress {
     }
     final occurrence = key(r, now);
     states[occurrence] = 'confirmed';
-    if (done(r, now)) return false;
+    if (done(r, now)) {
+      history.firstWhere((e) => e['key'] == occurrence)['confirmedAt'] =
+          now.toIso8601String();
+      return false;
+    }
     history.add({
       'key': occurrence,
       'date': dayKey(now),
@@ -384,9 +407,18 @@ class HabitProgress {
     return true;
   }
 
+  (int, int) goal(GameState g, DateTime now) {
+    final tasks =
+        scheduled(g, now).where((r) => state(r, now) != 'na').toList();
+    final target = g.dailyTarget == 0
+        ? tasks.length
+        : g.dailyTarget.clamp(0, tasks.length);
+    return (tasks.where((r) => done(r, now)).length, target);
+  }
+
   bool chest(GameState g, DateTime now) {
-    final tasks = scheduled(g, now);
-    if (tasks.isEmpty || !tasks.every((r) => done(r, now))) return false;
+    final (progress, target) = goal(g, now);
+    if (target == 0 || progress < target) return false;
     if (!_bonus(g, '${dayKey(now)}:chest', 40, 30, now)) return false;
     g.gems++;
     return true;
@@ -398,7 +430,13 @@ class HabitProgress {
       final date = DateTime.parse(h['date'] as String);
       return !date.isBefore(monday) && !date.isAfter(dateOnly(now));
     }).length;
-    return count >= 7 && _bonus(g, '${dayKey(monday)}:weekly', 75, 50, now);
+    if (count < 7 || !_bonus(g, '${dayKey(monday)}:weekly', 75, 50, now)) {
+      return false;
+    }
+    final prize = ['flowers', 'lantern', 'herbs', 'bench'][monday.month % 4];
+    g.owned[prize] = (g.owned[prize] ?? 0) + 1;
+    g.addAlert('Weekly garden gift', itemById(prize).name);
+    return true;
   }
 
   bool quiet(DateTime now) => quietStart == quietEnd

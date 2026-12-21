@@ -1,3 +1,5 @@
+import 'play.dart';
+import 'world.dart' show HabitObjectSprite;
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'game.dart';
@@ -26,6 +28,10 @@ Future<void> objectDetails(
   final due = r.due(now) || r.recurrence == 'Optional';
   final state = h.state(r, now);
   final confirmed = state == 'confirmed';
+  final safety = r.requiresCheck;
+  final record = h.history.where((e) => e['key'] == h.key(r, now)).firstOrNull;
+  final observed =
+      DateTime.tryParse(record?['confirmedAt']?.toString() ?? '')?.toLocal();
   final choice = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -72,6 +78,9 @@ Future<void> objectDetails(
                             icon: Icons.auto_awesome_rounded,
                             solid: true)
                     ]),
+                    if (observed != null && confirmed)
+                      Text(
+                          'You confirmed at ${TimeOfDay.fromDateTime(observed).format(context)}'),
                     if (r.description.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Text(r.description,
@@ -82,24 +91,24 @@ Future<void> objectDetails(
                     Container(
                         padding: const EdgeInsets.all(11),
                         decoration: BoxDecoration(
-                            color: r.safety ? sunCard : mintCard,
+                            color: safety ? sunCard : mintCard,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                                color: (r.safety ? gold : green)
+                                color: (safety ? gold : green)
                                     .withValues(alpha: .45))),
                         child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Icon(
-                                  r.safety
+                                  safety
                                       ? Icons.shield_rounded
                                       : Icons.info_rounded,
-                                  color: r.safety ? goldDeep : forest,
+                                  color: safety ? goldDeep : forest,
                                   size: 19),
                               const SizedBox(width: 8),
                               Expanded(
                                   child: Text(
-                                      r.safety
+                                      safety
                                           ? 'Explicitly confirm only after checking the actual object. HomeVerse is a reminder tool, not a home safety monitoring system. Your confirmation records your observation.'
                                           : 'Complete this activity in your real home, then confirm here.',
                                       style: const TextStyle(
@@ -144,7 +153,7 @@ Future<void> objectDetails(
                       child: SizedBox(
                           width: double.infinity,
                           child: GameButton(
-                              r.safety
+                              safety
                                   ? 'I checked and confirm'
                                   : 'I completed this in real life',
                               icon: Icons.check_circle_rounded,
@@ -168,6 +177,10 @@ Future<void> objectDetails(
                     ])
               ]));
   if (choice == null) return;
+  if (dayKey() != dayKey(now)) {
+    toast(context, 'A new day has started. Check again for today.');
+    return;
+  }
   var earned = false;
   try {
     await c.change((g) {
@@ -176,14 +189,15 @@ Future<void> objectDetails(
       } else {
         g.habits.mark(r, choice, DateTime.now());
       }
-    });
+    }, sync: true);
     if (earned) await c.celebrate();
     if (context.mounted) {
-      toast(
-          context,
-          earned
-              ? '★ +${r.xp} XP · +${r.coins} coins'
-              : 'Your observation was saved.');
+      if (earned) {
+        burst(context, 'Nice work!  +${r.xp} XP   +${r.coins} coins',
+            cat: c.game.catFollows);
+      } else {
+        toast(context, 'Your observation was saved.');
+      }
     }
   } catch (e) {
     if (context.mounted) toast(context, errorText(e));
@@ -254,7 +268,8 @@ class _HabitDashboardState extends State<HabitDashboard> {
             .where((r) => filter == 'All' || r.routine == filter)
             .toList();
         return ScreenBody([
-          const PageTitle('Your daily rhythm', 'Better Habits, Better Life.',
+          const PageTitle('Your daily rhythm',
+              'Quick Check - Tap an object after doing it in real life.',
               icon: Icons.wb_sunny_rounded, color: gold),
           GameCard(
               gradient: const LinearGradient(
@@ -334,8 +349,9 @@ class _HabitDashboardState extends State<HabitDashboard> {
                           color: color == gold ? goldDeep : color,
                           size: 20),
                       const SizedBox(height: 4),
-                      Text(routine,
-                          maxLines: 1,
+                      Text(adventure(routine),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                               fontSize: 11,
@@ -361,7 +377,7 @@ class _HabitDashboardState extends State<HabitDashboard> {
                   Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
-                          label: Text(routine),
+                          label: Text(adventure(routine)),
                           selected: filter == routine,
                           onSelected: (_) => setState(() => filter = routine))),
               ])),
@@ -406,12 +422,8 @@ class _HabitDashboardState extends State<HabitDashboard> {
                   padding: const EdgeInsets.all(12),
                   lip: 3.5,
                   child: Row(children: [
-                    IconMedallion(objectIcon(r.object),
-                        color: isDone
-                            ? green
-                            : _stateColor(st).withValues(alpha: .16),
-                        iconColor: isDone ? Colors.white : _stateColor(st),
-                        size: 46),
+                    SizedBox.square(
+                        dimension: 58, child: HabitObjectSprite(r, st)),
                     const SizedBox(width: 11),
                     Expanded(
                         child: Column(
@@ -497,7 +509,10 @@ class ResponsibilitySetup extends StatelessWidget {
   const ResponsibilitySetup(this.c, {super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('Your home, your routines')),
+      appBar: AppBar(title: const Text('Choose activities'), actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context), child: const Text('Done'))
+      ]),
       body: AnimatedBuilder(
           animation: c,
           builder: (context, _) => ScreenBody([
@@ -543,13 +558,10 @@ class ResponsibilitySetup extends StatelessWidget {
                                           color: muted,
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600)),
-                                  secondary: IconMedallion(
-                                      objectIcon(suggestion.object),
-                                      color: (existing?.active ?? false)
-                                          ? mintCard
-                                          : cream,
-                                      iconColor: forest,
-                                      size: 40),
+                                  secondary: SizedBox.square(
+                                      dimension: 46,
+                                      child: HabitObjectSprite(
+                                          suggestion, 'unknown')),
                                   value: existing?.active ?? false,
                                   onChanged: (value) async {
                                     try {
@@ -932,14 +944,13 @@ class _ResponsibilityFormState extends State<ResponsibilityForm> {
 
 class HabitRewards extends StatelessWidget {
   final GameController c;
-  const HabitRewards(this.c, {super.key});
-  Future<void> claim(BuildContext context, bool weekly) async {
+  final bool embedded;
+  const HabitRewards(this.c, {super.key, this.embedded = false});
+  Future<void> claim(BuildContext context) async {
     var earned = false;
     try {
       await c.change((g) {
-        earned = weekly
-            ? g.habits.weekly(g, DateTime.now())
-            : g.habits.chest(g, DateTime.now());
+        earned = g.habits.weekly(g, DateTime.now());
       });
       if (earned) await c.celebrate();
       if (context.mounted) {
@@ -956,7 +967,9 @@ class HabitRewards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('Your growing collection')),
+      appBar: embedded
+          ? null
+          : AppBar(title: const Text('Your growing collection')),
       body: AnimatedBuilder(
           animation: c,
           builder: (context, _) {
@@ -965,45 +978,12 @@ class HabitRewards extends StatelessWidget {
             return ScreenBody([
               const PageTitle('Rewards & album', 'Celebrate every milestone',
                   icon: Icons.redeem_rounded, color: gold),
-              GameCard(
-                  gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xfffff2c9), Color(0xffffdc85)]),
-                  borderColor: Colors.white,
-                  padding: const EdgeInsets.all(18),
-                  child: Column(children: [
-                    const GentleFloat(
-                        distance: 6,
-                        child: IconMedallion(Icons.redeem_rounded,
-                            color: gold, iconColor: forestDeep, size: 72)),
-                    const SizedBox(height: 12),
-                    Text('Daily reward chest',
-                        style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: 6),
-                    const Text(
-                        'Complete your selected daily responsibilities to open a chest.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            color: forest, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 10),
-                    const Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        alignment: WrapAlignment.center,
-                        children: [
-                          Tag('+40 XP', color: purple, solid: true),
-                          Tag('+30 coins', color: gold, solid: true),
-                          Tag('+1 gem', color: green, solid: true)
-                        ]),
-                    const SizedBox(height: 14),
-                    SizedBox(
-                        width: double.infinity,
-                        child: GameButton('Open daily chest',
-                            icon: Icons.lock_open_rounded,
-                            color: gold,
-                            onPressed: () => claim(context, false))),
-                  ])),
+              DailyTreasure(c),
+              if (c.game.earned(Treasure.cat)) PetPlay(c),
+              if (c.game.level >= 50)
+                const ListTile(
+                    leading: Icon(Icons.emoji_events, color: goldDeep),
+                    title: Text('Golden home trophy')),
               GameCard(
                   color: lavenderCard,
                   borderColor: Colors.white,
@@ -1023,7 +1003,7 @@ class HabitRewards extends StatelessWidget {
                                         .textTheme
                                         .titleMedium),
                                 const Text(
-                                    'Complete 7 scheduled activities this week.',
+                                    'Finish 7 activities this week for a seasonal garden gift.',
                                     style: TextStyle(
                                         color: muted,
                                         fontSize: 12,
@@ -1042,7 +1022,7 @@ class HabitRewards extends StatelessWidget {
                                 icon: Icons.card_giftcard_rounded,
                                 color: purple,
                                 compact: true,
-                                onPressed: () => claim(context, true))),
+                                onPressed: () => claim(context))),
                       ])),
               SectionTitle(
                   'Collectible album (${h.collectibles.length}/${entries.length})'),
@@ -1348,6 +1328,24 @@ class HabitReminderSettings extends StatelessWidget {
                         ]
                       ]),
                     ])),
+                const SectionTitle('Reminder categories'),
+                for (final name in routineNames)
+                  SwitchListTile(
+                      title: Text(adventure(name)),
+                      value: !c.game.mutedRoutines.contains(name),
+                      onChanged: (v) async {
+                        try {
+                          await c.change((g) {
+                            if (v) {
+                              g.mutedRoutines.remove(name);
+                            } else {
+                              g.mutedRoutines.add(name);
+                            }
+                          }, sync: true);
+                        } catch (e) {
+                          if (context.mounted) toast(context, errorText(e));
+                        }
+                      }),
                 const SectionTitle('Activity reminders'),
                 if (c.game.habits.definitions.isEmpty)
                   const EmptyState('No activities yet',

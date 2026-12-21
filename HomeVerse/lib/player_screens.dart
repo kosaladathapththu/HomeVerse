@@ -1,3 +1,4 @@
+import 'appliance_screens.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'game.dart';
@@ -20,6 +21,18 @@ class ProfileScreen extends StatelessWidget {
                 !g.claimed.contains(b.id) && g.badgeProgress(b.id) >= b.target)
             .length;
         return ScreenBody([
+          ListTile(
+              leading: const Icon(Icons.devices_other),
+              title: const Text('Appliances & maintenance'),
+              onTap: () => openPage(
+                  context,
+                  Scaffold(
+                      appBar: AppBar(title: const Text('Appliances')),
+                      body: InventoryScreen(c)))),
+          ListTile(
+              leading: const Icon(Icons.bolt),
+              title: const Text('Energy tracker'),
+              onTap: () => openPage(context, EnergyScreen(c))),
           const PageTitle('My profile', 'Your HomeVerse journey',
               icon: Icons.person_rounded, color: purple),
           GameCard(
@@ -169,6 +182,8 @@ class AvatarScreen extends StatelessWidget {
               GameCard(
                   color: const Color(0xffdcefc6),
                   child: Center(child: AvatarView(g, size: 190))),
+              choices('Hairstyle', ['Classic', 'Side part'], g.avatarHair,
+                  (g, v) => g.avatarHair = v),
               choices('Outfit · Green unlocks at level 5', ['Blue', 'Green'],
                   g.avatarOutfit, (g, v) => g.avatarOutfit = v),
               GameButton('Done',
@@ -605,7 +620,7 @@ class EnergyScreen extends StatelessWidget {
       try {
         await c.change((g) => g.recordEnergy(result.$1, result.$2, result.$3));
         if (!context.mounted) return;
-        toast(context, 'Reading saved. Claim the daily mission from Missions.');
+        toast(context, 'Reading saved.');
       } catch (e) {
         if (!context.mounted) return;
         toast(context, errorText(e));

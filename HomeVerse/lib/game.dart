@@ -148,6 +148,27 @@ const goals = [
 ];
 
 class GameState {
+  String petName = 'Mochi';
+  bool petBow = false;
+  int dailyTarget = 0;
+  final mutedRoutines = <String>{};
+  bool reminds(Responsibility r) =>
+      r.reminder && !mutedRoutines.contains(r.routine);
+  void grantMilestones() {
+    for (final (gate, id) in [
+      (5, 'dresser'),
+      (15, 'floorlamp'),
+      (20, 'hedge'),
+      (30, 'island'),
+      (50, 'topiary')
+    ]) {
+      if (level >= gate && habits.bonuses.add('milestone:$gate')) {
+        owned[id] = (owned[id] ?? 0) + 1;
+        addAlert('Level $gate', '${itemById(id).name} unlocked in Build!');
+      }
+    }
+  }
+
   final activities = <Treasure, CollectionGame>{};
   bool catFollows = false;
   final Map<String, int> matchStars = {};
@@ -228,6 +249,10 @@ class GameState {
       },
       completed: Set<String>.from(j['completed'] ?? []),
       claimed: Set<String>.from(j['claimed'] ?? []))
+    ..dailyTarget = asInt(j['dailyTarget']).clamp(0, 99)
+    ..petName = j['petName'] ?? 'Mochi'
+    ..petBow = j['petBow'] == true
+    ..mutedRoutines.addAll(List<String>.from(j['mutedRoutines'] ?? []))
     ..catFollows = j['catFollows'] == true
     ..activities.addAll({
       for (final t in Treasure.values)
@@ -246,6 +271,10 @@ class GameState {
           for (final e in activities.entries) e.key.name: e.value.toJson()
         },
         'catFollows': catFollows,
+        'dailyTarget': dailyTarget,
+        'petName': petName,
+        'petBow': petBow,
+        'mutedRoutines': mutedRoutines.toList(),
         'matchStars': matchStars,
         'matchDays': matchDays,
         'saveVersion': 2,
@@ -530,15 +559,18 @@ class GameState {
 
   void refreshAlerts() {
     unlockAlbum();
+    grantMilestones();
     final now = DateTime.now();
     habits.recordPlan(this, now);
     if (notifications && !habits.quiet(now)) {
-      for (final r in habits.scheduled(this, now).where((r) => r.reminder)) {
+      for (final r in habits.scheduled(this, now).where(reminds)) {
         final parts = r.time.split(':');
         final minutes = (int.tryParse(parts.first) ?? 9) * 60 +
             (int.tryParse(parts.last) ?? 0);
-        if (now.hour * 60 + now.minute >= minutes && !habits.done(r, now)) {
-          addAlert('Your routine', r.name,
+        if (now.hour * 60 + now.minute >= minutes &&
+            !habits.done(r, now) &&
+            habits.state(r, now) != 'na') {
+          addAlert(adventure(r.routine), r.name,
               kind: 'routine', unique: 'habit-${habits.key(r, now)}');
         }
       }

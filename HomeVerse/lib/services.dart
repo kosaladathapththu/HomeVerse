@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'game.dart';
+import 'habits.dart' show adventure;
 import 'storage.dart';
 
 class ReminderService {
@@ -80,17 +81,18 @@ class ReminderService {
     var id = 1;
     for (var day = 0; day < 7; day++) {
       final date = DateTime(now.year, now.month, now.day + day);
-      for (final r in g.habits.scheduled(g, date).where((r) => r.reminder)) {
+      for (final r in g.habits.scheduled(g, date).where(g.reminds)) {
         final parts = r.time.split(':');
         final when = DateTime(date.year, date.month, date.day,
             int.tryParse(parts.first) ?? 9, int.tryParse(parts.last) ?? 0);
         if (!when.isAfter(now) ||
             g.habits.quiet(when) ||
-            g.habits.done(r, date)) {
+            g.habits.done(r, date) ||
+            g.habits.state(r, date) == 'na') {
           continue;
         }
         try {
-          await plugin.zonedSchedule(id++, 'HomeVerse · Your routine', r.name,
+          await plugin.zonedSchedule(id++, adventure(r.routine), r.name,
               tz.TZDateTime.from(when, tz.UTC), details,
               androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle);
         } catch (e) {
@@ -120,6 +122,9 @@ class ReminderService {
 }
 
 class GameController extends ChangeNotifier {
+  bool sawIntro = false;
+  String? demoBedDay;
+  bool laterBed = false;
   final LocalStore store;
   final ReminderService reminders;
   final AudioPlayer _audio = AudioPlayer();
@@ -134,7 +139,7 @@ class GameController extends ChangeNotifier {
   GameController(this.store, this.reminders) {
     _clock = Timer.periodic(const Duration(seconds: 30), (_) {
       if (accountId == null) return;
-      change((_) {}).catchError((Object e) {
+      change((_) {}, clockTick: true).catchError((Object e) {
         error = 'Could not save reminders: $e';
       });
     });
@@ -171,6 +176,10 @@ class GameController extends ChangeNotifier {
     await store.setSession(id);
     accountId = id;
     game = loaded;
+    if (game.homeName.isNotEmpty) {
+      demoBedDay = null;
+      laterBed = false;
+    }
     game.refreshAlerts();
     await persist();
     notifyListeners();
@@ -189,12 +198,13 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> change(void Function(GameState) fn,
-      {bool reward = false, bool sync = false}) {
+      {bool reward = false, bool sync = false, bool clockTick = false}) {
     final operation = _changes.catchError((Object _) {}).then((_) async {
       final previous = jsonEncode(game.toJson());
       try {
         fn(game);
         game.refreshAlerts();
+        if (clockTick && previous == jsonEncode(game.toJson())) return;
         await persist();
         error = null;
       } catch (e) {
