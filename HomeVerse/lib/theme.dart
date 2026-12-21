@@ -1121,7 +1121,7 @@ class Logo extends StatelessWidget {
   const Logo({super.key, this.size = 30, this.showWordmark = true});
   @override
   Widget build(BuildContext context) {
-    final markSize = size * 1.32;
+    final markSize = size * 1.5;
     final mark = Container(
         width: markSize,
         height: markSize,
@@ -1141,7 +1141,7 @@ class Logo extends StatelessWidget {
                   spreadRadius: -2)
             ]),
         clipBehavior: Clip.antiAlias,
-        child: Image.asset('assets/art/homeverse_logo.png',
+        child: Image.asset('assets/art/homeverse_cottage.png',
             fit: BoxFit.cover,
             cacheWidth: 256,
             errorBuilder: (_, __, ___) => Image.asset('assets/art/app_icon.png',

@@ -16,10 +16,37 @@ class MatchBanner extends StatelessWidget {
       child: InkWell(
           onTap: () => Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => RoomMatch(c))),
-          child: Padding(
+          child: Ink(
+              decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                      colors: [Color(0xff5026ac), Color(0xff9043db)])),
               padding: const EdgeInsets.all(14),
               child: Row(children: [
-                const Icon(Icons.style_rounded, color: gold, size: 40),
+                GentleFloat(
+                    distance: 3,
+                    child: SizedBox(
+                        width: 56,
+                        height: 58,
+                        child: Stack(children: [
+                          for (final front in [false, true])
+                            Positioned(
+                                left: front ? 13 : 3,
+                                top: front ? 6 : 3,
+                                child: Transform.rotate(
+                                    angle: front ? .16 : -.22,
+                                    child: Container(
+                                        width: 39,
+                                        height: 48,
+                                        decoration: BoxDecoration(
+                                            color: front ? sunCard : gold,
+                                            border: Border.all(
+                                                color: Colors.white, width: 2),
+                                            borderRadius:
+                                                BorderRadius.circular(9)),
+                                        child: Image.asset(
+                                            'assets/art/plant.png',
+                                            cacheWidth: 120))))
+                        ]))),
                 const SizedBox(width: 12),
                 Expanded(
                     child: Column(

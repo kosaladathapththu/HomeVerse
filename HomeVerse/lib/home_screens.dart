@@ -24,13 +24,20 @@ class HomeScreen extends StatelessWidget {
           gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xffe6f6d4), Color(0xffd0efbc)]),
+              colors: [Color(0xff126a5e), Color(0xff063e39)]),
           borderColor: Colors.white,
           padding: const EdgeInsets.fromLTRB(14, 13, 12, 13),
           child: Column(children: [
             Row(children: [
-              IconMedallion(Icons.cottage_rounded,
-                  color: gold, iconColor: forestDeep, size: 46, tilt: -0.04),
+              CircleAvatar(
+                  radius: 26,
+                  backgroundColor: sunCard,
+                  child: ClipOval(
+                      child: Image.asset('assets/art/hero_avatar.png',
+                          width: 50,
+                          height: 50,
+                          fit: BoxFit.cover,
+                          cacheWidth: 160))),
               const SizedBox(width: 11),
               Expanded(
                   child: Column(
@@ -39,14 +46,14 @@ class HomeScreen extends StatelessWidget {
                     Text(g.homeName,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            color: ink,
+                            color: Colors.white,
                             fontSize: 21,
                             fontWeight: FontWeight.w900,
                             letterSpacing: -.6)),
                     const SizedBox(height: 2),
-                    Text('Level ${g.level} • ${g.levelXp}/100 XP',
+                    Text('Level ${g.level}  •  ${g.levelXp}/100 XP',
                         style: const TextStyle(
-                            color: forest,
+                            color: sunCard,
                             fontWeight: FontWeight.w800,
                             fontSize: 12))
                   ])),
@@ -54,11 +61,11 @@ class HomeScreen extends StatelessWidget {
               GameButton('Add room',
                   icon: Icons.add_rounded,
                   compact: true,
-                  color: green,
+                  color: gold,
                   onPressed: () => addRoomDialog(context, c)),
             ]),
             const SizedBox(height: 11),
-            Progress(g.levelXp / 100, height: 14),
+            Progress(g.levelXp / 100, color: gold, height: 10),
           ])),
       MatchBanner(c),
       HouseWorld(c),
