@@ -175,7 +175,7 @@ Future<void> objectDetails(
                           child: const Text('Close')),
                     ])
               ]));
-  if (choice == null) return;
+  if (choice == null || !context.mounted) return;
   if (dayKey() != dayKey(now)) {
     toast(context, 'A new day has started. Check again for today.');
     return;

@@ -337,8 +337,9 @@ class HabitProgress {
   String state(Responsibility r, DateTime now) {
     final current = states[key(r, now)];
     if (current != null) return current;
-    if (r.requiresCheck || r.due(now) || r.recurrence == 'Optional')
+    if (r.requiresCheck || r.due(now) || r.recurrence == 'Optional') {
       return 'unknown';
+    }
     final previous = states.keys
         .where((k) =>
             k.endsWith(':${r.id}') &&
