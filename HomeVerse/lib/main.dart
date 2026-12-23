@@ -29,6 +29,7 @@ class HomeVerseApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
       title: 'HomeVerse',
+      
       debugShowCheckedModeBanner: false,
       theme: homeTheme(),
       builder: (context, child) {

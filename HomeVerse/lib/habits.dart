@@ -460,16 +460,26 @@ class HabitProgress {
       .fold(0, (total, t) => total + asInt(t[field]));
 }
 
-String levelTitle(int level) => level >= 50
-    ? 'HomeVerse Master'
-    : level >= 30
-        ? 'Lifestyle Champion'
-        : level >= 20
-            ? 'Responsible Citizen'
-            : level >= 15
-                ? 'Home Guardian'
-                : level >= 10
-                    ? 'Habit Builder'
-                    : level >= 5
-                        ? 'Responsible Resident'
-                        : 'New Homekeeper';
+String levelTitle(int level) => level >= GameState.maxLevel
+    ? 'Dream House Architect'
+    : level >= 90
+        ? 'Estate Designer'
+        : level >= 80
+            ? 'Master Builder'
+            : level >= 70
+                ? 'Interior Designer'
+                : level >= 60
+                    ? 'Garden Designer'
+                    : level >= 50
+                        ? 'HomeVerse Master'
+                        : level >= 30
+                            ? 'Lifestyle Champion'
+                            : level >= 20
+                                ? 'Responsible Citizen'
+                                : level >= 15
+                                    ? 'Home Guardian'
+                                    : level >= 10
+                                        ? 'Habit Builder'
+                                        : level >= 5
+                                            ? 'Responsible Resident'
+                                            : 'New Homekeeper';

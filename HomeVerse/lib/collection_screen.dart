@@ -36,22 +36,27 @@ class CollectionTile extends StatelessWidget {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Expanded(
               child: Stack(alignment: Alignment.center, children: [
-            if (t.plant && open)
-              SizedBox(width: 100, child: PlantView(a))
-            else
-              Center(
-                  child: Image.asset(
-                      'assets/art/${[
-                        'flowers',
-                        'plant',
-                        'homeverse_cottage',
-                        'habit_avatar_green',
-                        'play_cat',
-                        'topiary'
-                      ][t.index]}.png',
-                      cacheWidth: 160,
-                      color: open ? null : muted.withValues(alpha: .42),
-                      colorBlendMode: BlendMode.srcIn)),
+            Positioned.fill(
+                child: Image.asset(
+                    'assets/art/${[
+                      'first_bloom',
+                      'cozy_fern',
+                      'homeverse_cottage',
+                      'habit_avatar_green',
+                      'play_cat',
+                      'topiary'
+                    ][t.index]}.png',
+                    fit: BoxFit.contain,
+                    cacheWidth: 240,
+                    color: open ? null : muted.withValues(alpha: .42),
+                    colorBlendMode: BlendMode.srcIn,
+                    semanticLabel: t.title)),
+            if (t.plant && open && a.growth > 0 && !a.won)
+              Positioned(
+                  bottom: 0,
+                  left: 16,
+                  right: 16,
+                  child: Progress(a.growth / a.target, height: 6)),
             if (!open)
               const Positioned(
                   bottom: 0,

@@ -1,3 +1,4 @@
+import 'package:homeverse/dream_house.dart';
 import 'dart:convert';
 import 'package:homeverse/main.dart' show HomeVerseApp;
 import 'package:flutter/material.dart';
@@ -134,6 +135,52 @@ void main() {
     expect(saved.petBow, true);
     expect(saved.dailyTarget, 3);
     expect(saved.reminds(door), false);
+  });
+  testWidgets('Dream House connects saved rooms at level 100', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final c = GameController(MemoryStore(), ReminderService());
+    c.game.createHome('Cedar House', 'House', roomTypes);
+    c.game.furnishNewHome();
+    c.game.rooms.last['name'] = 'Library';
+    c.game.xp = 9899;
+    await tester
+        .pumpWidget(MaterialApp(theme: homeTheme(), home: DreamHouse(c)));
+    await tester.pumpAndSettle();
+    expect(find.byType(RoomStage), findsNothing);
+    await c.change((g) => g.reward(1, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(RoomStage), findsNWidgets(7));
+    await tester.tap(find.text('Library'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RoomPassages), findsOneWidget);
+    await tester.ensureVisible(find.text('Garden').first);
+    await tester.tap(find.text('Garden').first);
+    await tester.pumpAndSettle();
+    expect(tester.widget<WorldRoomScreen>(find.byType(WorldRoomScreen)).id,
+        c.game.rooms[4]['id']);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
+  testWidgets('plant portraits occupy both collectible cards', (tester) async {
+    final c = GameController(MemoryStore(), ReminderService());
+    c.game.habits.collectibles.addAll(['First bloom', 'Cozy fern']);
+    await tester.pumpWidget(MaterialApp(
+        theme: homeTheme(),
+        home: Scaffold(
+            body: Row(children: [
+          for (final t in [Treasure.bloom, Treasure.fern])
+            SizedBox(width: 145, height: 185, child: CollectionTile(c, t))
+        ]))));
+    await tester.pumpAndSettle();
+    for (final t in [Treasure.bloom, Treasure.fern]) {
+      final art = find
+          .byWidgetPredicate((w) => w is Image && w.semanticLabel == t.title);
+      expect(tester.getSize(art).height, greaterThan(60));
+    }
+    c.dispose();
   });
   testWidgets('collectible cards open on mobile and save plant care',
       (tester) async {

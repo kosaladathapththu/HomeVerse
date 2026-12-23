@@ -1,3 +1,4 @@
+import 'dream_house.dart';
 import 'play.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -746,6 +747,7 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                       onAppliance: openAppliance,
                       pose: pose,
                       onResponsibility: interact)),
+              if (g.mansionUnlocked) RoomPassages(c, widget.id),
               Row(children: [
                 Expanded(
                     child: GameButton('Tidy room',
@@ -931,6 +933,7 @@ class RoomStage extends StatelessWidget {
   final GameState game;
   final Map<String, dynamic> room;
   final bool preview;
+  final bool showAvatar;
   final Offset player;
   final ValueChanged<Offset> onWalk;
   final VoidCallback onDecorate;
@@ -942,6 +945,7 @@ class RoomStage extends StatelessWidget {
       required this.room,
       required this.player,
       this.preview = false,
+      this.showAvatar = true,
       required this.onWalk,
       required this.onDecorate,
       required this.onAppliance,
@@ -1073,25 +1077,27 @@ class RoomStage extends StatelessWidget {
                         ));
                       }
                       final at = floorPoint(size, actor);
-                      nodes.add((
-                        actor.dx + actor.dy,
-                        Positioned(
-                            left: at.dx - 26,
-                            top: at.dy - 87,
-                            child: Transform.flip(
-                                flipX: player.dx < actor.dx,
-                                child: GentleFloat(
-                                    distance: 1.5,
-                                    child: WorldAvatar(game,
-                                        size: 52,
-                                        pose: (player - actor).distance > .001
-                                            ? ((actor.dx * 16 + actor.dy * 16)
-                                                    .floor()
-                                                    .isEven
-                                                ? "step1"
-                                                : "step2")
-                                            : pose))))
-                      ));
+                      if (showAvatar) {
+                        nodes.add((
+                          actor.dx + actor.dy,
+                          Positioned(
+                              left: at.dx - 26,
+                              top: at.dy - 87,
+                              child: Transform.flip(
+                                  flipX: player.dx < actor.dx,
+                                  child: GentleFloat(
+                                      distance: 1.5,
+                                      child: WorldAvatar(game,
+                                          size: 52,
+                                          pose: (player - actor).distance > .001
+                                              ? ((actor.dx * 16 + actor.dy * 16)
+                                                      .floor()
+                                                      .isEven
+                                                  ? "step1"
+                                                  : "step2")
+                                              : pose))))
+                        ));
+                      }
                       nodes.sort((a, b) => a.$1.compareTo(b.$1));
                       return Stack(children: [
                         Positioned.fill(

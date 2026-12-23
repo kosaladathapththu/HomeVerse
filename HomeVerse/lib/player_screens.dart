@@ -1,3 +1,4 @@
+import 'dream_house.dart';
 import 'appliance_screens.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -33,6 +34,7 @@ class ProfileScreen extends StatelessWidget {
               leading: const Icon(Icons.bolt),
               title: const Text('Energy tracker'),
               onTap: () => openPage(context, EnergyScreen(c))),
+          DreamHouseBanner(c),
           const PageTitle('My profile', 'Your HomeVerse journey',
               icon: Icons.person_rounded, color: purple),
           GameCard(
@@ -52,7 +54,10 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 Progress(g.levelXp / 100, height: 15),
                 const SizedBox(height: 6),
-                Text('${g.levelXp}/100 XP to next level',
+                Text(
+                    g.mansionUnlocked
+                        ? 'Max level reached'
+                        : '${g.levelXp}/100 XP to next level',
                     style: const TextStyle(
                         color: forest,
                         fontWeight: FontWeight.w800,

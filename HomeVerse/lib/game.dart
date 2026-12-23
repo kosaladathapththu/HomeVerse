@@ -154,17 +154,30 @@ class GameState {
   final mutedRoutines = <String>{};
   bool reminds(Responsibility r) =>
       r.reminder && !mutedRoutines.contains(r.routine);
+  static const maxLevel = 100;
+  static const finalXp = (maxLevel - 1) * 100;
+  bool get mansionUnlocked => xp >= finalXp;
+  static const milestones = [
+    (5, 'dresser'),
+    (15, 'floorlamp'),
+    (20, 'hedge'),
+    (30, 'island'),
+    (50, 'topiary'),
+    (60, 'bench'),
+    (70, 'vanity'),
+    (80, 'sofa'),
+    (90, 'tv'),
+    (100, 'lantern')
+  ];
   void grantMilestones() {
-    for (final (gate, id) in [
-      (5, 'dresser'),
-      (15, 'floorlamp'),
-      (20, 'hedge'),
-      (30, 'island'),
-      (50, 'topiary')
-    ]) {
+    for (final (gate, id) in milestones) {
       if (level >= gate && habits.bonuses.add('milestone:$gate')) {
         owned[id] = (owned[id] ?? 0) + 1;
-        addAlert('Level $gate', '${itemById(id).name} unlocked in Build!');
+        addAlert(
+            'Level $gate',
+            gate == maxLevel
+                ? 'Dream House unlocked! Explore your connected rooms from Home.'
+                : '${itemById(id).name} unlocked in Build!');
       }
     }
   }
@@ -303,8 +316,8 @@ class GameState {
         'completed': completed.toList(),
         'claimed': claimed.toList()
       };
-  int get level => 1 + xp ~/ 100;
-  int get levelXp => xp % 100;
+  int get level => (1 + xp ~/ 100).clamp(1, maxLevel);
+  int get levelXp => mansionUnlocked ? 100 : xp % 100;
   int get todayDone => dailyMissions.where((m) => isDone(m.id)).length;
   bool isDone(String id, [DateTime? d]) =>
       completed.contains('${dayKey(d)}:$id');

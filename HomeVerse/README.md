@@ -11,7 +11,9 @@ HomeVerse is an offline-first Flutter game. Complete a small task in your real h
 3. Confirm only what you actually did. HomeVerse records your observation and time. It cannot sense a real appliance, door or window. Use **Unknown** when unsure, or **Not applicable** to exclude an irrelevant activity from the chest goal.
 4. In **Collection**, set a goal of one, three, five or all applicable scheduled activities. The goal caps at the number available. A day with zero applicable tasks pays no chest. Tap the ready chest to earn 40 XP, 30 coins and one gem once that local day.
 5. Seven activities in a Monday-to-Sunday week earn 75 XP, 50 coins and a rotating garden item. Past prizes remain yours. Try the plant, lighting, pattern, pet and orchard games in the album. Plant turns advance only when you play.
-6. Win the cat maze to name your companion, play together, add a charm and toggle following. Furniture gifts unlock at levels 5, 15, 20, 30 and 50. The level 50 trophy appears in Collection. Tap your coins for the shop and use Build to place items.
+6. Win the cat maze to name your companion, play together, add a charm and toggle following. Furniture gifts unlock at levels 5, 15, 20, 30 and 50, then every ten levels through 100. The level 50 trophy appears in Collection. Tap your coins for the shop and use Build to place items.
+
+7. Open **Profile > Road to level 100** to preview rewards. At 9,900 XP choose **Enter Dream House** from Home. Pairs of rooms share a floor in saved order. Tap a room, then use door and stair shortcuts to visit its neighbors. Renamed rooms, extra rooms and decorations are included automatically. Lifetime XP continues after the final rank.
 
 ## Save compatibility and testing
 

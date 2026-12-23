@@ -1,3 +1,4 @@
+import 'dream_house.dart';
 import 'play.dart';
 import 'package:flutter/material.dart';
 import 'game.dart';
@@ -38,7 +39,10 @@ class HomeScreen extends StatelessWidget {
                   color: forest, fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 5),
           Progress(g.levelXp / 100, height: 9, color: gold),
-          Text('${g.levelXp}/100 XP   \u2022   $count done today',
+          Text(
+              g.mansionUnlocked
+                  ? 'MAX LEVEL  |  $count done today'
+                  : '${g.levelXp}/100 XP   \u2022   $count done today',
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold))
         ])),
         const SizedBox(width: 8),
@@ -75,6 +79,7 @@ class HomeScreen extends StatelessWidget {
                         color: forest, fontWeight: FontWeight.w800))),
             const Icon(Icons.arrow_forward_rounded, color: forest)
           ])),
+      if (g.mansionUnlocked) DreamHouseBanner(c),
       HouseWorld(c),
       MatchBanner(c),
       if (g.habits.collectibles.isNotEmpty) ...[
