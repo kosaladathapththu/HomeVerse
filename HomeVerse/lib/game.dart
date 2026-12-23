@@ -380,6 +380,31 @@ class GameState {
     addAlert('Welcome home!', 'Your starter home and 250 coins are ready.');
   }
 
+  /// Only called during first setup. Existing layouts are never refurnished.
+  void furnishNewHome() {
+    const decor = <String, List<String>>{
+      'Bedroom': ['nightstand', 'plant'],
+      'Living room': ['coffee', 'chair'],
+      'Kitchen': ['dining', 'herbs'],
+      'Bathroom': ['towels'],
+      'Utility room': ['hamper'],
+      'Study': ['chair', 'reading'],
+      'Garden': ['bench'],
+    };
+    for (final room in rooms) {
+      final id = room['id'].toString();
+      final pieces = decor[room['type']] ?? const <String>[];
+      if (placements.any((p) => p['room'] == id)) continue;
+      for (final (index, piece) in pieces.indexed) {
+        final point = index == 0 ? (.22, .80) : (.85, .40);
+        if (available(piece) > 0 &&
+            clearFloor(point.$1, point.$2, roomObstacles(id))) {
+          place(piece, id, point.$1, point.$2);
+        }
+      }
+    }
+  }
+
   String addRoom(String name, String type) {
     final id = newId();
     rooms.add({

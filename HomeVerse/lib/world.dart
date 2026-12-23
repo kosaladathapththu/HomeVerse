@@ -1039,13 +1039,28 @@ class RoomStage extends StatelessWidget {
                             r, i, responsibilities.length);
                         final point = Offset(position.x, position.y);
                         final at = floorPoint(size, point);
+                        final scale = switch (r.object) {
+                          'bed' || 'sofa' => .36,
+                          'desk' || 'sink' || 'clothes' => .28,
+                          'door' || 'window' || 'curtains' => .23,
+                          _ => .18
+                        };
+                        // Keep busy rooms tappable without letting large sprites hide nearby tasks.
+                        final crowdLimit = responsibilities.length <= 2
+                            ? 0.38
+                            : responsibilities.length <= 5
+                                ? 0.24
+                                : .17;
+                        final side = math.max(48.0,
+                            size.shortestSide * math.min(scale, crowdLimit));
                         nodes.add((
                           point.dx + point.dy,
                           Positioned(
-                              left: at.dx - 27,
-                              top: at.dy - 48,
-                              width: 54,
-                              height: 55,
+                              left: (at.dx - side / 2)
+                                  .clamp(0.0, math.max(0.0, size.width - side)),
+                              top: at.dy - side * .81,
+                              width: side,
+                              height: side,
                               child: GestureDetector(
                                   onTap: () => onResponsibility?.call(r),
                                   child: Semantics(

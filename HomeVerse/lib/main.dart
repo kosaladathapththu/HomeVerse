@@ -13,7 +13,7 @@ import 'storage.dart';
 import 'theme.dart';
 import 'world.dart';
 
-Future<void> main() async {0
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final reminders = ReminderService();
@@ -527,6 +527,7 @@ class _SetupScreenState extends State<SetupScreen> {
           }
           if (widget.c.laterBed) task.reminder = true;
         }
+        g.furnishNewHome();
       }, sync: true, reward: true);
       controller.demoBedDay = null;
       controller.laterBed = false;

@@ -7,7 +7,7 @@ HomeVerse is an offline-first Flutter game. Complete a small task in your real h
 ## First day
 
 1. Try the optional bedroom scene before signing in. Choose **Play offline as a guest** or use a local account. The demo transfers the bed reward only to a new home that includes a bedroom on the same day. Choosing **Remind me later** selects the bed reminder for a new bedroom. Review or disable it in routine setup.
-2. Choose rooms and enable only relevant activities. Tap the next task on **Home** to enter its room. Walk by tapping the floor, pinch to zoom, or tap a glowing object. **Today** provides the same actions without walking.
+2. Choose rooms and enable only relevant activities. On first setup, starter furniture is placed in each chosen room. Move pieces or return them to stock in Build. Existing homes keep their layouts. Tap the next task on **Home** to enter its room. Walk by tapping the floor, pinch to zoom, or tap a glowing object. **Today** provides the same actions without walking.
 3. Confirm only what you actually did. HomeVerse records your observation and time. It cannot sense a real appliance, door or window. Use **Unknown** when unsure, or **Not applicable** to exclude an irrelevant activity from the chest goal.
 4. In **Collection**, set a goal of one, three, five or all applicable scheduled activities. The goal caps at the number available. A day with zero applicable tasks pays no chest. Tap the ready chest to earn 40 XP, 30 coins and one gem once that local day.
 5. Seven activities in a Monday-to-Sunday week earn 75 XP, 50 coins and a rotating garden item. Past prizes remain yours. Try the plant, lighting, pattern, pet and orchard games in the album. Plant turns advance only when you play.
@@ -109,7 +109,7 @@ Enable maintenance reminders in Settings and grant notification permission. Loca
 
 ## Verification and troubleshooting
 
-See `docs/TEST_PLAN.md` for test cases and `docs/IMPLEMENTATION_NOTES.md` for scope and limitations. The gameplay update passed Flutter analysis and 47 tests. The Android 16 device check covered installing the update, a cold launch and startup errors. It did not change the owner's real activities.
+See `docs/TEST_PLAN.md` for test cases and `docs/IMPLEMENTATION_NOTES.md` for scope and limitations. The gameplay update passed Flutter analysis and 47 tests. A separate Chrome check verified the compiled tutorial, guest creation and SQLite WASM reload. The Android 16 device check covered installing the update, a cold launch and startup errors. It did not change the owner's real activities.
 
 - Flutter command missing: install Flutter SDK and update PATH.
 - Gradle/SDK problem: update Flutter stable, install Android SDK 35 or higher, use Android Studio's supported JDK, then run `flutter doctor -v`.
@@ -155,7 +155,7 @@ Verification commands:
 dart format lib test
 flutter analyze
 flutter test
-flutter build web
+flutter build web --no-web-resources-cdn
 ```
 
 ### Runtime limits

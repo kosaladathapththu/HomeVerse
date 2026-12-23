@@ -98,7 +98,9 @@ void main() {
       expect(g.place('lantern', g.activeRoom, .8, .8), true);
     });
     final restored = (await store.load('test'))!;
-    expect(restored.placements.single['item'], 'lantern');
+    expect(restored.placements.map((p) => p['item']),
+        containsAll(['lantern', 'nightstand', 'plant', 'dining']));
+    expect(restored.available('plant'), 0);
     expect(restored.habits.collectibles, contains('First bloom'));
     expect(restored.habits.chest(restored, now), false);
     final next = DateTime(now.year, now.month, now.day + 1);

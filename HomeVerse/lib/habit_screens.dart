@@ -545,7 +545,11 @@ class ResponsibilitySetup extends StatelessWidget {
                                   secondary: SizedBox.square(
                                       dimension: 46,
                                       child: HabitObjectSprite(
-                                          suggestion, 'unknown')),
+                                          existing ?? suggestion,
+                                          existing == null || !existing.active
+                                              ? 'na'
+                                              : c.game.habits.state(
+                                                  existing, DateTime.now()))),
                                   value: existing?.active ?? false,
                                   onChanged: (value) async {
                                     try {
