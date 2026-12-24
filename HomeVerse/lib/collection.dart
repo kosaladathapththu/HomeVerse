@@ -16,6 +16,14 @@ enum Treasure {
   final String title, requirement, mission, prize;
   const Treasure(this.title, this.requirement, this.mission, this.prize);
   bool get plant => index < 2;
+
+  /// Actual furniture granted by the existing first-win reward.
+  String? get furniturePrize => switch (this) {
+        Treasure.bloom => 'flowers',
+        Treasure.fern => 'plant',
+        Treasure.cottage => 'lantern',
+        _ => null,
+      };
 }
 
 enum Care { water, feed, drain, wait, mist, vent }
@@ -222,7 +230,7 @@ extension CollectionPlay on GameState {
       case Treasure.bloom:
       case Treasure.fern:
       case Treasure.cottage:
-        final id = ['flowers', 'plant', 'lantern'][t.index];
+        final id = t.furniturePrize!;
         owned[id] = (owned[id] ?? 0) + 1;
       case Treasure.outfit:
         avatarOutfit = 'Green';

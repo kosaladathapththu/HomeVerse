@@ -743,7 +743,8 @@ class RoomPainter extends WorldRoomPainter {
 
 class BuilderScreen extends StatefulWidget {
   final GameController c;
-  const BuilderScreen(this.c, {super.key});
+  final String? initialItem;
+  const BuilderScreen(this.c, {super.key, this.initialItem});
   @override
   State<BuilderScreen> createState() => _BuilderScreenState();
 }
@@ -753,6 +754,17 @@ class _BuilderScreenState extends State<BuilderScreen> {
   String? selected, placing;
   String category = 'All';
   GameController get c => widget.c;
+
+  @override
+  void initState() {
+    super.initState();
+    final item = widget.initialItem;
+    if (item != null && c.game.available(item) > 0 &&
+        furniture.any((entry) => entry.id == item)) {
+      placing = item;
+    }
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
       animation: c,
@@ -786,10 +798,19 @@ class _BuilderScreenState extends State<BuilderScreen> {
                   onChanged: (v) async {
                     setState(() {
                       selected = null;
-                      placing = null;
+                      // Keep the chosen item when deciding which room to decorate.
                     });
-                    await c.change((g) => g.selectedRoom = v!);
+                    if (v == null) return;
+                    try {
+                      await c.change((g) => g.selectedRoom = v);
+                    } catch (e) {
+                      if (context.mounted) toast(context, errorText(e));
+                    }
                   })),
+          if (placing != null)
+            Text('Choose a clear tile to place ${itemById(placing!).name}.',
+                style: const TextStyle(
+                    color: forest, fontWeight: FontWeight.w800)),
           RoomCanvas(c, room,
               key: _canvasKey,
               selected: selected,

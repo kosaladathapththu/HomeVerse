@@ -9,8 +9,18 @@
 
 Verification: adventure rule tests are included. Run Flutter analysis and tests, then verify on a separate guest profile on Android and Chrome. This batch has not been compiled or device-tested by the remote editor.
 
+## Batch 2: living rooms and usable collectibles (source implementation)
+- Four virtual time-of-day atmospheres, sunlight motes, garden butterflies and night fireflies.
+- Isolated paint layer, reduced-motion support, and no continuous animation in room previews.
+- Walking destination feedback and corrected isometric facing direction.
+- First-win mini-game celebration and explicit replay message.
+- Collectible furniture reward previews and direct navigation to Build with the gift selected. Existing placement and stock validation still apply.
+- No new dependencies, no save migration and no additional currency grants.
+
+Verification: scene period and collectible prize mapping tests added. Flutter compilation, runtime visual checks and performance measurement remain pending.
+
 ## Remaining work
-- Improve room artwork, character animations and lightweight environmental effects.
-- Extend chapter experiences, mini-games and collectible interactions.
+- Further sprite quality and character animation polish, depending on device visual feedback.
+- Additional chapter experiences and mini-game improvements.
 - Implement validated versioned backup and restore, excluding credentials and reviewing photo handling.
 - Test all existing and new flows, accessibility, Android release build and browser compatibility.

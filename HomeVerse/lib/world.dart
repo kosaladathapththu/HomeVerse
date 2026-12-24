@@ -1,6 +1,7 @@
 import 'dream_house.dart';
 import 'play.dart';
 import 'adventure.dart';
+import 'scene_life.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'game.dart';
@@ -1000,19 +1001,22 @@ class RoomStage extends StatelessWidget {
               final appliances = game.appliances
                   .where((a) => a['room'] == room['id'])
                   .toList();
-              final night =
-                  DateTime.now().hour < 6 || DateTime.now().hour >= 19;
+              final now = DateTime.now();
+              final period = scenePeriod(now);
+              final night = period == ScenePeriod.night;
+              final reducedMotion = MediaQuery.disableAnimationsOf(context);
               final lightsOff = game.habits.definitions.any((r) =>
                   r.active &&
                   r.room == room['id'] &&
                   r.object == 'lamp' &&
-                  game.habits.state(r, DateTime.now()) == 'confirmed');
+                  game.habits.state(r, now) == 'confirmed');
               return InteractiveViewer(
                   minScale: 1,
                   maxScale: 2.5,
                   child: TweenAnimationBuilder<Offset>(
                     tween: Tween(end: player),
-                    duration: const Duration(milliseconds: 550),
+                    duration: reducedMotion
+                        ? Duration.zero : const Duration(milliseconds: 550),
                     curve: Curves.easeInOut,
                     builder: (context, actor, _) {
                       final nodes = <(double, Widget)>[];
@@ -1122,6 +1126,10 @@ class RoomStage extends StatelessWidget {
                         ));
                       }
                       final at = floorPoint(size, actor);
+                      final walking = (player - actor).distance > .001;
+                      final destination = floorPoint(size, player);
+                      // Isometric left/right depends on both floor axes.
+                      final faceLeft = destination.dx < at.dx;
                       if (showAvatar) {
                         nodes.add((
                           actor.dx + actor.dy,
@@ -1129,17 +1137,15 @@ class RoomStage extends StatelessWidget {
                               left: at.dx - 26,
                               top: at.dy - 87,
                               child: Transform.flip(
-                                  flipX: player.dx < actor.dx,
+                                  flipX: faceLeft,
                                   child: GentleFloat(
-                                      distance: 1.5,
+                                      distance: walking || pose != null ? 0 : 1.5,
                                       child: WorldAvatar(game,
                                           size: 52,
-                                          pose: (player - actor).distance > .001
+                                          pose: walking
                                               ? ((actor.dx * 16 + actor.dy * 16)
-                                                      .floor()
-                                                      .isEven
-                                                  ? "step1"
-                                                  : "step2")
+                                                      .floor().isEven
+                                                  ? "step1" : "step2")
                                               : pose))))
                         ));
                       }
@@ -1151,12 +1157,19 @@ class RoomStage extends StatelessWidget {
                                 wall: asInt(room['wall']),
                                 floor: asInt(room['floor']))),
                         Positioned.fill(
-                            child: IgnorePointer(
-                                child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 600),
-                                    color: night || lightsOff
-                                        ? const Color(0x30312866)
-                                        : Colors.transparent))),
+                            child: RoomAtmosphere(
+                                period: period,
+                                garden: room['type'] == 'Garden',
+                                lightsConfirmedOff: lightsOff,
+                                animate: !preview && showAvatar)),
+                        if (!preview && showAvatar && walking)
+                          Positioned(
+                              key: ValueKey(player),
+                              left: destination.dx - 22,
+                              top: destination.dy - 8,
+                              width: 44,
+                              height: 16,
+                              child: const DestinationRipple()),
                         Positioned.fill(
                             child: GestureDetector(
                                 behavior: HitTestBehavior.opaque,
@@ -1176,9 +1189,7 @@ class RoomStage extends StatelessWidget {
                               left: 10,
                               top: 10,
                               child: Tag(
-                                  night
-                                      ? 'Evening at home'
-                                      : 'Explore your room',
+                                  scenePeriodLabel(period),
                                   icon: night
                                       ? Icons.nightlight_round
                                       : Icons.wb_sunny_rounded,

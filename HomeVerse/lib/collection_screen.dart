@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'game.dart';
+import 'home_screens.dart' show BuilderScreen;
+import 'play.dart' show artPiece, burst;
 import 'services.dart';
 import 'theme.dart';
 
@@ -88,6 +90,49 @@ class CollectionTile extends StatelessWidget {
   }
 }
 
+/// Show what the prize actually does and open the existing, validated builder.
+class _GiftDecoration extends StatelessWidget {
+  final GameController c;
+  final String itemId;
+  const _GiftDecoration(this.c, this.itemId);
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+      animation: c,
+      builder: (context, _) {
+    final item = itemById(itemId);
+    final available = c.game.available(itemId);
+    return GameCard(
+        color: sunCard,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            SizedBox.square(dimension: 72, child: artPiece(item.art)),
+            const SizedBox(width: 12),
+            Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+              const Text('Your collectible reward',
+                  style: TextStyle(color: forest, fontWeight: FontWeight.w800)),
+              Text(item.name, style: Theme.of(context).textTheme.titleLarge),
+              Text(available > 0
+                  ? '$available ready to place in your home'
+                  : 'Your reward is already placed or in use.',
+                  style: const TextStyle(color: muted)),
+            ])),
+          ]),
+          const SizedBox(height: 10),
+          GameButton(available > 0 ? 'Decorate with my reward' : 'View my rooms',
+              icon: Icons.chair_rounded,
+              color: gold,
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => Scaffold(
+                      appBar: AppBar(title: const Text('Use my reward')),
+                      body: BuilderScreen(c,
+                          initialItem: available > 0 ? itemId : null))))),
+        ]));
+      });
+}
+
 class CollectionScreen extends StatefulWidget {
   final GameController c;
   final Treasure item;
@@ -116,7 +161,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
           prize = game.play(t, care: care, tile: tile, reset: reset);
         }
       });
-      if (prize) await widget.c.celebrate();
+      if (prize) {
+        await widget.c.celebrate();
+        if (mounted) {
+          burst(context, 'Treasure unlocked!\n+20 XP  +30 coins', chest: true,
+              cat: t == Treasure.cat);
+        }
+      }
     } catch (e) {
       if (mounted) toast(context, errorText(e));
     } finally {
@@ -128,6 +179,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   Widget build(BuildContext context) {
     final a = g.activity(t);
     final done = g.earned(t);
+    final gift = t.furniturePrize;
     return Scaffold(
         appBar: AppBar(title: Text(t.title)),
         body: SafeArea(
@@ -156,6 +208,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                   color: purpleDeep,
                                   fontWeight: FontWeight.bold)),
                           const SizedBox(height: 14),
+                          if (done && gift != null)
+                            Padding(
+                                padding: const EdgeInsets.only(bottom: 14),
+                                child: _GiftDecoration(widget.c, gift)),
+                          if (done && !a.won)
+                            const Padding(
+                                padding: EdgeInsets.only(bottom: 10),
+                                child: Text(
+                                    'Practice replay · Your first-win prize stays yours.',
+                                    style: TextStyle(color: muted))),
                           if (t.plant) ...garden(a) else ...puzzle(a),
                           if (a.note.isNotEmpty || a.won)
                             Padding(
