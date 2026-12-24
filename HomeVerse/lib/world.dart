@@ -331,17 +331,15 @@ class _HouseWorldState extends State<HouseWorld> {
     final index = rooms.indexWhere((room) => room['id'] == id);
     final room = rooms[index];
     final now = DateTime.now();
-    final tasks = game.habits.scheduled(game, now).where((r) => r.room == id);
-    final needsAttention = game.habits
-        .scheduled(game, now)
-        .where((r) =>
-            !game.habits.done(r, now) && game.habits.state(r, now) != 'na')
-        .map((r) => r.room)
-        .toSet();
-    final remaining = tasks
-        .where((r) =>
-            !game.habits.done(r, now) && game.habits.state(r, now) != 'na')
-        .length;
+    final scheduled = game.habits.scheduled(game, now);
+    final tasks = scheduled.where((r) => r.room == id);
+    final pending = <String, int>{};
+    for (final task in scheduled) {
+      if (!game.habits.done(task, now) && game.habits.state(task, now) != 'na') {
+        pending.update(task.room, (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
+    final remaining = pending[id] ?? 0;
     void enter() => enterRoom(context, widget.c, id);
     return Column(children: [
       Container(
@@ -496,6 +494,7 @@ class _HouseWorldState extends State<HouseWorld> {
               itemBuilder: (context, i) {
                 final r = rooms[i];
                 final active = i == index;
+                final left = pending[r['id']] ?? 0;
                 return Semantics(
                     selected: active,
                     button: true,
@@ -511,11 +510,11 @@ class _HouseWorldState extends State<HouseWorld> {
                             margin: const EdgeInsets.only(bottom: 4),
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                                color: active ? forest : Colors.white,
+                                color: active ? forest : left > 0 ? sunCard : Colors.white,
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
-                                    color: active ? gold : cardBorder,
-                                    width: active ? 2.4 : 1.5),
+                                    color: left > 0 ? gold : active ? forest : cardBorder,
+                                    width: active || left > 0 ? 2.4 : 1.5),
                                 boxShadow: [
                                   BoxShadow(
                                       color: active
@@ -534,17 +533,16 @@ class _HouseWorldState extends State<HouseWorld> {
                                                 roomAsset(r['type'].toString()),
                                                 fit: BoxFit.cover,
                                                 cacheWidth: 240),
-                                            if (needsAttention
-                                                .contains(r['id']))
-                                              const Positioned(
-                                                  right: 3,
-                                                  top: 3,
+                                            if (left > 0)
+                                              Positioned(
+                                                  right: 3, top: 3,
                                                   child: CircleAvatar(
                                                       backgroundColor: gold,
-                                                      radius: 11,
-                                                      child: Icon(Icons.bolt,
-                                                          color: forestDeep,
-                                                          size: 18)))
+                                                      radius: 13,
+                                                      child: Text('$left',
+                                                          semanticsLabel: '$left pending',
+                                                          style: const TextStyle(color: forestDeep,
+                                                              fontWeight: FontWeight.w900))))
                                           ]))),
                               Padding(
                                   padding: const EdgeInsets.symmetric(

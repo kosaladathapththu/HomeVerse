@@ -38,12 +38,22 @@ class HomeScreen extends StatelessWidget {
               style: const TextStyle(
                   color: forest, fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 5),
-          Progress(g.levelXp / 100, height: 9, color: gold),
-          Text(
-              g.mansionUnlocked
-                  ? 'MAX LEVEL  |  $count done today'
-                  : '${g.levelXp}/100 XP   \u2022   $count done today',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold))
+          Wrap(spacing: 12, children: [
+            for (final label in [
+              g.mansionUnlocked ? '${g.xp} XP (MAX)' : '${g.levelXp}/100 XP',
+              target == 0 ? 'No tasks today' : 'Today $count/$target',
+            ])
+              Text(label, style: const TextStyle(fontSize: 12,
+                  color: forest, fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: 4),
+          Row(children: [
+            Expanded(child: Progress(g.mansionUnlocked ? 1 : g.levelXp / 100,
+                height: 9, color: gold)),
+            const SizedBox(width: 12),
+            Expanded(child: Progress(target == 0 ? 0 : count / target,
+                height: 9, color: green)),
+          ]),
         ])),
         const SizedBox(width: 8),
         DailyTreasure(c, compact: true),
@@ -69,18 +79,29 @@ class HomeScreen extends StatelessWidget {
               const Icon(Icons.stars_rounded, color: green),
             const SizedBox(width: 8),
             Expanded(
-                child: Text(
-                    next == null
-                        ? (target == 0
-                            ? 'Pick your real-life adventures'
-                            : 'All done! Explore your rewards')
-                        : '${next.name}\n${g.roomName(next.room)}   +${next.xp} XP   +${next.coins} coins',
-                    style: const TextStyle(
-                        color: forest, fontWeight: FontWeight.w800))),
-            const Icon(Icons.arrow_forward_rounded, color: forest)
+                child: next == null
+                    ? Text(target == 0 ? 'Pick your real-life adventures'
+                        : 'All done! Explore your rewards',
+                        style: const TextStyle(color: forest, fontWeight: FontWeight.w800))
+                    : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Next · ${next.time} · ${g.roomName(next.room)}',
+                            style: const TextStyle(color: forest, fontSize: 12,
+                                fontWeight: FontWeight.w800)),
+                        Text(next.name, style: const TextStyle(color: forestDeep,
+                            fontSize: 17, fontWeight: FontWeight.w900)),
+                        Text('+${next.xp} XP   +${next.coins} coins',
+                            style: const TextStyle(color: forest, fontSize: 12,
+                                fontWeight: FontWeight.w700)),
+                      ])),
+            const SizedBox(width: 6),
+            DecoratedBox(
+                decoration: BoxDecoration(color: forest, borderRadius: BorderRadius.circular(16)),
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+                    child: Text(next == null ? 'View' : 'Go',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900))))
           ])),
-      if (g.mansionUnlocked) DreamHouseBanner(c),
       HouseWorld(c),
+      if (g.mansionUnlocked) DreamHouseBanner(c),
       MatchBanner(c),
       if (g.habits.collectibles.isNotEmpty) ...[
         SectionTitle('My collectibles',
