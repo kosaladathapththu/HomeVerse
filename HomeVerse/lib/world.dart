@@ -1,5 +1,6 @@
 import 'dream_house.dart';
 import 'play.dart';
+import 'adventure.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'game.dart';
@@ -281,11 +282,12 @@ class FloorFurniture extends StatelessWidget {
   }
 }
 
-void enterRoom(BuildContext context, GameController c, String id) {
+void enterRoom(BuildContext context, GameController c, String id,
+    {String? missionId}) {
   Navigator.push(
       context,
       PageRouteBuilder<void>(
-          pageBuilder: (_, __, ___) => WorldRoomScreen(c, id),
+          pageBuilder: (_, __, ___) => WorldRoomScreen(c, id, missionId: missionId),
           transitionsBuilder: (_, a, __, child) => FadeTransition(
               opacity: a,
               child: ScaleTransition(
@@ -564,7 +566,8 @@ class _HouseWorldState extends State<HouseWorld> {
 class WorldRoomScreen extends StatefulWidget {
   final GameController c;
   final String id;
-  const WorldRoomScreen(this.c, this.id, {super.key});
+  final String? missionId;
+  const WorldRoomScreen(this.c, this.id, {this.missionId, super.key});
   @override
   State<WorldRoomScreen> createState() => _WorldRoomScreenState();
 }
@@ -574,48 +577,50 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
   String? pose;
   bool approaching = false;
   Future<void> interact(Responsibility r) async {
-    if (approaching) return;
-    approaching = true;
-    final all = c.game.habits.definitions
-        .where((e) => e.active && e.room == widget.id)
-        .toList();
-    final point = responsibilityPosition(r, all.indexOf(r), all.length);
-    final obstacles = c.game.roomObstacles(widget.id);
-    for (final d in [
-      const Offset(.19, 0),
-      const Offset(0, .19),
-      const Offset(-.19, 0),
-      const Offset(0, -.19)
-    ]) {
-      final end = Offset(point.x, point.y) + d;
-      if (end.dx >= .06 &&
-          end.dx <= .94 &&
-          end.dy >= .06 &&
-          end.dy <= .94 &&
-          clearWalk(player.dx, player.dy, end.dx, end.dy, obstacles)) {
-        setState(() => player = end);
-        break;
+    if (approaching || !mounted) return;
+    setState(() => approaching = true);
+    try {
+      final all = c.game.habits.definitions
+          .where((e) => e.active && e.room == widget.id).toList();
+      if (!all.contains(r)) return;
+      final point = responsibilityPosition(r, all.indexOf(r), all.length);
+      final obstacles = c.game.roomObstacles(widget.id);
+      var moved = false;
+      for (final d in [const Offset(.19, 0), const Offset(0, .19),
+        const Offset(-.19, 0), const Offset(0, -.19)]) {
+        final end = Offset(point.x, point.y) + d;
+        if (end.dx >= .06 && end.dx <= .94 &&
+            end.dy >= .06 && end.dy <= .94 &&
+            clearWalk(player.dx, player.dy, end.dx, end.dy, obstacles)) {
+          moved = (player - end).distance > .001;
+          setState(() => player = end);
+          break;
+        }
       }
+      if (moved && !MediaQuery.disableAnimationsOf(context)) {
+        await Future<void>.delayed(const Duration(milliseconds: 550));
+      }
+      if (!mounted) return;
+      final before = c.game.habits.done(r, DateTime.now());
+      await objectDetails(context, c, r);
+      if (!mounted || before || !c.game.habits.done(r, DateTime.now()) ||
+          MediaQuery.disableAnimationsOf(context)) return;
+      setState(() => pose = 'reach');
+      await Future<void>.delayed(const Duration(milliseconds: 260));
+      if (!mounted) return;
+      setState(() => pose = 'win');
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+    } finally {
+      if (mounted) setState(() {
+        pose = null;
+        approaching = false;
+      });
     }
-    final before = c.game.habits.done(r, DateTime.now());
-    await objectDetails(context, c, r);
-    approaching = false;
-    if (!mounted ||
-        before ||
-        !c.game.habits.done(r, DateTime.now()) ||
-        MediaQuery.disableAnimationsOf(context)) {
-      return;
-    }
-    setState(() => pose = 'reach');
-    await Future<void>.delayed(const Duration(milliseconds: 260));
-    if (!mounted) return;
-    setState(() => pose = 'win');
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    if (mounted) setState(() => pose = null);
   }
 
   GameController get c => widget.c;
   void walk(Offset pos) {
+    if (approaching) return;
     final target = Offset(
         pos.dx.clamp(.08, .92).toDouble(), pos.dy.clamp(.08, .92).toDouble());
     final objects = c.game.roomObstacles(widget.id);
@@ -690,6 +695,9 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
               body: const Center(child: Text('Room not found')));
         }
         final name = r['name'].toString();
+        final pending = pendingAdventures(g, DateTime.now(), room: widget.id);
+        final mission = pending.where((task) => task.id == widget.missionId)
+            .firstOrNull ?? pending.firstOrNull;
         final appliances =
             g.appliances.where((a) => a['room'] == widget.id).toList();
         return Scaffold(
@@ -706,6 +714,34 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
             ]),
             body: SafeArea(
                 child: ScreenBody([
+              if (mission != null)
+                GameCard(color: sunCard,
+                    padding: const EdgeInsets.all(12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                      Row(children: [
+                        SizedBox.square(dimension: 48, child: artPiece('play_wave')),
+                        const SizedBox(width: 8),
+                        Expanded(child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          const Text('Your next little adventure',
+                              style: TextStyle(fontSize: 12, color: forest,
+                                  fontWeight: FontWeight.w800)),
+                          Text(mission.name, style: const TextStyle(fontSize: 17,
+                                  color: ink, fontWeight: FontWeight.w900)),
+                          Text('${pending.length} left in this room · +${mission.xp} XP',
+                              style: const TextStyle(color: muted, fontSize: 12)),
+                        ])),
+                      ]),
+                      const SizedBox(height: 7),
+                      const Text('Tap the object in the room, or use this button.',
+                          style: TextStyle(color: muted, fontSize: 12)),
+                      const SizedBox(height: 8),
+                      GameButton('Go to activity', color: gold,
+                          icon: Icons.arrow_forward_rounded, compact: true,
+                          onPressed: approaching ? null : () => interact(mission)),
+                    ])),
               GameCard(
                   color: mintCard,
                   padding:
@@ -744,6 +780,7 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                       onDecorate: decorate,
                       onAppliance: openAppliance,
                       pose: pose,
+                      focusMissionId: mission?.id,
                       onResponsibility: interact)),
               if (g.mansionUnlocked) RoomPassages(c, widget.id),
               Row(children: [
@@ -928,6 +965,7 @@ class VisualRoomPicker extends StatelessWidget {
 /// Sprite nodes are sorted together with the actor on every animation frame.
 class RoomStage extends StatelessWidget {
   final String? pose;
+  final String? focusMissionId;
   final GameState game;
   final Map<String, dynamic> room;
   final bool preview;
@@ -948,6 +986,7 @@ class RoomStage extends StatelessWidget {
       required this.onDecorate,
       required this.onAppliance,
       this.pose,
+      this.focusMissionId,
       this.onResponsibility});
   @override
   Widget build(BuildContext context) => ClipRRect(
@@ -1068,10 +1107,18 @@ class RoomStage extends StatelessWidget {
                                   child: Semantics(
                                       button: true,
                                       label: r.name,
-                                      child: HabitObjectSprite(
-                                          r,
-                                          game.habits
-                                              .state(r, DateTime.now())))))
+                                      child: Stack(fit: StackFit.expand, children: [
+                                        HabitObjectSprite(r,
+                                            game.habits.state(r, DateTime.now())),
+                                        if (r.id == focusMissionId)
+                                          const IgnorePointer(
+                                              child: Align(
+                                                  alignment: Alignment.topRight,
+                                                  child: GentleFloat(
+                                                      distance: 3,
+                                                      child: Icon(Icons.stars_rounded,
+                                                          size: 25, color: goldDeep)))),
+                                      ]))))
                         ));
                       }
                       final at = floorPoint(size, actor);

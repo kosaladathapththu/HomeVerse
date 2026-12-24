@@ -1,5 +1,8 @@
 import 'dream_house.dart';
 import 'play.dart';
+import 'adventure.dart';
+import 'adventure_screen.dart';
+import 'habits.dart';
 import 'package:flutter/material.dart';
 import 'game.dart';
 import 'world.dart';
@@ -20,11 +23,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = c.game;
     final now = DateTime.now();
-    final tasks = g.habits.scheduled(g, now);
-    final pending = tasks
-        .where((r) => !g.habits.done(r, now) && g.habits.state(r, now) != 'na')
-        .toList()
-      ..sort((a, b) => a.time.compareTo(b.time));
+    final pending = pendingAdventures(g, now);
     final next = pending.firstOrNull;
     final (count, target) = g.habits.goal(g, now);
     return ScreenBody([
@@ -32,16 +31,19 @@ class HomeScreen extends StatelessWidget {
         Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${g.homeName}  \u2022  Lv ${g.level}',
+          Text('${dayGreeting(now)}, ${g.name}!',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                   color: forest, fontSize: 18, fontWeight: FontWeight.w900)),
+          Text('${g.homeName} · Level ${g.level}',
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: muted)),
           const SizedBox(height: 5),
           Wrap(spacing: 12, children: [
             for (final label in [
               g.mansionUnlocked ? '${g.xp} XP (MAX)' : '${g.levelXp}/100 XP',
-              target == 0 ? 'No tasks today' : 'Today $count/$target',
+              target == 0 ? 'No tasks today' : 'Goal ${count.clamp(0, target)}/$target',
             ])
               Text(label, style: const TextStyle(fontSize: 12,
                   color: forest, fontWeight: FontWeight.w800)),
@@ -51,7 +53,7 @@ class HomeScreen extends StatelessWidget {
             Expanded(child: Progress(g.mansionUnlocked ? 1 : g.levelXp / 100,
                 height: 9, color: gold)),
             const SizedBox(width: 12),
-            Expanded(child: Progress(target == 0 ? 0 : count / target,
+            Expanded(child: Progress(target == 0 ? 0 : count.clamp(0, target) / target,
                 height: 9, color: green)),
           ]),
         ])),
@@ -66,7 +68,7 @@ class HomeScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           color: next == null ? mintCard : sunCard,
           onTap: () => next != null
-              ? enterRoom(context, c, next.room)
+              ? enterRoom(context, c, next.room, missionId: next.id)
               : target == 0
                   ? openPage(context, ResponsibilitySetup(c))
                   : onTab(3),
@@ -84,6 +86,9 @@ class HomeScreen extends StatelessWidget {
                         : 'All done! Explore your rewards',
                         style: const TextStyle(color: forest, fontWeight: FontWeight.w800))
                     : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(adventure(next.routine),
+                            style: const TextStyle(color: forest, fontSize: 12,
+                                fontWeight: FontWeight.w800)),
                         Text('Next · ${next.time} · ${g.roomName(next.room)}',
                             style: const TextStyle(color: forest, fontSize: 12,
                                 fontWeight: FontWeight.w800)),
@@ -97,11 +102,12 @@ class HomeScreen extends StatelessWidget {
             DecoratedBox(
                 decoration: BoxDecoration(color: forest, borderRadius: BorderRadius.circular(16)),
                 child: Padding(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-                    child: Text(next == null ? 'View' : 'Go',
+                    child: Text(next == null ? 'View' : 'Play',
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900))))
           ])),
       HouseWorld(c),
       if (g.mansionUnlocked) DreamHouseBanner(c),
+      JourneyPreview(c),
       MatchBanner(c),
       if (g.habits.collectibles.isNotEmpty) ...[
         SectionTitle('My collectibles',
@@ -130,7 +136,11 @@ class HomeScreen extends StatelessWidget {
         TextButton.icon(
             icon: const Icon(Icons.chair),
             label: const Text('Decorate'),
-            onPressed: () => onTab(2))
+            onPressed: () => onTab(2)),
+        TextButton.icon(
+            icon: const Icon(Icons.help_outline_rounded),
+            label: const Text('How to play'),
+            onPressed: () => openPage(context, const PracticeAdventure())),
       ])
     ]);
   }

@@ -65,8 +65,12 @@ Future<void> objectDetails(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                    Center(
+                        child: SizedBox(height: 90, width: 120,
+                            child: HabitObjectSprite(r, state))),
+                    const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 6, children: [
-                      Tag('Current state · $state',
+                      Tag('Status · ${_stateLabel(state)}',
                           color: _stateColor(state),
                           icon: confirmed
                               ? Icons.check_circle_rounded
