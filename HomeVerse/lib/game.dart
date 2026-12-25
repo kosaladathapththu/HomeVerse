@@ -151,6 +151,64 @@ class GameState {
   String petName = 'Mochi';
   bool petBow = false;
   int dailyTarget = 0;
+  static const dailyGroups = {
+    'Morning': (minutes: 7 * 60, message: 'Did you do your morning tasks?'),
+    'Leaving home': (
+      minutes: 8 * 60 + 30,
+      message: 'Are you leaving home today? Check your lights, iron, and doors.'
+    ),
+    'Evening': (
+      minutes: 19 * 60,
+      message: 'Did you finish your evening tasks?'
+    ),
+  };
+  final dailyTimes = <String, int>{};
+  final dailyEnabled = <String>{};
+  int dailyMinutes(String name) =>
+      dailyTimes[name] ?? dailyGroups[name]!.minutes;
+
+  Iterable<({DateTime when, String title, String body, String id})>
+      routineAlerts(DateTime date) sync* {
+    if (!notifications) return;
+    final tasks = habits.scheduled(this, date);
+    final individual = <(String, DateTime)>[];
+    for (final r in tasks.where(reminds)) {
+      final when = habits.reminderTime(r, date);
+      if (when == null || habits.quiet(when)) continue;
+      individual.add((r.routine, when));
+      yield (
+        when: when,
+        title: adventure(r.routine),
+        body: r.name,
+        id: 'habit-${habits.key(r, date)}'
+      );
+    }
+    for (final name in dailyGroups.keys) {
+      if (!dailyEnabled.contains(name) || mutedRoutines.contains(name)) {
+        continue;
+      }
+      final when =
+          DateTime(date.year, date.month, date.day, 0, dailyMinutes(name));
+      if (habits.quiet(when) ||
+          individual.any((t) =>
+              t.$1 == name && t.$2.difference(when).inMinutes.abs() < 30)) {
+        continue;
+      }
+      if (!tasks.any((r) =>
+          r.routine == name &&
+          habits.reminderTime(r, date) != null &&
+          !habits.deferred.containsKey(habits.key(r, date)))) {
+        continue;
+      }
+      yield (
+        when: when,
+        title: '$name reminder',
+        body: dailyGroups[name]!.message,
+        id: 'daily-${dayKey(date)}-$name'
+      );
+    }
+  }
+
   final mutedRoutines = <String>{};
   bool reminds(Responsibility r) =>
       r.reminder && !mutedRoutines.contains(r.routine);
@@ -265,6 +323,8 @@ class GameState {
     ..dailyTarget = asInt(j['dailyTarget']).clamp(0, 99)
     ..petName = j['petName'] ?? 'Mochi'
     ..petBow = j['petBow'] == true
+    ..dailyEnabled.addAll(List<String>.from(j['dailyEnabled'] ?? []))
+    ..dailyTimes.addAll(Map<String, int>.from(j['dailyTimes'] ?? {}))
     ..mutedRoutines.addAll(List<String>.from(j['mutedRoutines'] ?? []))
     ..catFollows = j['catFollows'] == true
     ..activities.addAll({
@@ -287,6 +347,8 @@ class GameState {
         'dailyTarget': dailyTarget,
         'petName': petName,
         'petBow': petBow,
+        'dailyEnabled': dailyEnabled.toList(),
+        'dailyTimes': dailyTimes,
         'mutedRoutines': mutedRoutines.toList(),
         'matchStars': matchStars,
         'matchDays': matchDays,
@@ -601,11 +663,11 @@ class GameState {
     final now = DateTime.now();
     habits.recordPlan(this, now);
     if (notifications && !habits.quiet(now)) {
-      for (final r in habits.scheduled(this, now).where(reminds)) {
-        final when = habits.reminderTime(r, now);
-        if (when != null && !when.isAfter(now)) {
-          addAlert(adventure(r.routine), r.name,
-              kind: 'routine', unique: 'habit-${habits.key(r, now)}');
+      for (final alert in routineAlerts(now)) {
+        final elapsed = now.difference(alert.when);
+        if (!elapsed.isNegative &&
+            (!alert.id.startsWith('daily-') || elapsed.inMinutes < 15)) {
+          addAlert(alert.title, alert.body, kind: 'routine', unique: alert.id);
         }
       }
     }

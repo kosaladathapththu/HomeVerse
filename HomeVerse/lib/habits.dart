@@ -250,8 +250,9 @@ class HabitProgress {
   final Map<String, String> states;
   final Map<String, String> deferred;
   DateTime? reminderTime(Responsibility r, DateTime date) {
-    if (done(r, date) || ['na', 'skipped'].contains(state(r, date)))
+    if (done(r, date) || ['na', 'skipped'].contains(state(r, date))) {
       return null;
+    }
     final later = deferred[key(r, date)];
     if (later != null) return DateTime.tryParse(later);
     final parts = r.time.split(':');

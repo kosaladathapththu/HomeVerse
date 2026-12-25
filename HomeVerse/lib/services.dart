@@ -11,7 +11,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'game.dart';
-import 'habits.dart' show adventure;
 import 'storage.dart';
 
 class ReminderService {
@@ -34,6 +33,7 @@ class ReminderService {
   }
 
   Future<bool> permission() async {
+    if (kIsWeb) return true;
     if (!ready) return false;
     try {
       if (Platform.isAndroid) {
@@ -81,13 +81,11 @@ class ReminderService {
     var id = 1;
     for (var day = 0; day < 7; day++) {
       final date = DateTime(now.year, now.month, now.day + day);
-      for (final r in g.habits.scheduled(g, date).where(g.reminds)) {
-        final when = g.habits.reminderTime(r, date);
-        if (when == null || !when.isAfter(now) || g.habits.quiet(when)) {
-          continue;
-        }
+      for (final alert in g.routineAlerts(date)) {
+        final when = alert.when;
+        if (!when.isAfter(now)) continue;
         try {
-          await plugin.zonedSchedule(id++, adventure(r.routine), r.name,
+          await plugin.zonedSchedule(id++, alert.title, alert.body,
               tz.TZDateTime.from(when, tz.UTC), details,
               androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle);
         } catch (e) {
@@ -125,6 +123,7 @@ class GameController extends ChangeNotifier {
   final AudioPlayer _audio = AudioPlayer();
   GameState game = GameState();
   String? accountId;
+  String _lastDay = dayKey();
   Timer? _clock;
   bool loading = true;
   String? error;
@@ -134,7 +133,9 @@ class GameController extends ChangeNotifier {
   GameController(this.store, this.reminders) {
     _clock = Timer.periodic(const Duration(seconds: 30), (_) {
       if (accountId == null) return;
-      change((_) {}, clockTick: true).catchError((Object e) {
+      final newDay = _lastDay != dayKey();
+      _lastDay = dayKey();
+      change((_) {}, clockTick: !newDay, sync: newDay).catchError((Object e) {
         error = 'Could not save reminders: $e';
       });
     });
@@ -199,7 +200,10 @@ class GameController extends ChangeNotifier {
       try {
         fn(game);
         game.refreshAlerts();
-        if (clockTick && previous == jsonEncode(game.toJson())) return;
+        if (clockTick && previous == jsonEncode(game.toJson())) {
+          notifyListeners();
+          return;
+        }
         await persist();
         error = null;
       } catch (e) {

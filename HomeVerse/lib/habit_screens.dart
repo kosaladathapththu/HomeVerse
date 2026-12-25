@@ -199,8 +199,9 @@ Future<void> _saveAction(BuildContext context, GameController c,
   var earned = false;
   try {
     await c.change((g) {
-      if (dayKey() != dayKey(now))
+      if (dayKey() != dayKey(now)) {
         throw StateError('Today changed. Please try again.');
+      }
       if (choice == 'later') {
         g.habits.mark(r, 'unknown', now);
         g.habits.deferred[g.habits.key(r, now)] = later.toIso8601String();
@@ -315,7 +316,10 @@ class _HabitDashboardState extends State<HabitDashboard> {
         });
         final pending = all.where((r) => rank(r) < 100);
         final next = pending.firstOrNull;
-        final visible = expanded ? all : pending.take(3);
+        final focus = pending.where((r) =>
+            r.routine == routine || r.routine == 'Anytime' || rank(r) == -1);
+        final visible =
+            expanded ? all : (focus.isEmpty ? pending : focus).take(3);
         return ScreenBody([
           PageTitle(greeting, '$routine routine',
               icon: now.hour >= 17
@@ -409,7 +413,11 @@ class _HabitDashboardState extends State<HabitDashboard> {
               iconColor: forestDeep,
               badge: tasks.isNotEmpty && done == tasks.length ? 'READY' : null,
               onTap: () => open(HabitRewards(c))),
-          SectionTitle(expanded ? 'All tasks' : '$routine routine'),
+          SectionTitle(expanded
+              ? 'All tasks'
+              : focus.isEmpty
+                  ? 'Other tasks'
+                  : 'Start here'),
           if (all.isNotEmpty)
             TextButton.icon(
                 onPressed: () => setState(() => expanded = !expanded),
@@ -1323,20 +1331,102 @@ class HabitReminderSettings extends StatelessWidget {
                 const PageTitle(
                     'Routine reminders', 'Gentle nudges & quiet hours',
                     icon: Icons.notifications_active_rounded, color: purple),
-                const GameCard(
+                GameCard(
                     color: skyCard,
-                    child: Row(children: [
-                      IconMedallion(Icons.bedtime_rounded,
-                          color: purple, iconColor: Colors.white, size: 42),
-                      SizedBox(width: 11),
-                      Expanded(
-                          child: Text(
-                              'Enable notifications in Settings. Browser reminders appear in the app while it is open.',
-                              style: TextStyle(
-                                  color: forest,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600)))
-                    ])),
+                    child: SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Notifications'),
+                        subtitle: const Text(
+                            'Controls routines and maintenance. Browser alerts appear in the app while open.'),
+                        value: c.game.notifications,
+                        onChanged: (on) async {
+                          try {
+                            if (on && !await c.reminders.permission()) {
+                              if (context.mounted) {
+                                toast(context,
+                                    'Allow notifications in device settings.');
+                              }
+                              return;
+                            }
+                            await c.change((g) => g.notifications = on,
+                                sync: true);
+                          } catch (e) {
+                            if (context.mounted) toast(context, errorText(e));
+                          }
+                        })),
+                const SectionTitle('Daily reminders'),
+                const Text(
+                    'Only for unfinished tasks. Quiet hours and muted categories take priority. A task alert within 30 minutes replaces the group reminder.'),
+                for (final name in GameState.dailyGroups.keys)
+                  Builder(builder: (ctx) {
+                    final g = c.game;
+                    final minutes = g.dailyMinutes(name);
+                    final time =
+                        TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
+                    final muted = g.mutedRoutines.contains(name);
+                    final quiet = g.habits
+                        .quiet(DateTime(2026, 1, 1, time.hour, time.minute));
+                    return GameCard(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text('$name reminder',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w800)),
+                              subtitle:
+                                  Text(GameState.dailyGroups[name]!.message),
+                              value: g.dailyEnabled.contains(name),
+                              onChanged: (on) async {
+                                try {
+                                  await c.change((game) {
+                                    if (on) {
+                                      game.dailyEnabled.add(name);
+                                    } else {
+                                      game.dailyEnabled.remove(name);
+                                    }
+                                  }, sync: true);
+                                } catch (e) {
+                                  if (ctx.mounted) toast(ctx, errorText(e));
+                                }
+                              }),
+                          Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                TextButton.icon(
+                                    icon: const Icon(Icons.schedule_rounded),
+                                    label: Text(time.format(ctx)),
+                                    onPressed: () async {
+                                      final picked = await showTimePicker(
+                                          context: ctx, initialTime: time);
+                                      if (picked == null || !ctx.mounted) {
+                                        return;
+                                      }
+                                      try {
+                                        await c.change(
+                                            (game) => game.dailyTimes[name] =
+                                                picked.hour * 60 +
+                                                    picked.minute,
+                                            sync: true);
+                                      } catch (e) {
+                                        if (ctx.mounted) {
+                                          toast(ctx, errorText(e));
+                                        }
+                                      }
+                                    }),
+                                if (g.dailyEnabled.contains(name) &&
+                                    (!g.notifications || muted || quiet))
+                                  Text(
+                                      !g.notifications
+                                          ? 'Notifications off'
+                                          : muted
+                                              ? 'Category muted below'
+                                              : 'During quiet hours',
+                                      style: const TextStyle(color: forest))
+                              ])
+                        ]));
+                  }),
                 GameCard(
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,

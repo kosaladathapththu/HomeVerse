@@ -260,7 +260,7 @@ void main() {
     expect(find.byType(HabitObjectSprite), findsOneWidget);
     await tester.tap(find.byType(HabitObjectSprite));
     await tester.pumpAndSettle();
-    expect(find.text('Current state · unknown'), findsOneWidget);
+    expect(find.text('Status · TO CHECK'), findsOneWidget);
     await tester.tap(find.text('I completed this in real life'));
     await tester.pumpAndSettle();
     expect(c.game.habits.state(task, DateTime.now()), 'confirmed');
@@ -272,6 +272,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.game.xp, 20);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
+  testWidgets('daily reminders retain existing controls', (tester) async {
+    final c=GameController(MemoryStore(),ReminderService());
+    await tester.pumpWidget(MaterialApp(theme:homeTheme(),home:HabitReminderSettings(c)));
+    for(final label in ['Morning reminder','Leaving home reminder','Evening reminder','Quiet hours','Reminder categories','Activity reminders']){
+      await tester.scrollUntilVisible(find.text(label),150,scrollable:find.byType(Scrollable).first);
+      expect(find.text(label),findsOneWidget);
+    }
     await tester.pumpWidget(const SizedBox());
     c.dispose();
   });

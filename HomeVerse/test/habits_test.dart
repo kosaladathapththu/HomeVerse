@@ -18,6 +18,47 @@ void main() {
         routine: 'Morning');
     game.habits.definitions.add(task);
   });
+  test('deferred and skipped tasks persist without earning rewards', () {
+    final h = game.habits;
+    final later = monday.add(const Duration(hours: 12));
+    h.deferred[h.key(task, monday)] = later.toIso8601String();
+    final restored =
+        GameState.fromJson(jsonDecode(jsonEncode(game.toJson()))).habits;
+    expect(restored.reminderTime(task, monday), later);
+    restored.mark(task, 'skipped', monday);
+    expect(restored.reminderTime(task, monday), isNull);
+    expect(restored.deferred, isEmpty);
+    expect(restored.history, isEmpty);
+    expect(restored.reminderTime(task, monday.add(const Duration(days: 1))),
+        isNotNull);
+  });
+  test('daily reminder preferences survive reload and respect task status', () {
+    game.notifications = true;
+    expect(game.routineAlerts(monday), isEmpty);
+    game.dailyEnabled.add('Morning');
+    game.dailyTimes['Morning'] = 465;
+    final saved = GameState.fromJson(jsonDecode(jsonEncode(game.toJson())));
+    expect(
+        saved.routineAlerts(monday).single.when, DateTime(2026, 12, 21, 7, 45));
+    saved.mutedRoutines.add('Morning');
+    expect(saved.routineAlerts(monday), isEmpty);
+    saved.mutedRoutines.clear();
+    saved.habits.quietEnd = 8;
+    expect(saved.routineAlerts(monday), isEmpty);
+    saved.habits.quietEnd = 7;
+    saved.habits.mark(task, 'skipped', monday);
+    expect(saved.routineAlerts(monday), isEmpty);
+    expect(saved.routineAlerts(DateTime(2026, 12, 22)), hasLength(1));
+  });
+  test('individual reminder takes precedence over nearby group', () {
+    game.notifications = true;
+    game.dailyEnabled.add('Morning');
+    task.reminder = true;
+    game.dailyTimes['Morning'] = 8*60+45;
+    expect(game.routineAlerts(monday).single.body, task.name);
+    game.notifications = false;
+    expect(game.routineAlerts(monday), isEmpty);
+  });
   test('daily generation respects start, pause and registered rooms', () {
     expect(task.due(monday.subtract(const Duration(days: 1))), false);
     expect(game.habits.scheduled(game, monday), [task]);

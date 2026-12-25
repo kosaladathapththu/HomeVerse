@@ -988,10 +988,10 @@ class SettingsScreen extends StatelessWidget {
                         color: lavenderCard,
                         iconColor: purple,
                         size: 40),
-                    title: const Text('Maintenance reminders',
+                    title: const Text('Routine & maintenance reminders',
                         style: TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: const Text(
-                        '7 days before next service; notification permission required'),
+                        'Daily routines and service alerts 7 days before maintenance'),
                     value: g.notifications,
                     onChanged: (v) async {
                       if (v && !await c.reminders.permission()) {
@@ -1002,7 +1002,7 @@ class SettingsScreen extends StatelessWidget {
                       }
                       await c.change((g) => g.notifications = v, sync: true);
                       if (v && context.mounted) {
-                        toast(context, 'Maintenance reminders enabled');
+                        toast(context, 'Reminders enabled');
                       }
                     })
               ])),
