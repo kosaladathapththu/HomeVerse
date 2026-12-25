@@ -258,7 +258,8 @@ IconData objectIcon(String kind) => switch (kind) {
 
 class HabitDashboard extends StatefulWidget {
   final GameController c;
-  const HabitDashboard(this.c, {super.key});
+  final String? initialRoutine;
+  const HabitDashboard(this.c, {this.initialRoutine, super.key});
   @override
   State<HabitDashboard> createState() => _HabitDashboardState();
 }
@@ -266,7 +267,7 @@ class HabitDashboard extends StatefulWidget {
 class _HabitDashboardState extends State<HabitDashboard>
     with WidgetsBindingObserver {
   bool expanded = false, completed = false, paused = false, safetyOnly = false;
-  String? manual;
+  late String? manual = widget.initialRoutine;
 
   @override
   void initState() {
@@ -287,7 +288,7 @@ class _HabitDashboardState extends State<HabitDashboard>
 
   Future<void> update(void Function(GameState) edit) async {
     try {
-      await widget.c.change(edit);
+      await widget.c.change(edit, sync: true);
     } catch (e) {
       if (mounted) toast(context, errorText(e));
     }
@@ -511,6 +512,31 @@ class _HabitDashboardState extends State<HabitDashboard>
                     Progress(target == 0 ? 0 : (count / target).clamp(0, 1),
                         height: 8)
                   ])),
+          if (g.dailyEnabled.contains('Leaving home') &&
+              mode != 'Away' &&
+              g.leavingAnsweredDay != dayKey(now) &&
+              h.scheduled(g, now).any((r) =>
+                  r.routine == 'Leaving home' &&
+                  h.reminderTime(r, now) != null))
+            GameCard(
+                color: sunCard,
+                child: Column(children: [
+                  Text(GameState.dailyGroups['Leaving home']!.message),
+                  Wrap(children: [
+                    for (final yes in [true, false])
+                      TextButton(
+                          onPressed: () async {
+                            await update((g) => g.answerLeaving(yes, now));
+                            if (mounted && yes) {
+                              setState(() {
+                                manual = 'Leaving home';
+                                safetyOnly = false;
+                              });
+                            }
+                          },
+                          child: Text(yes ? 'Yes' : 'No'))
+                  ])
+                ])),
           CalendarPreview(c, now),
           Wrap(spacing: 8, children: [
             FilterChip(
@@ -1355,6 +1381,35 @@ class HabitStatistics extends StatelessWidget {
 class HabitReminderSettings extends StatelessWidget {
   final GameController c;
   const HabitReminderSettings(this.c, {super.key});
+  Future<void> changeTime(BuildContext ctx, int? old,
+      {bool primary = false, bool remove = false}) async {
+    final initial = old ?? (c.game.dailyMinutes('Leaving home') + 60) % 1440;
+    final picked = remove
+        ? null
+        : await showTimePicker(
+            context: ctx,
+            initialTime: TimeOfDay(hour: initial ~/ 60, minute: initial % 60));
+    if (!ctx.mounted || (!remove && picked == null)) return;
+    try {
+      await c.change((g) {
+        if (!primary) g.leavingTimes.remove(old);
+        if (picked == null) return;
+        final value = picked.hour * 60 + picked.minute;
+        if (g.leavingTimes.contains(value) ||
+            (!primary && value == g.dailyMinutes('Leaving home'))) {
+          throw StateError('Choose a different time.');
+        }
+        if (primary) {
+          g.dailyTimes['Leaving home'] = value;
+        } else if (g.leavingTimes.length < 2) {
+          g.leavingTimes.add(value);
+        }
+      }, sync: true);
+    } catch (e) {
+      if (ctx.mounted) toast(ctx, errorText(e));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: const Text('Routine reminders')),
@@ -1370,7 +1425,7 @@ class HabitReminderSettings extends StatelessWidget {
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Notifications'),
                         subtitle: const Text(
-                            'Controls routines and maintenance. Browser alerts appear in the app while open.'),
+                            'Controls calendar, routines and maintenance. Browser alerts appear in the app while open.'),
                         value: c.game.notifications,
                         onChanged: (on) async {
                           try {
@@ -1389,7 +1444,7 @@ class HabitReminderSettings extends StatelessWidget {
                         })),
                 const SectionTitle('Daily reminders'),
                 const Text(
-                    'Only for unfinished tasks. Quiet hours and muted categories take priority. A task alert within 30 minutes replaces the group reminder.'),
+                    'Busy prioritizes high priority and safety checks. Rest keeps safety checks. Away pauses home prompts. Event reminders stay on. Only for unfinished tasks. Quiet hours and muted categories take priority. A task alert within 30 minutes replaces the group reminder.'),
                 for (final name in GameState.dailyGroups.keys)
                   Builder(builder: (ctx) {
                     final g = c.game;
@@ -1431,6 +1486,11 @@ class HabitReminderSettings extends StatelessWidget {
                                     icon: const Icon(Icons.schedule_rounded),
                                     label: Text(time.format(ctx)),
                                     onPressed: () async {
+                                      if (name == 'Leaving home') {
+                                        await changeTime(ctx, minutes,
+                                            primary: true);
+                                        return;
+                                      }
                                       final picked = await showTimePicker(
                                           context: ctx, initialTime: time);
                                       if (picked == null || !ctx.mounted) {
@@ -1457,7 +1517,34 @@ class HabitReminderSettings extends StatelessWidget {
                                               ? 'Category muted below'
                                               : 'During quiet hours',
                                       style: const TextStyle(color: forest))
-                              ])
+                              ]),
+                          if (name == 'Leaving home') ...[
+                            for (final m in g.leavingTimes)
+                              Row(children: [
+                                TextButton.icon(
+                                    onPressed: () => changeTime(ctx, m),
+                                    icon: const Icon(Icons.schedule),
+                                    label: Text(
+                                        TimeOfDay(hour: m ~/ 60, minute: m % 60)
+                                            .format(ctx))),
+                                if (g.habits.quiet(DateTime(2026, 1, 1, 0, m)))
+                                  const Expanded(
+                                      child: Text('During quiet hours')),
+                                IconButton(
+                                    tooltip: 'Remove reminder',
+                                    onPressed: () =>
+                                        changeTime(ctx, m, remove: true),
+                                    icon:
+                                        const Icon(Icons.remove_circle_outline))
+                              ]),
+                            if (g.leavingTimes.length < 2)
+                              TextButton.icon(
+                                  onPressed: () => changeTime(ctx, null),
+                                  icon: const Icon(Icons.add),
+                                  label: const Text('Add leaving time')),
+                            const Text(
+                                'Up to three prompts. Answer Yes or No in Today to stop them for the day.')
+                          ]
                         ]));
                   }),
                 GameCard(

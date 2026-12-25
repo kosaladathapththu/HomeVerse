@@ -14,18 +14,27 @@ import 'game.dart';
 import 'storage.dart';
 
 class ReminderService {
-  final plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin plugin;
+  ReminderService({FlutterLocalNotificationsPlugin? plugin})
+      : plugin = plugin ?? FlutterLocalNotificationsPlugin();
   bool ready = false;
   Future<void> init() async {
     if (kIsWeb) return;
     try {
       tzdata.initializeTimeZones();
-      await plugin.initialize(const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-          iOS: DarwinInitializationSettings(
-              requestAlertPermission: false,
-              requestBadgePermission: false,
-              requestSoundPermission: false)));
+      await plugin.initialize(
+          const InitializationSettings(
+              android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+              iOS: DarwinInitializationSettings(
+                  requestAlertPermission: false,
+                  requestBadgePermission: false,
+                  requestSoundPermission: false)),
+          onDidReceiveNotificationResponse: receive);
+      final launch = await plugin.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp == true &&
+          launch?.notificationResponse != null) {
+        receive(launch!.notificationResponse!);
+      }
       ready = true;
     } catch (e) {
       debugPrint('Reminder init: $e');
@@ -66,52 +75,137 @@ class ReminderService {
     }
   }
 
-  Future<void> sync(GameState g) async {
+  final tapped = ValueNotifier<String?>(null);
+  void receive(NotificationResponse response) {
+    if (response.payload != null) tapped.value = response.payload;
+  }
+
+  Future<void> sync(GameState g, String owner) async {
     if (!ready) return;
-    await clear();
-    if (!g.notifications) return;
-    final now = DateTime.now();
-    const details = NotificationDetails(
-        android: AndroidNotificationDetails(
-            'homeverse_maintenance', 'HomeVerse reminders',
-            channelDescription: 'Home care and appliance reminders',
-            importance: Importance.high,
-            priority: Priority.high),
-        iOS: DarwinNotificationDetails());
-    var id = 1;
-    for (var day = 0; day < 7; day++) {
-      final date = DateTime(now.year, now.month, now.day + day);
-      for (final alert in g.routineAlerts(date)) {
-        final when = alert.when;
-        if (!when.isAfter(now)) continue;
-        try {
-          await plugin.zonedSchedule(id++, alert.title, alert.body,
-              tz.TZDateTime.from(when, tz.UTC), details,
-              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle);
-        } catch (e) {
-          debugPrint('Routine schedule: $e');
+    try {
+      final ios = Platform.isIOS
+          ? await plugin
+              .resolvePlatformSpecificImplementation<
+                  IOSFlutterLocalNotificationsPlugin>()
+              ?.checkPermissions()
+          : null;
+      if (!g.notifications ||
+          (ios != null && !ios.isEnabled && !ios.isProvisionalEnabled) ||
+          (Platform.isAndroid &&
+              await plugin
+                      .resolvePlatformSpecificImplementation<
+                          AndroidFlutterLocalNotificationsPlugin>()
+                      ?.areNotificationsEnabled() ==
+                  false)) {
+        await clear();
+        return;
+      }
+      final now = DateTime.now();
+      final plan = notificationPlan(g, owner, now);
+      final remaining = {for (final entry in plan) entry.id: entry};
+      for (final existing in await plugin.pendingNotificationRequests()) {
+        final desired = remaining[existing.id];
+        if (desired != null &&
+            desired.payload == existing.payload &&
+            desired.title == existing.title &&
+            desired.body == existing.body) {
+          remaining.remove(existing.id);
+        } else {
+          await plugin.cancel(existing.id);
         }
       }
-    }
-    for (final a in g.appliances.take(50)) {
-      final d = DateTime.tryParse(a['nextService']?.toString() ?? '');
-      if (d == null) continue;
-      var when =
-          DateTime(d.year, d.month, d.day, 9).subtract(const Duration(days: 7));
-      if (!when.isAfter(now)) when = now.add(const Duration(minutes: 1));
-      try {
-        await plugin.zonedSchedule(
-            id++,
-            'HomeVerse • Maintenance',
-            '${a['name']} is due ${a['nextService']}.',
-            tz.TZDateTime.from(when, tz.UTC),
-            details,
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle);
-      } catch (e) {
-        debugPrint('Schedule: $e');
+      if (Platform.isAndroid || Platform.isIOS) {
+        try {
+          final active = await plugin.getActiveNotifications();
+          final current = {
+            for (final a in g.routineAlerts(now)) notificationId(owner, a.id),
+            for (final a in g.appliances)
+              notificationId(owner, "service-${a['id']}")
+          };
+          for (final a in active) {
+            if (a.id != null && !current.contains(a.id))
+              await plugin.cancel(a.id!);
+          }
+        } catch (e) {
+          debugPrint('Active reminders unavailable: $e');
+        }
       }
+      const details = NotificationDetails(
+          android: AndroidNotificationDetails(
+              'homeverse_maintenance', 'HomeVerse reminders',
+              channelDescription: 'Calendar, home care and appliance reminders',
+              importance: Importance.high,
+              priority: Priority.high),
+          iOS: DarwinNotificationDetails());
+      for (final entry in remaining.values) {
+        if (!entry.when.isAfter(DateTime.now())) continue;
+        try {
+          await plugin.zonedSchedule(entry.id, entry.title, entry.body,
+              tz.TZDateTime.from(entry.when, tz.UTC), details,
+              payload: entry.payload,
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle);
+        } catch (e) {
+          debugPrint('Schedule: $e');
+        }
+      }
+    } catch (e) {
+      debugPrint('Reminder sync: $e');
     }
   }
+}
+
+typedef ScheduledAlert = ({
+  int id,
+  String title,
+  String body,
+  String payload,
+  DateTime when
+});
+
+int notificationId(String owner, String key) {
+  int id = 17;
+  for (final code in '$owner/$key'.codeUnits) {
+    id = (id * 31 + code) & 0x7fffffff;
+  }
+  return id;
+}
+
+List<ScheduledAlert> notificationPlan(GameState g, String owner, DateTime now) {
+  if (!g.notifications) return [];
+  final result = <ScheduledAlert>[];
+  final seen = <String>{};
+  final ids = <int>{};
+  void add(String key, String title, String body, DateTime when) {
+    if (!when.isAfter(now) || g.habits.quiet(when) || !seen.add(key)) return;
+    // Keep platform IDs stable across restarts and resolve collisions in this plan.
+    int id = notificationId(owner, key);
+    while (!ids.add(id)) {
+      id = (id + 1) & 0x7fffffff;
+    }
+    result.add((
+      id: id,
+      title: title,
+      body: body,
+      when: when,
+      payload: jsonEncode([owner, key, when.millisecondsSinceEpoch])
+    ));
+  }
+
+  for (var day = 0; day < 7; day++) {
+    final date = DateTime(now.year, now.month, now.day + day);
+    for (final alert in g.routineAlerts(date)) {
+      add(alert.id, alert.title, alert.body, alert.when);
+    }
+  }
+  for (final a in g.appliances.take(50)) {
+    final d = DateTime.tryParse(a['nextService']?.toString() ?? '');
+    if (d == null) continue;
+    final when = DateTime(d.year, d.month, d.day - 7, 9);
+    add('service-${a['id']}', 'HomeVerse · Maintenance',
+        '${a['name']} is due ${a['nextService']}.', when);
+  }
+  result.sort((a, b) => a.when.compareTo(b.when));
+  return result;
 }
 
 class GameController extends ChangeNotifier {
@@ -238,11 +332,13 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> syncReminders() {
+    final owner = accountId;
+    if (owner == null) return Future.value();
     final snapshot = GameState.fromJson(Map<String, dynamic>.from(
         jsonDecode(jsonEncode(game.toJson())) as Map));
     _reminderWrites = _reminderWrites.catchError((Object e) {
       debugPrint('$e');
-    }).then((_) => reminders.sync(snapshot));
+    }).then((_) => reminders.sync(snapshot, owner));
     return _reminderWrites;
   }
 

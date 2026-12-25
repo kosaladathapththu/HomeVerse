@@ -153,10 +153,10 @@ class GameState {
   bool petBow = false;
   int dailyTarget = 0;
   static const dailyGroups = {
-    'Morning': (minutes: 7 * 60, message: 'Did you do your morning tasks?'),
+    'Morning': (minutes: 7 * 60, message: 'Did you finish your morning tasks?'),
     'Leaving home': (
       minutes: 8 * 60 + 30,
-      message: 'Are you leaving home today? Check your lights, iron, and doors.'
+      message: 'Are you going outside today?'
     ),
     'Evening': (
       minutes: 19 * 60,
@@ -168,22 +168,66 @@ class GameState {
   int dailyMinutes(String name) =>
       dailyTimes[name] ?? dailyGroups[name]!.minutes;
 
+  final leavingTimes = <int>{};
+  String leavingAnsweredDay = '';
+  bool? goingOutside;
+  void answerLeaving(bool answer, DateTime date) {
+    leavingAnsweredDay = dayKey(date);
+    goingOutside = answer;
+  }
+
   Iterable<({DateTime when, String title, String body, String id})>
       routineAlerts(DateTime date) sync* {
     if (!notifications) return;
-    for (final occurrence in calendar.agenda(date, dateOnly(date))) {
-      if (occurrence.item.reminder &&
-          occurrence.active &&
-          !habits.quiet(occurrence.when)) {
-        yield (
-          when: occurrence.when,
-          title: occurrence.item.name,
-          body: occurrence.item.category,
-          id: 'calendar-${occurrence.key}'
-        );
+    final day = dayKey(date);
+    final mode = habits.modeAt(date);
+    // An advance alert or attendance prompt may fall on a different day.
+    for (final offset in [-1, 0, 1]) {
+      final source = DateTime(date.year, date.month, date.day + offset);
+      for (final o in calendar.agenda(source, dateOnly(source))) {
+        final item = o.item;
+        if (!item.reminder) continue;
+        if (!item.event &&
+            (mode == 'Rest' ||
+                mode == 'Away' ||
+                (mode == 'Busy' && item.priority != 'High'))) {
+          continue;
+        }
+        final before = o.when
+            .subtract(Duration(minutes: item.event ? item.beforeMinutes : 0));
+        final target = '${dayKey(source)}:${o.key}';
+        if (o.active && dayKey(before) == day && !habits.quiet(before)) {
+          yield (
+            when: before,
+            title: item.name,
+            body: item.event
+                ? 'Event · ${dayKey(source)} ${o.when.toString().substring(11, 16)}'
+                : item.category,
+            id: 'calendar-$target'
+          );
+        }
+        if (item.event &&
+            item.afterMinutes > 0 &&
+            ['Planning to go', 'Unconfirmed'].contains(o.status)) {
+          final after = o.when.add(Duration(minutes: item.afterMinutes));
+          if (dayKey(after) == day && !habits.quiet(after)) {
+            yield (
+              when: after,
+              title: item.name,
+              body: 'Did you attend this event?',
+              id: 'attendance-$target'
+            );
+          }
+        }
       }
     }
-    final tasks = habits.scheduled(this, date);
+    if (mode == 'Away') return;
+    final tasks = habits
+        .scheduled(this, date)
+        .where((r) =>
+            r.requiresCheck ||
+            (mode != 'Rest' && (mode != 'Busy' || r.priority == 'High')))
+        .toList();
     final individual = <(String, DateTime)>[];
     for (final r in tasks.where(reminds)) {
       final when = habits.reminderTime(r, date);
@@ -197,14 +241,10 @@ class GameState {
       );
     }
     for (final name in dailyGroups.keys) {
-      if (!dailyEnabled.contains(name) || mutedRoutines.contains(name)) {
-        continue;
-      }
-      final when =
-          DateTime(date.year, date.month, date.day, 0, dailyMinutes(name));
-      if (habits.quiet(when) ||
-          individual.any((t) =>
-              t.$1 == name && t.$2.difference(when).inMinutes.abs() < 30)) {
+      final leaving = name == 'Leaving home';
+      if (!dailyEnabled.contains(name) ||
+          mutedRoutines.contains(name) ||
+          (leaving && leavingAnsweredDay == day)) {
         continue;
       }
       if (!tasks.any((r) =>
@@ -213,12 +253,21 @@ class GameState {
           !habits.deferred.containsKey(habits.key(r, date)))) {
         continue;
       }
-      yield (
-        when: when,
-        title: '$name reminder',
-        body: dailyGroups[name]!.message,
-        id: 'daily-${dayKey(date)}-$name'
-      );
+      final times = <int>{dailyMinutes(name), if (leaving) ...leavingTimes};
+      for (final minute in times.take(3)) {
+        final when = DateTime(date.year, date.month, date.day, 0, minute);
+        if (habits.quiet(when) ||
+            individual.any((t) =>
+                t.$1 == name && t.$2.difference(when).inMinutes.abs() < 30)) {
+          continue;
+        }
+        yield (
+          when: when,
+          title: '$name reminder',
+          body: dailyGroups[name]!.message,
+          id: 'daily-$day-$name-$minute'
+        );
+      }
     }
   }
 
@@ -346,6 +395,11 @@ class GameState {
     ..petName = j['petName'] ?? 'Mochi'
     ..petBow = j['petBow'] == true
     ..recentRewards.addAll(List<String>.from(j['recentRewards'] ?? []).take(6))
+    ..leavingTimes.addAll(List<int>.from(j['leavingTimes'] ?? [])
+        .where((v) => v >= 0 && v < 1440)
+        .take(2))
+    ..leavingAnsweredDay = j['leavingAnsweredDay'] ?? ''
+    ..goingOutside = j['goingOutside']
     ..dailyEnabled.addAll(List<String>.from(j['dailyEnabled'] ?? []))
     ..dailyTimes.addAll(Map<String, int>.from(j['dailyTimes'] ?? {}))
     ..mutedRoutines.addAll(List<String>.from(j['mutedRoutines'] ?? []))
@@ -372,6 +426,9 @@ class GameState {
         'dailyTarget': dailyTarget,
         'petName': petName,
         'petBow': petBow,
+        'leavingTimes': leavingTimes.toList(),
+        'leavingAnsweredDay': leavingAnsweredDay,
+        'goingOutside': goingOutside,
         'dailyEnabled': dailyEnabled.toList(),
         'dailyTimes': dailyTimes,
         'mutedRoutines': mutedRoutines.toList(),

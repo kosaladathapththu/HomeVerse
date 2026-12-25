@@ -47,13 +47,15 @@ class CalendarPreview extends StatelessWidget {
 
 class CalendarScreen extends StatefulWidget {
   final GameController c;
-  const CalendarScreen(this.c, {super.key});
+  final DateTime? initialDate;
+  final String? focusKey;
+  const CalendarScreen(this.c, {this.initialDate, this.focusKey, super.key});
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  DateTime date = dateOnly(DateTime.now());
+  late DateTime date = dateOnly(widget.initialDate ?? DateTime.now());
   GameController get c => widget.c;
   Future<void> save(void Function(GameState) change) async {
     try {
@@ -190,6 +192,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
       builder: (context, _) {
         final now = DateTime.now(), cal = c.game.calendar;
         final entries = cal.agenda(date, now);
+        final focus = entries.indexWhere((o) => o.key == widget.focusKey);
+        final focused = focus < 0 ? null : entries.removeAt(focus);
         final routines = c.game.habits.scheduled(c.game, date);
         final first = DateTime(date.year, date.month);
         final days = DateTime(date.year, date.month + 1, 0).day;
@@ -202,6 +206,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   child: const Text('Today'))
             ]),
             body: ScreenBody([
+              if (focused != null) ...[
+                Text(locale.formatMediumDate(date)),
+                entry(focused, now),
+              ],
               GameCard(
                   padding: const EdgeInsets.all(8),
                   child: Column(children: [
@@ -289,7 +297,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     icon: const Icon(Icons.add),
                     label: const Text('Add entry'))
               ]),
-              if (entries.isEmpty && routines.isEmpty)
+              if (focused == null && entries.isEmpty && routines.isEmpty)
                 const Text('No plans for this day.'),
               for (final o in entries) entry(o, now),
               if (routines.isNotEmpty) const SectionTitle('Home routines'),
@@ -324,6 +332,7 @@ class _CalendarEditorState extends State<CalendarEditor> {
   late DateTime when;
   late String kind, name, description, category, priority, repeat;
   late bool reminder;
+  late int before, after;
   @override
   void initState() {
     super.initState();
@@ -338,6 +347,8 @@ class _CalendarEditorState extends State<CalendarEditor> {
     priority = item?.priority ?? 'Normal';
     repeat = item?.repeat ?? 'Once';
     reminder = item?.reminder ?? false;
+    before = item?.beforeMinutes ?? 15;
+    after = item?.afterMinutes ?? 60;
   }
 
   Future<void> pickDate() async {
@@ -378,6 +389,8 @@ class _CalendarEditorState extends State<CalendarEditor> {
             priority: priority,
             when: when,
             repeat: repeat,
+            beforeMinutes: before,
+            afterMinutes: after,
             reminder: reminder));
   }
 
@@ -447,11 +460,52 @@ class _CalendarEditorState extends State<CalendarEditor> {
                 else
                   const Text('Changes apply only to this occurrence.'),
                 SwitchListTile(
-                    title: const Text('Remind at scheduled time'),
+                    title: Text(kind == 'Event'
+                        ? 'Event reminders'
+                        : 'Remind at scheduled time'),
                     subtitle: Text(widget.notifications
                         ? 'Quiet hours apply'
                         : 'Enable notifications in routine settings for alerts.'),
                     value: reminder,
-                    onChanged: (v) => setState(() => reminder = v))
+                    onChanged: (v) => setState(() => reminder = v)),
+                if (kind == 'Event' && reminder) ...[
+                  for (final lead in [true, false])
+                    DropdownButtonFormField<int>(
+                        decoration: InputDecoration(
+                            labelText: lead
+                                ? 'Before event'
+                                : 'Ask about attendance after start'),
+                        initialValue: lead ? before : after,
+                        items: [
+                          for (final m in {
+                            0,
+                            5,
+                            10,
+                            15,
+                            30,
+                            60,
+                            120,
+                            180,
+                            360,
+                            720,
+                            1440,
+                            lead ? before : after
+                          })
+                            DropdownMenuItem(
+                                value: m,
+                                child: Text(m == 0
+                                    ? (lead ? 'At start' : 'Off')
+                                    : m >= 60 && m % 60 == 0
+                                        ? '${m ~/ 60} h'
+                                        : '$m min'))
+                        ],
+                        onChanged: (v) => setState(() {
+                              if (lead) {
+                                before = v!;
+                              } else {
+                                after = v!;
+                              }
+                            }))
+                ]
               ]))));
 }

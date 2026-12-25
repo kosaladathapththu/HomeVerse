@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'calendar_screen.dart';
+import 'appliance_screens.dart' show ApplianceDetail;
 import 'play.dart';
 import 'game.dart';
 import 'habits.dart';
@@ -29,7 +32,6 @@ class HomeVerseApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
       title: 'HomeVerse',
-      
       debugShowCheckedModeBanner: false,
       theme: homeTheme(),
       builder: (context, child) {
@@ -652,6 +654,49 @@ class _SetupScreenState extends State<SetupScreen> {
       ]));
 }
 
+void openReminder(BuildContext context, GameController c, String key) {
+  final g = c.game;
+  final now = DateTime.now();
+  if (key.startsWith('service-')) {
+    final id = key.substring(8);
+    if (g.appliances.any((a) => a['id'] == id)) {
+      openPage(context, ApplianceDetail(c, id));
+      return;
+    }
+  } else if (key.startsWith('calendar-') || key.startsWith('attendance-')) {
+    final parts = key.substring(key.indexOf('-') + 1).split(':');
+    final date = DateTime.tryParse(parts.first);
+    final target = parts.skip(1).join(':');
+    if (date != null &&
+        g.calendar.agenda(date, now).any((o) => o.key == target)) {
+      openPage(context, CalendarScreen(c, initialDate: date, focusKey: target));
+      return;
+    }
+  } else if (key.startsWith('habit-')) {
+    final task = g.habits
+        .scheduled(g, now)
+        .where((r) => 'habit-${g.habits.key(r, now)}' == key)
+        .firstOrNull;
+    if (task != null) {
+      objectDetails(context, c, task);
+      return;
+    }
+  } else if (key.startsWith('daily-${dayKey(now)}-')) {
+    final name = GameState.dailyGroups.keys
+        .where((n) => key.startsWith('daily-${dayKey(now)}-$n'))
+        .firstOrNull;
+    if (name != null) {
+      openPage(
+          context,
+          Scaffold(
+              appBar: AppBar(title: Text(name)),
+              body: HabitDashboard(c, initialRoutine: name)));
+      return;
+    }
+  }
+  toast(context, 'This reminder is no longer current.');
+}
+
 class GameShell extends StatefulWidget {
   final GameController controller;
   const GameShell({super.key, required this.controller});
@@ -666,10 +711,34 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    c.reminders.tapped.addListener(handleReminder);
+    handleReminder();
+  }
+
+  void handleReminder() {
+    final payload = c.reminders.tapped.value;
+    if (payload == null) return;
+    c.reminders.tapped.value = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        final data = jsonDecode(payload);
+        if (data is List &&
+            data.length == 3 &&
+            data.first == c.accountId &&
+            data[1] is String) {
+          openReminder(context, c, data[1]);
+        }
+      } on FormatException {
+        debugPrint('Invalid notification payload');
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
   void dispose() {
+    c.reminders.tapped.removeListener(handleReminder);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

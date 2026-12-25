@@ -21,6 +21,7 @@ class CalendarItem {
   final String id, kind, name, description, category, priority, repeat;
   final DateTime when;
   final bool reminder;
+  final int beforeMinutes, afterMinutes;
   CalendarItem(
       {required this.id,
       required this.name,
@@ -30,6 +31,8 @@ class CalendarItem {
       this.category = 'Personal',
       this.priority = 'Normal',
       this.repeat = 'Once',
+      this.beforeMinutes = 0,
+      this.afterMinutes = 0,
       this.reminder = false});
   bool get event => kind == 'Event';
   factory CalendarItem.fromJson(Map j) => CalendarItem(
@@ -41,6 +44,8 @@ class CalendarItem {
       priority: j['priority'],
       repeat: j['repeat'],
       when: DateTime.parse(j['when']),
+      beforeMinutes: asInt(j['beforeMinutes']).clamp(0, 1440),
+      afterMinutes: asInt(j['afterMinutes']).clamp(0, 1440),
       reminder: j['reminder']);
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -51,6 +56,8 @@ class CalendarItem {
         'priority': priority,
         'repeat': repeat,
         'when': when.toIso8601String(),
+        'beforeMinutes': beforeMinutes,
+        'afterMinutes': afterMinutes,
         'reminder': reminder
       };
   bool due(DateTime date) {

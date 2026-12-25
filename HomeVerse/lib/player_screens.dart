@@ -8,7 +8,7 @@ import 'habits.dart' show levelTitle;
 import 'world.dart' show WorldAvatar;
 import 'services.dart';
 import 'theme.dart';
-import 'main.dart' show openPage;
+import 'main.dart' show openPage, openReminder;
 
 class ProfileScreen extends StatelessWidget {
   final GameController c;
@@ -882,7 +882,12 @@ class NotificationsScreen extends StatelessWidget {
                     borderColor: a['read'] == true
                         ? cardBorder
                         : green.withValues(alpha: .45),
-                    onTap: () => c.change((g) => a['read'] = true),
+                    onTap: () {
+                      c.change((g) => a['read'] = true);
+                      if (a['kind'] == 'routine') {
+                        openReminder(context, c, a['id'].toString());
+                      }
+                    },
                     child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
