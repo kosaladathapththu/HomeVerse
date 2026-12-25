@@ -1,5 +1,6 @@
 import 'package:homeverse/profile_albums.dart';
-import 'package:homeverse/player_screens.dart' show ProfileScreen;
+import 'package:homeverse/player_screens.dart'
+    show ProfileScreen, SettingsScreen;
 import 'package:homeverse/home_screens.dart' show BuilderScreen, RoomCanvas;
 import 'package:homeverse/dream_house.dart';
 import 'dart:convert';
@@ -59,6 +60,54 @@ void main() {
           .setMockMethodCallHandler(MethodChannel(channel), (_) async => 1);
     }
   });
+  for (final label in ['Display name', 'Home name', 'Rename room']) {
+    testWidgets('rename dialog $label', (tester) async {
+      final store = MemoryStore();
+      final c = GameController(store, ReminderService())..accountId = 'test';
+      c.game
+        ..sound = false
+        ..haptics = false
+        ..createHome('Home', 'House', ['Bedroom']);
+      final id = c.game.rooms.first['id'] as String;
+      String read(GameState g) => label == 'Display name'
+          ? g.name
+          : label == 'Home name'
+              ? g.homeName
+              : g.roomById(id)!['name'] as String;
+      var expected = read(c.game);
+      await tester.pumpWidget(MaterialApp(
+          theme: homeTheme(),
+          home: label == 'Rename room'
+              ? WorldRoomScreen(c, id)
+              : SettingsScreen(c)));
+      for (final action in ['Cancel', 'Save', 'Cancel']) {
+        final button = find.text(label);
+        if (label == 'Rename room') {
+          await tester.scrollUntilVisible(button, 300,
+              scrollable: find.byType(Scrollable).first);
+          await tester.pumpAndSettle();
+        }
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        final field = find.byType(TextField);
+        expect(tester.widget<TextField>(field).controller!.text, expected);
+        await tester.enterText(
+            field, action == 'Save' ? '  Maple  ' : 'Discard');
+        await tester.tap(find.widgetWithText(
+            action == 'Save' ? FilledButton : TextButton, action));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        if (action == 'Save') expected = 'Maple';
+        expect(read(c.game), expected);
+      }
+      final restarted = GameController(store, ReminderService());
+      await tester.pumpWidget(const SizedBox.shrink());
+      c.dispose();
+      await restarted.open('test');
+      expect(read(restarted.game), 'Maple');
+      restarted.dispose();
+    });
+  }
   test('profile albums reflect saved unlocks without changing rewards', () {
     final game = GameState()..createHome('Home', 'House', ['Bedroom']);
     game.habits.collectibles.add(Treasure.cat.title);

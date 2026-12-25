@@ -1183,3 +1183,29 @@ class PageTitle extends StatelessWidget {
         ]))
       ]);
 }
+
+Future<String?> showNameDialog(BuildContext context,
+    {required String title,
+    required String initialName,
+    int maxLength = 40,
+    bool autofocus = false}) {
+  var name = initialName;
+  return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+              title: Text(title),
+              content: TextFormField(
+                  initialValue: initialName,
+                  onChanged: (value) => name = value,
+                  autofocus: autofocus,
+                  maxLength: maxLength,
+                  decoration: const InputDecoration(labelText: 'Name')),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Cancel')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(ctx, name.trim()),
+                    child: const Text('Save'))
+              ]));
+}

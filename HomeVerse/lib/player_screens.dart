@@ -574,10 +574,8 @@ class EnergyScreen extends StatelessWidget {
   const EnergyScreen(this.c, {super.key});
   Future<void> reading(BuildContext context,
       {Map<String, dynamic>? old}) async {
-    final amount = TextEditingController(
-            text: old == null ? '' : asDouble(old['kwh']).toString()),
-        tariff = TextEditingController(
-            text: old == null ? '0' : asDouble(old['tariff']).toString());
+    var amount = old == null ? '' : asDouble(old['kwh']).toString();
+    var tariff = old == null ? '0' : asDouble(old['tariff']).toString();
     final form = GlobalKey<FormState>();
     String date = old?['date']?.toString() ?? dayKey();
     final result = await showDialog<(String, double, double)>(
@@ -609,13 +607,14 @@ class EnergyScreen extends StatelessWidget {
                                                           DateTime.now(),
                                                   firstDate: DateTime(2000),
                                                   lastDate: DateTime.now());
-                                              if (d != null) {
+                                              if (ctx.mounted && d != null) {
                                                 setState(
                                                     () => date = dayKey(d));
                                               }
                                             }),
                                   TextFormField(
-                                      controller: amount,
+                                      initialValue: amount,
+                                      onChanged: (v) => amount = v,
                                       keyboardType:
                                           const TextInputType.numberWithOptions(
                                               decimal: true),
@@ -632,7 +631,8 @@ class EnergyScreen extends StatelessWidget {
                                       }),
                                   const SizedBox(height: 10),
                                   TextFormField(
-                                      controller: tariff,
+                                      initialValue: tariff,
+                                      onChanged: (v) => tariff = v,
                                       keyboardType:
                                           const TextInputType.numberWithOptions(
                                               decimal: true),
@@ -661,16 +661,14 @@ class EnergyScreen extends StatelessWidget {
                             if (form.currentState!.validate()) {
                               Navigator.pop(ctx, (
                                 date,
-                                double.parse(amount.text),
-                                double.tryParse(tariff.text) ?? 0.0
+                                double.parse(amount),
+                                double.tryParse(tariff) ?? 0.0
                               ));
                             }
                           },
                           child: const Text('Save'))
                     ])));
-    amount.dispose();
-    tariff.dispose();
-    if (result != null) {
+    if (context.mounted && result != null) {
       try {
         await c.change((g) => g.recordEnergy(result.$1, result.$2, result.$3));
         if (!context.mounted) return;
@@ -923,26 +921,10 @@ class SettingsScreen extends StatelessWidget {
   final GameController c;
   const SettingsScreen(this.c, {super.key});
   Future<void> rename(BuildContext context, bool home) async {
-    final ctrl =
-        TextEditingController(text: home ? c.game.homeName : c.game.name);
-    final val = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-                title: Text(home ? 'Rename home' : 'Change display name'),
-                content: TextField(
-                    controller: ctrl,
-                    maxLength: 40,
-                    decoration: const InputDecoration(labelText: 'Name')),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Cancel')),
-                  FilledButton(
-                      onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-                      child: const Text('Save'))
-                ]));
-    ctrl.dispose();
-    if (val != null && val.isNotEmpty) {
+    final val = await showNameDialog(context,
+        title: home ? 'Rename home' : 'Change display name',
+        initialName: home ? c.game.homeName : c.game.name);
+    if (context.mounted && val != null && val.isNotEmpty) {
       await c.change((g) {
         if (home) {
           g.homeName = val;

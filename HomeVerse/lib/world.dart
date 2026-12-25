@@ -836,26 +836,12 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                         icon: Icons.edit_rounded,
                         color: purple,
                         compact: true, onPressed: () async {
-                  final field =
-                      TextEditingController(text: r['name'].toString());
-                  final value = await showDialog<String>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                              title: const Text('Room name'),
-                              content: TextField(
-                                  controller: field,
-                                  maxLength: 35,
-                                  autofocus: true),
-                              actions: [
-                                TextButton(
-                                    onPressed: () => Navigator.pop(ctx),
-                                    child: const Text('Cancel')),
-                                FilledButton(
-                                    onPressed: () =>
-                                        Navigator.pop(ctx, field.text.trim()),
-                                    child: const Text('Save'))
-                              ]));
-                  if (value != null && value.isNotEmpty) {
+                  final value = await showNameDialog(context,
+                      title: 'Room name',
+                      initialName: r['name'].toString(),
+                      maxLength: 35,
+                      autofocus: true);
+                  if (context.mounted && value != null && value.isNotEmpty) {
                     try {
                       await c.change(
                           (g) => g.roomById(widget.id)!['name'] = value);
