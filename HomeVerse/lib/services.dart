@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'game.dart';
+import 'backup.dart';
 import 'storage.dart';
 
 class ReminderService {
@@ -218,6 +219,7 @@ class GameController extends ChangeNotifier {
   final AudioPlayer _audio = AudioPlayer();
   GameState game = GameState();
   String? accountId;
+  int saveRevision = 0;
   String _lastDay = dayKey();
   Timer? _clock;
   bool loading = true;
@@ -314,6 +316,48 @@ class GameController extends ChangeNotifier {
       notifyListeners();
       if (reward) await celebrate();
       if (sync) await syncReminders();
+    });
+    _changes = operation;
+    return operation;
+  }
+
+  /// Replace only the signed-in profile's progress using the same serialized
+  /// save queue and transactional conflict checks as ordinary edits.
+  Future<void> restoreBackup(String text, {required String expectedAccount}) {
+    final replacement = BackupCodec.decode(text);
+    final operation = _changes.catchError((Object _) {}).then((_) async {
+      if (accountId != expectedAccount) {
+        throw StateError('The active profile changed. Reopen the backup page.');
+      }
+      await _writes.catchError((Object _) {});
+      if (accountId != expectedAccount) {
+        throw StateError('The active profile changed.');
+      }
+      // Keep the live game untouched until the transactional write succeeds.
+      try {
+        await store.save(expectedAccount, jsonEncode(replacement.toJson()));
+      } on SaveConflict {
+        final latest = await store.load(expectedAccount);
+        if (latest != null && accountId == expectedAccount) {
+          game = latest;
+          saveRevision++;
+          notifyListeners();
+        }
+        rethrow;
+      }
+      game = replacement;
+      saveRevision++;
+      demoBedDay = null;
+      laterBed = false;
+      error = null;
+      notifyListeners();
+      // Do not turn a successfully saved restore into a failed operation
+      // just because the device cannot clear its old notifications.
+      try {
+        await syncReminders();
+      } catch (e) {
+        debugPrint('Restore reminder cleanup: $e');
+      }
     });
     _changes = operation;
     return operation;

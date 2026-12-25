@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homeverse/game.dart';
+import 'package:homeverse/backup.dart';
 import 'package:homeverse/collection_screen.dart';
 import 'package:homeverse/habits.dart';
 import 'package:homeverse/habit_screens.dart';
@@ -596,6 +597,36 @@ void main() {
     expect(c.game.habits.transactions, isEmpty);
     c.dispose();
   });
+  test('restore is account-scoped and only replaces progress after save', () async {
+    final store = MemoryStore();
+    final c = GameController(store, ReminderService())..accountId = 'test';
+    addTearDown(c.dispose);
+    c.game.name = 'Current';
+    final incoming = GameState(name: 'Transferred', xp: 200);
+    incoming.createHome('New home', 'House', ['Bedroom']);
+    final text = BackupCodec.encode(incoming);
+
+    await expectLater(c.restoreBackup(text, expectedAccount: 'other'),
+        throwsStateError);
+    expect(c.game.name, 'Current');
+    expect(store.saved, isNull);
+
+    store.fail = true;
+    await expectLater(c.restoreBackup(text, expectedAccount: 'test'),
+        throwsStateError);
+    expect(c.game.name, 'Current');
+    expect(c.saveRevision, 0);
+    expect(store.saved, isNull);
+
+    store.fail = false;
+    await c.restoreBackup(text, expectedAccount: 'test');
+    expect(c.accountId, 'test');
+    expect(c.game.name, 'Transferred');
+    expect(c.game.xp, 200);
+    expect(c.saveRevision, 1);
+    expect((await store.load('test'))!.homeName, 'New home');
+  });
+
   test('concurrent confirmations serialize and save a single reward', () async {
     final store = MemoryStore();
     final c = GameController(store, ReminderService())..accountId = 'test';

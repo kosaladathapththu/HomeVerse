@@ -1,4 +1,5 @@
 import 'profile_albums.dart';
+import 'backup_screen.dart';
 import 'dream_house.dart';
 import 'appliance_screens.dart';
 import 'dart:math' as math;
@@ -1042,6 +1043,15 @@ class SettingsScreen extends StatelessWidget {
                       }
                     })
               ])),
+              GameCard(
+                  child: ListTile(
+                      leading: const IconMedallion(Icons.backup_rounded,
+                          color: skyCard, iconColor: forest, size: 40),
+                      title: const Text('Backup & transfer',
+                          style: TextStyle(fontWeight: FontWeight.w800)),
+                      subtitle: const Text('Copy or restore local progress'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => openPage(context, BackupScreen(c)))),
               const GameCard(
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

@@ -40,3 +40,21 @@ verification of this follow-up must be run locally.
 
 Still to do: physical-device verification (including name changes and reminder
 delivery), additional visual polish, safe backup/restore and optional sync.
+
+## Batch 4: portable local backup and transfer
+- Settings > Backup & transfer: copy current progress as a versioned text
+  backup and paste a backup for validation and preview before replacement.
+- Includes gameplay and personal calendar progress, rewards and inventory.
+  Excludes credentials and appliance photos/paths.
+- Uses the existing transactional SQLite save and conflict detection.
+  Requires explicit replacement confirmation; never merges profiles.
+- Restored reminders are disabled until enabled on the destination device.
+  A new game-shell key resets stale screen selections after restore.
+- Backup checksum detects corruption, not tampering; backups are unencrypted.
+  Keep copies private. No cloud service or new dependency.
+- Unit tests cover valid round trip, corruption, size, version and malformed
+  records. Run local Flutter analysis and tests; transfer between real devices
+  is not yet verified.
+
+Future: optional encrypted file export and cloud synchronization; further
+real-life visual polish and Android release testing.

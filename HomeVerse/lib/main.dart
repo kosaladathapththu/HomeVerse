@@ -107,7 +107,8 @@ class HomeVerseApp extends StatelessWidget {
               return SetupScreen(controller);
             }
             return GameShell(
-                key: ValueKey(controller.accountId), controller: controller);
+                key: ValueKey((controller.accountId, controller.saveRevision)),
+                controller: controller);
           }));
 }
 
