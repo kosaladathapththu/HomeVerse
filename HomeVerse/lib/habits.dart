@@ -114,7 +114,17 @@ class Responsibility {
   }
 }
 
-const routineNames = ['Morning', 'Leaving home', 'Evening', 'Anytime'];
+const timedRoutines = ['Morning', 'Leaving home', 'Afternoon', 'Evening'];
+const routineNames = [...timedRoutines, 'Anytime'];
+const dayModes = ['Normal', 'Busy', 'Rest', 'Away'];
+
+String routineAt(DateTime local) => switch (local.hour) {
+      < 5 => 'Evening',
+      < 9 => 'Morning',
+      < 12 => 'Leaving home',
+      < 18 => 'Afternoon',
+      _ => 'Evening'
+    };
 
 ({double x, double y}) responsibilityPosition(
     Responsibility r, int index, int total) {
@@ -263,6 +273,16 @@ class HabitProgress {
   final List<Map<String, dynamic>> history, transactions;
   final Set<String> bonuses, collectibles;
   final Map<String, List<Map<String, dynamic>>> plans;
+  String modeDate, dayMode;
+  String modeAt(DateTime now) =>
+      modeDate == dayKey(now) && dayModes.contains(dayMode)
+          ? dayMode
+          : 'Normal';
+  void setMode(String mode, DateTime now) {
+    modeDate = dayKey(now);
+    dayMode = mode;
+  }
+
   int quietStart, quietEnd;
   HabitProgress(
       {List<Responsibility>? definitions,
@@ -273,6 +293,8 @@ class HabitProgress {
       Set<String>? bonuses,
       Set<String>? collectibles,
       Map<String, List<Map<String, dynamic>>>? plans,
+      this.modeDate = '',
+      this.dayMode = 'Normal',
       this.quietStart = 22,
       this.quietEnd = 7})
       : definitions = definitions ?? [],
@@ -293,6 +315,8 @@ class HabitProgress {
       collectibles: Set<String>.from(j['collectibles'] ?? []),
       plans: (j['plans'] as Map? ?? {})
           .map((key, value) => MapEntry(key.toString(), maps(value))),
+      modeDate: j['modeDate'] ?? '',
+      dayMode: j['dayMode'] ?? 'Normal',
       quietStart: asInt(j['quietStart'], 22),
       quietEnd: asInt(j['quietEnd'], 7));
   Map<String, dynamic> toJson() => {
@@ -304,6 +328,8 @@ class HabitProgress {
         'bonuses': bonuses.toList(),
         'collectibles': collectibles.toList(),
         'plans': plans,
+        'modeDate': modeDate,
+        'dayMode': dayMode,
         'quietStart': quietStart,
         'quietEnd': quietEnd
       };
@@ -405,7 +431,7 @@ class HabitProgress {
     _award(g, occurrence, r.xp, r.coins, now);
     g.missionsDone++;
     g.roomById(r.room)!['lastCare'] = dayKey(now);
-    for (final routine in routineNames.take(3)) {
+    for (final routine in timedRoutines) {
       final tasks =
           scheduled(g, now).where((t) => t.routine == routine).toList();
       if (tasks.isNotEmpty && tasks.every((t) => done(t, now))) {

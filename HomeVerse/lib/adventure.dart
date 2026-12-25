@@ -62,8 +62,9 @@ List<Responsibility> pendingAdventures(GameState game, DateTime now,
     {String? room}) {
   final tasks = game.habits.scheduled(game, now).where((r) =>
       (room == null || r.room == room) &&
-      !game.habits.done(r, now) &&
-      game.habits.state(r, now) != 'na').toList();
+      game.habits.reminderTime(r, now) != null &&
+      (!game.habits.deferred.containsKey(game.habits.key(r, now)) ||
+          !game.habits.reminderTime(r, now)!.isAfter(now))).toList();
   tasks.sort((a, b) {
     final byTime = a.time.compareTo(b.time);
     return byTime != 0 ? byTime : a.id.compareTo(b.id);

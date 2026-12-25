@@ -309,7 +309,7 @@ class DailyTreasure extends StatelessWidget {
           const Text('Daily goal • Only scheduled activities that apply count.',
               textAlign: TextAlign.center),
           Wrap(spacing: 6, children: [
-            for (final n in [1, 3, 5, 0])
+            for (final n in {1, 3, 5, if (g.dailyTarget > 0) g.dailyTarget, 0})
               ChoiceChip(
                   label: Text(n == 0 ? 'All' : '$n'),
                   selected: g.dailyTarget == n,

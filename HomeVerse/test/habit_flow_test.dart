@@ -444,6 +444,95 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     c.dispose();
   });
+  test('local routine boundaries and day-only modes survive reload', () {
+    final today = DateTime(2026, 12, 25);
+    expect(
+        [4, 5, 8, 9, 11, 12, 17, 18, 23]
+            .map((h) => routineAt(today.add(Duration(hours: h)))),
+        [
+          'Evening',
+          'Morning',
+          'Morning',
+          'Leaving home',
+          'Leaving home',
+          'Afternoon',
+          'Afternoon',
+          'Evening',
+          'Evening'
+        ]);
+    final habits = HabitProgress.fromJson({});
+    expect(habits.modeAt(today), 'Normal');
+    for (final mode in dayModes) {
+      habits.setMode(mode, today);
+      final saved = HabitProgress.fromJson(habits.toJson());
+      expect(saved.modeAt(today), mode);
+      expect(saved.modeAt(today.add(const Duration(days: 1))), 'Normal');
+    }
+  });
+
+  testWidgets('Today focuses three, defers, skips and requires a safety check',
+      (tester) async {
+    final store = MemoryStore();
+    final c = GameController(store, ReminderService())..accountId = 'test';
+    final g = c.game
+      ..sound = false
+      ..haptics = false;
+    final room = g.addRoom('Kitchen', 'Kitchen');
+    for (int i = 0; i < 5; i++) {
+      g.habits.definitions.add(Responsibility(
+          id: 'item$i',
+          name: 'Task $i',
+          room: room,
+          routine: i == 4 ? 'Afternoon' : 'Morning',
+          safety: i == 4,
+          time: '0$i:00'));
+    }
+    await tester.pumpWidget(MaterialApp(
+        theme: homeTheme(), home: Scaffold(body: HabitDashboard(c))));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byTooltip('Select routine'));
+    await tap(find.widgetWithText(CheckedPopupMenuItem<String>, 'Morning'));
+    expect(find.byTooltip('More task actions'), findsNWidgets(3));
+    await tap(find.text('Show 2 more'));
+    expect(find.text('Task 4'), findsOneWidget);
+    await tap(find.text('Show fewer'));
+    await tap(find.byTooltip('More task actions').first);
+    await tap(find.text('Skip Today'));
+    expect(
+        g.habits.state(g.habits.definitions.first, DateTime.now()), 'skipped');
+    if (DateTime.now().hour != 23 || DateTime.now().minute < 45) {
+      await tap(find.byTooltip('More task actions').first);
+      await tap(find.text('Remind Later'));
+      expect(g.habits.deferred, hasLength(1));
+    }
+    await tap(find.text('Away'));
+    await tap(find.text('Safety checks'));
+    await tap(find.text('Check'));
+    expect(find.text('I checked and confirm'), findsOneWidget);
+    await tap(find.text('Close'));
+    await tap(find.byTooltip('Daily goal'));
+    await tap(find.widgetWithText(CheckedPopupMenuItem<int>, '1 activity'));
+    expect(g.dailyTarget, 1);
+    expect(g.habits.transactions, isEmpty);
+    expect(g.habits.chest(g, DateTime.now()), false);
+    await tap(find.text('Check'));
+    await tap(find.text('I checked and confirm'));
+    expect(g.habits.history, hasLength(1));
+    expect(find.text('Task 4'), findsNothing);
+    await tap(find.text('Completed (1)'));
+    expect(find.text('Task 4'), findsOneWidget);
+    expect((await store.load('test'))!.habits.modeAt(DateTime.now()), 'Away');
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
+
   testWidgets('dashboard and custom form fit a mobile viewport',
       (tester) async {
     tester.view.physicalSize = const Size(390, 844);

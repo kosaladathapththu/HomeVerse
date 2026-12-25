@@ -1,3 +1,4 @@
+import 'adventure.dart' show dayGreeting;
 import 'play.dart';
 import 'world.dart' show HabitObjectSprite;
 import 'package:flutter/material.dart';
@@ -261,8 +262,36 @@ class HabitDashboard extends StatefulWidget {
   State<HabitDashboard> createState() => _HabitDashboardState();
 }
 
-class _HabitDashboardState extends State<HabitDashboard> {
-  bool expanded = false;
+class _HabitDashboardState extends State<HabitDashboard>
+    with WidgetsBindingObserver {
+  bool expanded = false, completed = false, paused = false, safetyOnly = false;
+  String? manual;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) setState(() {});
+  }
+
+  Future<void> update(void Function(GameState) edit) async {
+    try {
+      await widget.c.change(edit);
+    } catch (e) {
+      if (mounted) toast(context, errorText(e));
+    }
+  }
+
   void open(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
@@ -271,31 +300,43 @@ class _HabitDashboardState extends State<HabitDashboard> {
       animation: widget.c,
       builder: (context, _) {
         final c = widget.c, g = c.game, h = g.habits, now = DateTime.now();
-        final tasks = h.scheduled(g, now);
-        final optional = h.definitions.where((r) =>
-            r.active &&
-            r.recurrence == 'Optional' &&
-            g.roomById(r.room) != null);
-        final done = tasks.where((r) => h.done(r, now)).length;
-
-        final routine = now.hour < 10
-            ? 'Morning'
-            : now.hour < 17
-                ? 'Leaving home'
-                : 'Evening';
-        final greeting = now.hour < 12
-            ? 'Good morning'
-            : now.hour < 17
-                ? 'Good afternoon'
-                : 'Good evening';
-        final all = [...tasks, ...optional];
+        final routine = manual ?? routineAt(now);
+        final mode = h.modeAt(now);
+        final (count, target) = h.goal(g, now);
+        final all = [
+          ...h.scheduled(g, now),
+          ...h.definitions.where((r) =>
+              r.active &&
+              r.recurrence == 'Optional' &&
+              g.roomById(r.room) != null)
+        ];
         bool waiting(Responsibility r) =>
             h.deferred.containsKey(h.key(r, now)) &&
             (h.reminderTime(r, now)?.isAfter(now) ?? false);
+        final pending = <Responsibility>[],
+            later = <Responsibility>[],
+            done = <Responsibility>[];
+        for (final r in all) {
+          if (safetyOnly && !r.requiresCheck) continue;
+          if (h.state(r, now) == 'confirmed') {
+            done.add(r);
+          } else if (waiting(r) ||
+              ['skipped', 'na'].contains(h.state(r, now))) {
+            later.add(r);
+          } else {
+            pending.add(r);
+          }
+        }
         int rank(Responsibility r) {
-          if (h.reminderTime(r, now) == null || waiting(r)) return 100;
           if (h.deferred.containsKey(h.key(r, now))) return -1;
-          return (r.recurrence == 'Optional' ? 20 : 0) +
+          final first = switch (mode) {
+            'Busy' => r.requiresCheck || r.priority == 'High',
+            'Rest' => r.priority == 'Low',
+            'Away' => r.requiresCheck,
+            _ => true
+          };
+          return (first ? 0 : 50) +
+              (r.recurrence == 'Optional' ? 20 : 0) +
               (r.routine == routine
                   ? 0
                   : r.routine == 'Anytime'
@@ -310,213 +351,199 @@ class _HabitDashboardState extends State<HabitDashboard> {
                           : 2);
         }
 
-        all.sort((a, b) {
+        pending.sort((a, b) {
           final order = rank(a).compareTo(rank(b));
           return order != 0 ? order : a.time.compareTo(b.time);
         });
-        final pending = all.where((r) => rank(r) < 100);
-        final next = pending.firstOrNull;
-        final focus = pending.where((r) =>
-            r.routine == routine || r.routine == 'Anytime' || rank(r) == -1);
-        final visible =
-            expanded ? all : (focus.isEmpty ? pending : focus).take(3);
+        Widget task(Responsibility r) {
+          final st = h.state(r, now);
+          final checked = st == 'confirmed';
+          return GameCard(
+              color: checked ? mintCard : Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              onTap: () => objectDetails(context, c, r),
+              child: Row(children: [
+                SizedBox.square(dimension: 42, child: HabitObjectSprite(r, st)),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(r.name,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w800, color: ink)),
+                      Text(
+                          '${g.roomName(r.room)} · ${waiting(r) ? TimeOfDay.fromDateTime(h.reminderTime(r, now)!).format(context) : r.time}',
+                          style: const TextStyle(color: muted, fontSize: 12)),
+                      if (st != 'unknown' || waiting(r))
+                        Text(waiting(r) ? 'LATER' : _stateLabel(st),
+                            style:
+                                TextStyle(fontSize: 11, color: _stateColor(st)))
+                    ])),
+                if (checked)
+                  const Icon(Icons.verified_rounded, color: green)
+                else ...[
+                  TextButton(
+                      onPressed: () => r.requiresCheck || st != 'unknown'
+                          ? objectDetails(context, c, r)
+                          : _saveAction(context, c, r, 'confirmed', now),
+                      child: Text(r.requiresCheck
+                          ? 'Check'
+                          : st != 'unknown'
+                              ? 'View'
+                              : 'Done')),
+                  PopupMenuButton<String>(
+                      tooltip: 'More task actions',
+                      onSelected: (value) =>
+                          _saveAction(context, c, r, value, now),
+                      itemBuilder: (_) => const [
+                            PopupMenuItem(
+                                value: 'later', child: Text('Remind Later')),
+                            PopupMenuItem(
+                                value: 'skipped', child: Text('Skip Today')),
+                            PopupMenuItem(
+                                value: 'na', child: Text('Not applicable'))
+                          ])
+                ]
+              ]));
+        }
+
+        Widget toggle(String label, bool shown, VoidCallback tap) =>
+            TextButton.icon(
+                onPressed: tap,
+                icon: Icon(shown ? Icons.expand_less : Icons.expand_more),
+                label: Text(label));
         return ScreenBody([
-          PageTitle(greeting, '$routine routine',
-              icon: now.hour >= 17
-                  ? Icons.nights_stay_rounded
-                  : Icons.wb_sunny_rounded,
-              color: gold),
-          GameCard(
-              gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xffe1f7cb), Color(0xffc3eab0)]),
-              borderColor: Colors.white,
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      const IconMedallion(Icons.emoji_events_rounded,
-                          color: gold, iconColor: forestDeep, size: 48),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text('$done / ${tasks.length} done today',
-                                style: Theme.of(context).textTheme.titleMedium),
-                            const SizedBox(height: 3),
-                            Text(levelTitle(g.level),
-                                style: const TextStyle(
-                                    color: forest,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 12))
-                          ]))
-                    ]),
-                    const SizedBox(height: 12),
-                    Progress(tasks.isEmpty ? 0 : done / tasks.length,
-                        height: 15),
-                    const SizedBox(height: 11),
-                    Wrap(spacing: 8, runSpacing: 6, children: [
-                      Tag('+${h.earned('xp', now)} XP today',
-                          icon: Icons.auto_awesome_rounded,
-                          color: purple,
-                          solid: true),
-                      Tag('+${h.earned('coins', now)} coins today',
-                          icon: Icons.monetization_on_rounded,
-                          color: gold,
-                          solid: true)
-                    ]),
-                  ])),
-          if (next != null)
-            GameCard(
-                color: sunCard,
-                onTap: () => objectDetails(context, c, next),
-                child: Row(children: [
-                  IconMedallion(objectIcon(next.object),
-                      color: gold, iconColor: forestDeep, size: 42),
-                  const SizedBox(width: 12),
-                  Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        Text('Up next · ${next.time}',
-                            style: const TextStyle(
-                                color: forest, fontWeight: FontWeight.w700)),
-                        Text(next.name,
-                            style: Theme.of(context).textTheme.titleMedium)
-                      ])),
-                  const Icon(Icons.chevron_right_rounded)
-                ])),
-          const SectionTitle('Manage routines & rewards'),
           Row(children: [
             Expanded(
-                child: GameButton('Routines',
-                    icon: Icons.tune_rounded,
+                child: GameButton('Manage Routines',
                     compact: true,
                     color: green,
                     onPressed: () => open(ResponsibilitySetup(c)))),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
-                child: GameButton('Custom task',
-                    icon: Icons.add_circle_rounded,
+                child: GameButton('Daily Rewards',
                     compact: true,
-                    color: purple,
-                    onPressed: () => open(ResponsibilityForm(c)))),
-          ]),
-          MenuTile(
-              title: 'Rewards & album',
-              subtitle: 'Open your chest and play collectible missions',
-              icon: Icons.redeem_rounded,
-              badgeColor: gold,
-              iconColor: forestDeep,
-              badge: tasks.isNotEmpty && done == tasks.length ? 'READY' : null,
-              onTap: () => open(HabitRewards(c))),
-          SectionTitle(expanded
-              ? 'All tasks'
-              : focus.isEmpty
-                  ? 'Other tasks'
-                  : 'Start here'),
-          if (all.isNotEmpty)
-            TextButton.icon(
-                onPressed: () => setState(() => expanded = !expanded),
-                icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
-                label: Text(expanded ? 'Show fewer' : 'See all tasks')),
-          if (all.isEmpty)
-            EmptyState('Ready to build your rhythm?',
-                'Choose the responsibilities and objects that exist in your home to begin.',
-                icon: Icons.tune_rounded,
-                action: GameButton('Choose responsibilities',
-                    icon: Icons.tune_rounded,
                     color: gold,
-                    compact: true,
-                    onPressed: () => open(ResponsibilitySetup(c))))
-          else if (visible.isEmpty)
-            const GameCard(
-                color: mintCard, child: Text('All caught up for now!')),
-          for (final r in visible)
-            Builder(builder: (_) {
-              final st = h.state(r, now);
-              final isDone = st == 'confirmed';
-              return GameCard(
-                  onTap: () => objectDetails(context, c, r),
-                  color: isDone ? const Color(0xffe7f7e3) : Colors.white,
-                  borderColor:
-                      isDone ? green.withValues(alpha: .5) : cardBorder,
-                  padding: const EdgeInsets.all(12),
-                  lip: 3.5,
-                  child: Column(children: [
-                    Row(children: [
-                      SizedBox.square(
-                          dimension: 58, child: HabitObjectSprite(r, st)),
-                      const SizedBox(width: 11),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text(r.name,
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 15,
-                                    color: ink,
-                                    decoration: isDone
-                                        ? TextDecoration.lineThrough
-                                        : null)),
-                            const SizedBox(height: 3),
-                            Text('${g.roomName(r.room)} · ${r.time}',
-                                style: const TextStyle(
-                                    color: muted,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 5),
-                            Wrap(spacing: 6, runSpacing: 4, children: [
-                              Tag(
-                                  waiting(r)
-                                      ? 'LATER · ${TimeOfDay.fromDateTime(h.reminderTime(r, now)!).format(context)}'
-                                      : _stateLabel(st),
-                                  color: _stateColor(st),
-                                  icon: isDone
-                                      ? Icons.check_circle_rounded
-                                      : Icons.touch_app_rounded),
-                              if (!isDone) Tag('+${r.xp} XP', color: purple)
-                            ])
-                          ])),
-                      const SizedBox(width: 6),
-                      Icon(
-                          isDone
-                              ? Icons.verified_rounded
-                              : Icons.chevron_right_rounded,
-                          color: isDone ? green : forest,
-                          size: 26),
+                    onPressed: () => open(HabitRewards(c))))
+          ]),
+          GameCard(
+              color: mintCard,
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        children: [
+                          Text(dayGreeting(now),
+                              style: Theme.of(context).textTheme.titleMedium),
+                          PopupMenuButton<String>(
+                              tooltip: 'Select routine',
+                              onSelected: (v) => setState(() {
+                                    manual = v == 'Automatic' ? null : v;
+                                    expanded = false;
+                                  }),
+                              itemBuilder: (_) => [
+                                    for (final v in [
+                                      'Automatic',
+                                      ...routineNames
+                                    ])
+                                      CheckedPopupMenuItem(
+                                          value: v,
+                                          checked: v == (manual ?? 'Automatic'),
+                                          child: Text(v))
+                                  ],
+                              child: Chip(
+                                  label: Text(
+                                      '${manual == null ? "Auto · " : ""}$routine'),
+                                  avatar: const Icon(Icons.schedule, size: 18)))
+                        ]),
+                    Wrap(spacing: 5, children: [
+                      for (final m in dayModes)
+                        ChoiceChip(
+                            label: Text(m),
+                            showCheckmark: false,
+                            selected: mode == m,
+                            onSelected: (_) =>
+                                update((g) => g.habits.setMode(m, now)))
                     ]),
-                    if (!isDone)
-                      Row(children: [
-                        FilledButton(
-                            onPressed: () => r.requiresCheck
-                                ? objectDetails(context, c, r)
-                                : _saveAction(context, c, r, 'confirmed', now),
-                            child: const Text('Done')),
-                        Expanded(
-                            child: TextButton(
-                                onPressed: () =>
-                                    _saveAction(context, c, r, 'later', now),
-                                child: const Text('Remind later'))),
-                        PopupMenuButton<String>(
-                            tooltip: 'More task actions',
-                            onSelected: (value) =>
-                                _saveAction(context, c, r, value, now),
-                            itemBuilder: (_) => const [
-                                  PopupMenuItem(
-                                      value: 'skipped',
-                                      child: Text('Skip today')),
-                                  PopupMenuItem(
-                                      value: 'na',
-                                      child: Text('Not applicable'))
-                                ])
-                      ])
-                  ]));
-            }),
+                    Text(
+                        switch (mode) {
+                          'Busy' => 'High priority and safety checks first',
+                          'Rest' => 'Low priority activities first',
+                          'Away' =>
+                            'Safety checks first · Confirm only in person',
+                          _ => 'Current routine first'
+                        },
+                        style: const TextStyle(color: muted, fontSize: 12)),
+                    Row(children: [
+                      Expanded(
+                          child: Text('Goal $count / $target',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w800))),
+                      PopupMenuButton<int>(
+                          tooltip: 'Daily goal',
+                          onSelected: (n) => update((g) => g.dailyTarget = n),
+                          itemBuilder: (_) => [
+                                for (int n = 0;
+                                    n <=
+                                        h.scheduled(g, now).length.clamp(1, 99);
+                                    n++)
+                                  CheckedPopupMenuItem(
+                                      value: n,
+                                      checked: n == g.dailyTarget,
+                                      child: Text(n == 0
+                                          ? 'All scheduled'
+                                          : n == 1
+                                              ? '1 activity'
+                                              : '$n activities'))
+                              ],
+                          child: Chip(
+                              label: Text(g.dailyTarget == 0
+                                  ? 'All scheduled'
+                                  : 'Target: ${g.dailyTarget}'),
+                              avatar: const Icon(Icons.edit, size: 16)))
+                    ]),
+                    Progress(target == 0 ? 0 : (count / target).clamp(0, 1),
+                        height: 8)
+                  ])),
+          Wrap(spacing: 8, children: [
+            FilterChip(
+                selected: safetyOnly,
+                label: const Text('Safety checks'),
+                avatar: const Icon(Icons.shield_outlined, size: 17),
+                onSelected: (v) => setState(() {
+                      safetyOnly = v;
+                      expanded = false;
+                    })),
+            TextButton.icon(
+                onPressed: () => open(ResponsibilityForm(c)),
+                icon: const Icon(Icons.add),
+                label: const Text('Custom task'))
+          ]),
+          if (all.isEmpty)
+            const Text('Choose activities in Manage Routines to get started.')
+          else if (pending.isEmpty)
+            Text(safetyOnly
+                ? 'No pending safety checks'
+                : 'No pending activities'),
+          for (final r in pending.take(expanded ? pending.length : 3)) task(r),
+          if (pending.length > 3)
+            toggle(expanded ? 'Show fewer' : 'Show ${pending.length - 3} more',
+                expanded, () => setState(() => expanded = !expanded)),
+          if (later.isNotEmpty)
+            toggle('Later & skipped (${later.length})', paused,
+                () => setState(() => paused = !paused)),
+          if (paused)
+            for (final r in later) task(r),
+          if (done.isNotEmpty)
+            toggle('Completed (${done.length})', completed,
+                () => setState(() => completed = !completed)),
+          if (completed)
+            for (final r in done) task(r),
           MenuTile(
               title: 'Habit statistics',
               subtitle: '7-day chart, rates & routine milestones',
@@ -1230,7 +1257,7 @@ class HabitStatistics extends StatelessWidget {
               ])),
           const SectionTitle('Routine milestones'),
           Row(children: [
-            for (final (i, routine) in routineNames.take(3).indexed) ...[
+            for (final (i, routine) in timedRoutines.indexed) ...[
               if (i > 0) const SizedBox(width: 8),
               Expanded(
                   child: GameCard(

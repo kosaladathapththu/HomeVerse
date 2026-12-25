@@ -52,6 +52,12 @@ void main() {
     expect(g.habits.complete(g, a, now), isTrue);
     expect(pendingAdventures(g, now), [b]);
     expect(pendingAdventures(g, now, room: bedroom), isEmpty);
+    g.habits.deferred[g.habits.key(b, now)] =
+        now.add(const Duration(minutes: 15)).toIso8601String();
+    expect(pendingAdventures(g, now), isEmpty);
+    expect(pendingAdventures(g, now.add(const Duration(minutes: 15))), [b]);
+    g.habits.mark(b, 'skipped', now);
+    expect(pendingAdventures(g, now), isEmpty);
   });
 
   test('daily greeting uses local clock', () {
