@@ -22,39 +22,100 @@ class ProfileScreen extends StatelessWidget {
             .where((b) =>
                 !g.claimed.contains(b.id) && g.badgeProgress(b.id) >= b.target)
             .length;
-final albums=profileAlbums(g);
-final collected=albums.fold<int>(0,(n,a)=>n+a.unlocked);
-final routines=g.habits.bonuses.where((key)=>key.contains(':routine:')).length;
-return ScreenBody([
-
-GameCard(gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xffdef6fb),Color(0xffd8f4cf),Color(0xffffefc6)]),borderColor:Colors.white,
-child:Column(children:[
-Row(children:[
-GentleFloat(distance:4,child:AvatarView(g,size:92)),const SizedBox(width:14),
-Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-Text(g.name.isEmpty?'My profile':g.name,style:Theme.of(context).textTheme.headlineSmall),
-Text('Level ${g.level} · ${levelTitle(g.level)}',style:const TextStyle(fontWeight:FontWeight.w900,color:forest)),
-const SizedBox(height:8),Progress(g.levelXp/100,height:12),const SizedBox(height:5),
-Text(g.mansionUnlocked?'Max level reached':'${100-g.levelXp} XP to next level',style:const TextStyle(color:forest,fontSize:12,fontWeight:FontWeight.w700))
-]))
-]),
-const SizedBox(height:16),
-Wrap(spacing:8,runSpacing:8,alignment:WrapAlignment.center,children:[
-Tag('${g.xp} XP',icon:Icons.star_rounded,color:purple,solid:true),
-Tag('${g.coins} coins',icon:Icons.monetization_on_rounded,color:gold,solid:true),
-Tag('${g.gems} gems',icon:Icons.diamond_rounded,color:forest,solid:true),
-Tag('${g.streak} day streak',icon:Icons.local_fire_department_rounded,color:coral,solid:true)
-]),
-const SizedBox(height:14),
-SizedBox(width:double.infinity,child:GameButton('Customize avatar',compact:true,icon:Icons.palette_rounded,color:gold,onPressed:()=>openPage(context,AvatarScreen(c))))
-])),
-const SectionTitle('My progress'),
-Stats([('${g.missionsDone}','Completed tasks',Icons.task_alt_rounded,green),('$routines','Routines finished',Icons.wb_sunny_rounded,goldDeep)]),
-Stats([('$collected','Collectibles',Icons.auto_awesome_rounded,purple),('${g.placements.length}','Decorations placed',Icons.chair_rounded,forest)]),
-SectionTitle('Collection albums',action:'Achievements',onTap:()=>openPage(context,AchievementsScreen(c))),
-for(final album in albums)AlbumCover(c,album),
-const SectionTitle('My home'),
-DreamHouseBanner(c),
+        final albums = profileAlbums(g);
+        final collected = albums.fold<int>(0, (n, a) => n + a.unlocked);
+        final routines =
+            g.habits.bonuses.where((key) => key.contains(':routine:')).length;
+        return ScreenBody([
+          GameCard(
+              gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xffdef6fb),
+                    Color(0xffd8f4cf),
+                    Color(0xffffefc6)
+                  ]),
+              borderColor: Colors.white,
+              child: Column(children: [
+                Row(children: [
+                  GentleFloat(distance: 4, child: AvatarView(g, size: 92)),
+                  const SizedBox(width: 14),
+                  Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                        Text(g.name.isEmpty ? 'My profile' : g.name,
+                            style: Theme.of(context).textTheme.headlineSmall),
+                        Text('Level ${g.level} · ${levelTitle(g.level)}',
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w900, color: forest)),
+                        const SizedBox(height: 8),
+                        Progress(g.levelXp / 100, height: 12),
+                        const SizedBox(height: 5),
+                        Text(
+                            g.mansionUnlocked
+                                ? 'Max level reached'
+                                : '${100 - g.levelXp} XP to next level',
+                            style: const TextStyle(
+                                color: forest,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700))
+                      ]))
+                ]),
+                const SizedBox(height: 16),
+                Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      Tag('${g.xp} XP',
+                          icon: Icons.star_rounded, color: purple, solid: true),
+                      Tag('${g.coins} coins',
+                          icon: Icons.monetization_on_rounded,
+                          color: gold,
+                          solid: true),
+                      Tag('${g.gems} gems',
+                          icon: Icons.diamond_rounded,
+                          color: forest,
+                          solid: true),
+                      Tag('${g.streak} day streak',
+                          icon: Icons.local_fire_department_rounded,
+                          color: coral,
+                          solid: true)
+                    ]),
+                const SizedBox(height: 14),
+                SizedBox(
+                    width: double.infinity,
+                    child: GameButton('Customize avatar',
+                        compact: true,
+                        icon: Icons.palette_rounded,
+                        color: gold,
+                        onPressed: () => openPage(context, AvatarScreen(c))))
+              ])),
+          const SectionTitle('My progress'),
+          Stats([
+            (
+              '${g.missionsDone}',
+              'Completed tasks',
+              Icons.task_alt_rounded,
+              green
+            ),
+            ('$routines', 'Routines finished', Icons.wb_sunny_rounded, goldDeep)
+          ]),
+          Stats([
+            ('$collected', 'Collectibles', Icons.auto_awesome_rounded, purple),
+            (
+              '${g.placements.length}',
+              'Decorations placed',
+              Icons.chair_rounded,
+              forest
+            )
+          ]),
+          const SectionTitle('Collection albums'),
+          for (final album in albums) AlbumCover(c, album),
+          const SectionTitle('My home'),
+          DreamHouseBanner(c),
           ListTile(
               leading: const Icon(Icons.devices_other),
               title: const Text('Appliances & maintenance'),

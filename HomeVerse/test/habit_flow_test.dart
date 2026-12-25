@@ -1,3 +1,5 @@
+import 'package:homeverse/profile_albums.dart';
+import 'package:homeverse/player_screens.dart' show ProfileScreen;
 import 'package:homeverse/home_screens.dart' show BuilderScreen, RoomCanvas;
 import 'package:homeverse/dream_house.dart';
 import 'dart:convert';
@@ -56,6 +58,55 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(MethodChannel(channel), (_) async => 1);
     }
+  });
+  test('profile albums reflect saved unlocks without changing rewards', () {
+    final game = GameState()..createHome('Home', 'House', ['Bedroom']);
+    game.habits.collectibles.add(Treasure.cat.title);
+    game.claimed.add('home');
+    game.habits.bonuses.add('milestone:5');
+    final before = jsonEncode(game.toJson());
+    final albums = profileAlbums(game);
+    expect(albums.map((a) => a.name), [
+      'Plants',
+      'Furniture',
+      'Room Decor',
+      'Home Building',
+      'Pets',
+      'Trophies',
+      'Special Rewards'
+    ]);
+    expect(albums.every((a) => a.entries.isNotEmpty), isTrue);
+    expect(albums[3].unlocked, 1);
+    expect(albums[4].unlocked, 1);
+    expect(albums[5].unlocked, 1);
+    expect(albums[6].unlocked, 1);
+    expect(jsonEncode(game.toJson()), before);
+    game.habits.bonuses.add('played:cat');
+    expect(profileAlbums(game)[4].unlocked, 2);
+  });
+  testWidgets('profile opens a locked album on mobile', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final c = GameController(MemoryStore(), ReminderService());
+    await tester.pumpWidget(MaterialApp(
+        theme: homeTheme(), home: Scaffold(body: ProfileScreen(c))));
+    await tester.pumpAndSettle();
+    expect(find.text('Customize avatar'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Pets'), 180,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(tester.element(find.text('Pets')),
+        alignment: .5);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pets'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 2 unlocked'), findsOneWidget);
+    expect(find.text('Locked · Reach level 10'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
   });
   testWidgets('guest tutorial to chest, decoration and next morning',
       (tester) async {
