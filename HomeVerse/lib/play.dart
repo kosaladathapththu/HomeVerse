@@ -306,7 +306,7 @@ class DailyTreasure extends StatelessWidget {
           GameButton(label,
               color: gold, onPressed: ready ? () => open(context) : null),
           const SizedBox(height: 8),
-          const Text('Daily goal • Only scheduled activities that apply count.',
+          const Text('Daily goal • Skipped and non-applicable activities are excluded.',
               textAlign: TextAlign.center),
           Wrap(spacing: 6, children: [
             for (final n in {1, 3, 5, if (g.dailyTarget > 0) g.dailyTarget, 0})

@@ -49,7 +49,7 @@ class _RoomAtmosphereState extends State<RoomAtmosphere>
     // Tests and off-screen previews must settle; accessibility settings win.
     final binding = WidgetsBinding.instance.runtimeType.toString();
     final enabled = widget.animate &&
-        TickerMode.of(context) &&
+        TickerMode.valuesOf(context).enabled &&
         !MediaQuery.disableAnimationsOf(context) &&
         !binding.contains('TestWidgetsFlutterBinding');
     if (enabled && !_motion.isAnimating) {

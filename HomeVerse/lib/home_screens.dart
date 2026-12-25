@@ -3,6 +3,7 @@ import 'dream_house.dart';
 import 'play.dart';
 import 'adventure.dart';
 import 'adventure_screen.dart';
+import 'calendar_screen.dart' show CalendarPreview;
 import 'habits.dart';
 import 'package:flutter/material.dart';
 import 'game.dart';
@@ -84,7 +85,7 @@ class HomeScreen extends StatelessWidget {
             Expanded(
                 child: next == null
                     ? Text(target == 0 ? 'Pick your real-life adventures'
-                        : 'All done! Explore your rewards',
+                        : 'No pending activities. Explore rewards',
                         style: const TextStyle(color: forest, fontWeight: FontWeight.w800))
                     : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(adventure(next.routine),
@@ -107,6 +108,7 @@ class HomeScreen extends StatelessWidget {
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900))))
           ])),
       HouseWorld(c),
+      CalendarPreview(c, now),
       if (g.mansionUnlocked) DreamHouseBanner(c),
       JourneyPreview(c),
       MatchBanner(c),

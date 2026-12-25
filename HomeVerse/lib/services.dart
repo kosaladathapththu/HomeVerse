@@ -123,8 +123,9 @@ class ReminderService {
               notificationId(owner, "service-${a['id']}")
           };
           for (final a in active) {
-            if (a.id != null && !current.contains(a.id))
+            if (a.id != null && !current.contains(a.id)) {
               await plugin.cancel(a.id!);
+            }
           }
         } catch (e) {
           debugPrint('Active reminders unavailable: $e');

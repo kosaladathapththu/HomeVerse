@@ -335,10 +335,11 @@ class _HouseWorldState extends State<HouseWorld> {
     final room = rooms[index];
     final now = DateTime.now();
     final scheduled = game.habits.scheduled(game, now);
-    final tasks = scheduled.where((r) => r.room == id);
+    final tasks = scheduled.where((r) =>
+        r.room == id && !['na', 'skipped'].contains(game.habits.state(r, now)));
     final pending = <String, int>{};
     for (final task in scheduled) {
-      if (!game.habits.done(task, now) && game.habits.state(task, now) != 'na') {
+      if (game.habits.reminderTime(task, now) != null) {
         pending.update(task.room, (n) => n + 1, ifAbsent: () => 1);
       }
     }
@@ -399,7 +400,7 @@ class _HouseWorldState extends State<HouseWorld> {
                           right: 12,
                           top: 12,
                           child: Tag(
-                              remaining == 0 ? 'ALL DONE' : '$remaining LEFT',
+                              remaining == 0 ? 'NO TASKS LEFT' : '$remaining LEFT',
                               icon: remaining == 0
                                   ? Icons.check_circle_rounded
                                   : Icons.bolt_rounded,
@@ -431,7 +432,7 @@ class _HouseWorldState extends State<HouseWorld> {
                             tasks.isEmpty
                                 ? '${game.health(id)}% room care'
                                 : remaining == 0
-                                    ? 'All activities complete'
+                                    ? 'No pending activities'
                                     : '$remaining of ${tasks.length} left today',
                             style: const TextStyle(
                                 color: muted,
@@ -605,17 +606,21 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
       final before = c.game.habits.done(r, DateTime.now());
       await objectDetails(context, c, r);
       if (!mounted || before || !c.game.habits.done(r, DateTime.now()) ||
-          MediaQuery.disableAnimationsOf(context)) return;
+          MediaQuery.disableAnimationsOf(context)) {
+        return;
+      }
       setState(() => pose = 'reach');
       await Future<void>.delayed(const Duration(milliseconds: 260));
       if (!mounted) return;
       setState(() => pose = 'win');
       await Future<void>.delayed(const Duration(milliseconds: 700));
     } finally {
-      if (mounted) setState(() {
-        pose = null;
-        approaching = false;
-      });
+      if (mounted) {
+        setState(() {
+          pose = null;
+          approaching = false;
+        });
+      }
     }
   }
 

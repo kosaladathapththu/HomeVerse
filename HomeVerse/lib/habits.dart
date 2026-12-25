@@ -458,8 +458,11 @@ class HabitProgress {
   }
 
   (int, int) goal(GameState g, DateTime now) {
-    final tasks =
-        scheduled(g, now).where((r) => state(r, now) != 'na').toList();
+    // Skipped and non-applicable activities are not required for today's goal.
+    // Neither status counts as completion or awards activity XP.
+    final tasks = scheduled(g, now)
+        .where((r) => !['na', 'skipped'].contains(state(r, now)))
+        .toList();
     final target = g.dailyTarget == 0
         ? tasks.length
         : g.dailyTarget.clamp(0, tasks.length);

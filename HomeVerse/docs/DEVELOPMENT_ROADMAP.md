@@ -24,3 +24,19 @@ Verification: scene period and collectible prize mapping tests added. Flutter co
 - Additional chapter experiences and mini-game improvements.
 - Implement validated versioned backup and restore, excluding credentials and reviewing photo handling.
 - Test all existing and new flows, accessibility, Android release build and browser compatibility.
+
+## Batch 3: daily-life usability and stabilization
+Existing changes on the branch include the compact Today dashboard, custom
+calendar with attendance tracking, routine and calendar reminders, redesigned
+room editor, profile passport and categorized albums.
+
+Follow-up: remove four reported analyzer notices; exclude skipped activities
+from daily goal and room counts without granting completion rewards; add a
+calendar shortcut on Home. No database schema change.
+
+The user's local baseline before this follow-up passed 82 tests. A new
+regression test for skipped activities is included; analysis, tests and Android
+verification of this follow-up must be run locally.
+
+Still to do: physical-device verification (including name changes and reminder
+delivery), additional visual polish, safe backup/restore and optional sync.

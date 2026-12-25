@@ -32,6 +32,26 @@ void main() {
     expect(restored.reminderTime(task, monday.add(const Duration(days: 1))),
         isNotNull);
   });
+  test('skipping reduces today’s goal but never completes a task', () {
+    final h = game.habits;
+    final other = Responsibility(
+        id: 'desk', name: 'Tidy desk', room: task.room,
+        start: dayKey(monday));
+    h.definitions.add(other);
+    final xp = game.xp;
+    final coins = game.coins;
+    expect(h.goal(game, monday), (0, 2));
+    h.mark(task, 'skipped', monday);
+    expect(h.goal(game, monday), (0, 1));
+    expect(h.done(task, monday), isFalse);
+    expect(h.chest(game, monday), isFalse);
+    expect(game.xp, xp);
+    expect(game.coins, coins);
+    h.mark(other, 'na', monday);
+    expect(h.goal(game, monday), (0, 0));
+    expect(h.chest(game, monday), isFalse);
+    expect(h.goal(game, monday.add(const Duration(days: 1))), (0, 2));
+  });
   test('daily reminder preferences survive reload and respect task status', () {
     game.notifications = true;
     expect(game.routineAlerts(monday), isEmpty);
