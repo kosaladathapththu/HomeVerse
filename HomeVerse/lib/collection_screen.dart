@@ -39,15 +39,7 @@ class CollectionTile extends StatelessWidget {
           Expanded(
               child: Stack(alignment: Alignment.center, children: [
             Positioned.fill(
-                child: Image.asset(
-                    'assets/art/${[
-                      'first_bloom',
-                      'cozy_fern',
-                      'homeverse_cottage',
-                      'habit_avatar_green',
-                      'play_cat',
-                      'topiary'
-                    ][t.index]}.png',
+                child: Image.asset('assets/art/${t.artwork}.png',
                     fit: BoxFit.contain,
                     cacheWidth: 240,
                     color: open ? null : muted.withValues(alpha: .42),
@@ -100,36 +92,48 @@ class _GiftDecoration extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
       animation: c,
       builder: (context, _) {
-    final item = itemById(itemId);
-    final available = c.game.available(itemId);
-    return GameCard(
-        color: sunCard,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            SizedBox.square(dimension: 72, child: artPiece(item.art)),
-            const SizedBox(width: 12),
-            Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        final item = itemById(itemId);
+        final available = c.game.available(itemId);
+        return GameCard(
+            color: sunCard,
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-              const Text('Your collectible reward',
-                  style: TextStyle(color: forest, fontWeight: FontWeight.w800)),
-              Text(item.name, style: Theme.of(context).textTheme.titleLarge),
-              Text(available > 0
-                  ? '$available ready to place in your home'
-                  : 'Your reward is already placed or in use.',
-                  style: const TextStyle(color: muted)),
-            ])),
-          ]),
-          const SizedBox(height: 10),
-          GameButton(available > 0 ? 'Decorate with my reward' : 'View my rooms',
-              icon: Icons.chair_rounded,
-              color: gold,
-              onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => Scaffold(
-                      appBar: AppBar(title: const Text('Use my reward')),
-                      body: BuilderScreen(c,
-                          initialItem: available > 0 ? itemId : null))))),
-        ]));
+                  Row(children: [
+                    SizedBox.square(dimension: 72, child: artPiece(item.art)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          const Text('Your collectible reward',
+                              style: TextStyle(
+                                  color: forest, fontWeight: FontWeight.w800)),
+                          Text(item.name,
+                              style: Theme.of(context).textTheme.titleLarge),
+                          Text(
+                              available > 0
+                                  ? '$available ready to place in your home'
+                                  : 'Your reward is already placed or in use.',
+                              style: const TextStyle(color: muted)),
+                        ])),
+                  ]),
+                  const SizedBox(height: 10),
+                  GameButton(
+                      available > 0
+                          ? 'Decorate with my reward'
+                          : 'View my rooms',
+                      icon: Icons.chair_rounded,
+                      color: gold,
+                      onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                              builder: (_) => Scaffold(
+                                  appBar: AppBar(
+                                      title: const Text('Use my reward')),
+                                  body: BuilderScreen(c,
+                                      initialItem:
+                                          available > 0 ? itemId : null))))),
+                ]));
       });
 }
 
@@ -164,8 +168,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
       if (prize) {
         await widget.c.celebrate();
         if (mounted) {
-          burst(context, 'Treasure unlocked!\n+20 XP  +30 coins', chest: true,
-              cat: t == Treasure.cat);
+          burst(context, 'Treasure unlocked!\n+20 XP  +30 coins',
+              chest: true, cat: t == Treasure.cat);
         }
       }
     } catch (e) {
@@ -365,33 +369,39 @@ class _CollectionScreenState extends State<CollectionScreen> {
         ]))
       ]));
   List<Widget> puzzle(CollectionGame a) {
-    final cottage = t == Treasure.cottage,
+    final cottage = t == Treasure.cottage || t.lights != null,
         cat = t == Treasure.cat,
-        outfit = t == Treasure.outfit;
+        outfit = t == Treasure.outfit || t.order != null;
     final n = cottage
         ? 3
         : outfit
             ? 2
             : 4;
-    const cloth = ['🌹 Rose', '⭐ Gold', '💧 Blue', '🌿 Mint'];
+    final cloth = t.labels.isNotEmpty
+        ? t.labels
+        : const ['🌹 Rose', '⭐ Gold', '💧 Blue', '🌿 Mint'];
     return [
       Text(
-          switch (t) {
-            Treasure.cottage =>
-              'Light all nine windows. Each switch flips its window and the windows directly above, below and beside it.',
-            Treasure.outfit =>
-              'Arrange four patches. Gold goes last. Rose comes immediately before Mint. Blue is earlier than Rose.',
-            Treasure.cat =>
-              'Collect both fish and reach the house in 10 moves. Tap an adjacent tile to walk. Avoid rocks.',
-            _ =>
-              'Plant four trees so no two share a row, column or diagonal. Tap again to remove a tree.'
-          },
+          t.lights != null
+              ? '${t.clue} Each tap flips that tile and its horizontal and vertical neighbors.'
+              : t.order != null
+                  ? t.clue
+                  : switch (t) {
+                      Treasure.cottage =>
+                        'Light all nine windows. Each switch flips its window and the windows directly above, below and beside it.',
+                      Treasure.outfit =>
+                        'Arrange four patches. Gold goes last. Rose comes immediately before Mint. Blue is earlier than Rose.',
+                      Treasure.cat =>
+                        'Collect both fish and reach the house in 10 moves. Tap an adjacent tile to walk. Avoid rocks.',
+                      _ =>
+                        'Plant four trees so no two share a row, column or diagonal. Tap again to remove a tree.'
+                    },
           style: const TextStyle(fontSize: 16, height: 1.35)),
       const SizedBox(height: 14),
       if (outfit)
         Text(
             a.board == 0
-                ? 'Choose your first patch'
+                ? (t.order != null ? 'Tap in order' : 'Choose your first patch')
                 : a.board
                     .toString()
                     .split('')
@@ -401,7 +411,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
       if (cat)
         Text(
             'Fish  ${(a.board & 16 != 0 ? 1 : 0) + (a.board & 32 != 0 ? 1 : 0)}/2'),
-      if (cottage)
+      if (t.item != null)
+        Center(child: Image.asset('assets/art/${t.artwork}.png', height: 74))
+      else if (cottage)
         const Center(
             child: Icon(Icons.roofing_rounded, size: 54, color: coralDeep)),
       GameCard(
@@ -420,7 +432,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     final used =
                         outfit && a.board.toString().contains('${i + 1}');
                     final symbol = cottage
-                        ? (on ? '✨' : '＋')
+                        ? (on ? (t == Treasure.hedge ? '🌿' : '✨') : '＋')
                         : outfit
                             ? cloth[i]
                             : cat

@@ -11,10 +11,68 @@ enum Treasure {
   cat('Companion cat', 'Reach level 10', 'Lead the cat home',
       'Cat follows your avatar'),
   garden('Garden expansion', 'Reach level 15', 'Plan the orchard',
-      'New garden room');
+      'New garden room'),
+  herbs('Kitchen garden', 'Complete 30 activities', 'Sort the herbs',
+      'Kitchen herbs',
+      item: 'herbs',
+      order: 2413,
+      clue: 'Mint comes first. Basil is last. Thyme comes before Sage.',
+      labels: ['Sage', 'Mint', 'Basil', 'Thyme'],
+      activities: 30),
+  lamp('Starry lamp', 'Reach level 20', 'Light the corners', 'Floor lamp',
+      item: 'floorlamp',
+      level: 20,
+      lights: 325,
+      clue: 'Light only the four corners.'),
+  shelf('Story shelf', 'Complete 45 activities', 'Order the books', 'Bookshelf',
+      item: 'shelf',
+      order: 4321,
+      clue: 'Night comes first. Dawn comes last. Dusk comes before Noon.',
+      labels: ['Dawn', 'Noon', 'Dusk', 'Night'],
+      activities: 45),
+  hedge('Secret hedge', 'Reach level 25', 'Shape the hedge', 'Box hedge',
+      item: 'hedge',
+      level: 25,
+      lights: 170,
+      clue:
+          'Grow a hedge in the middle tile of each outside edge. Leave the center and corners empty.'),
+  bench(
+      'Picnic bench', 'Complete 60 activities', 'Pack a picnic', 'Garden bench',
+      item: 'bench',
+      order: 1342,
+      clue:
+          'Pack the mat first and the pie last. Put the cups immediately after the fruit.',
+      labels: ['Mat', 'Pie', 'Fruit', 'Cups'],
+      activities: 60),
+  mirror('Moon mirror', 'Reach level 30', 'Frame the mirror', 'Floor mirror',
+      item: 'mirror',
+      level: 30,
+      lights: 495,
+      clue: 'Light the outer frame. Leave only the center dark.');
 
   final String title, requirement, mission, prize;
-  const Treasure(this.title, this.requirement, this.mission, this.prize);
+  final String? item;
+  final int? order, lights, activities, level;
+  final String clue;
+  final List<String> labels;
+  const Treasure(this.title, this.requirement, this.mission, this.prize,
+      {this.item,
+      this.level,
+      this.order,
+      this.lights,
+      this.activities,
+      this.clue = '',
+      this.labels = const []});
+  String get artwork =>
+      item ??
+      const [
+        'first_bloom',
+        'cozy_fern',
+        'homeverse_cottage',
+        'habit_avatar_green',
+        'play_cat',
+        'topiary'
+      ][index];
   bool get plant => index < 2;
 
   /// Actual furniture granted by the existing first-win reward.
@@ -22,7 +80,7 @@ enum Treasure {
         Treasure.bloom => 'flowers',
         Treasure.fern => 'plant',
         Treasure.cottage => 'lantern',
-        _ => null,
+        _ => item,
       };
 }
 
@@ -70,6 +128,7 @@ class CollectionGame {
         Treasure.outfit => board == 3142,
         Treasure.cat => position == 15 && fed,
         Treasure.garden => orchardSolved,
+        _ => board == (kind.order ?? kind.lights),
       };
   bool get orchardSolved {
     final trees = [
@@ -152,6 +211,9 @@ class CollectionGame {
     }
     note = '';
     switch (kind) {
+      case Treasure.lamp:
+      case Treasure.hedge:
+      case Treasure.mirror:
       case Treasure.cottage:
         if (i >= 9) throw StateError('Invalid window');
         for (int j = 0; j < 9; j++) {
@@ -159,6 +221,9 @@ class CollectionGame {
             board ^= 1 << j;
           }
         }
+      case Treasure.herbs:
+      case Treasure.bench:
+      case Treasure.shelf:
       case Treasure.outfit:
         if (i >= 4) throw StateError('Invalid fabric');
         if (board.toString().contains('${i + 1}')) return;
@@ -200,9 +265,11 @@ extension CollectionPlay on GameState {
   void unlockAlbum() {
     final count = habits.history.length;
     for (final t in Treasure.values) {
-      final ready = t.index < 3
-          ? count >= [1, 7, 20][t.index]
-          : level >= (t.index - 2) * 5;
+      final ready = t.item != null
+          ? (t.activities != null ? count >= t.activities! : level >= t.level!)
+          : t.index < 3
+              ? count >= [1, 7, 20][t.index]
+              : level >= (t.index - 2) * 5;
       if (ready && habits.collectibles.add(t.title)) {
         if (t == Treasure.fern) awardFurniture('plant');
         if (t == Treasure.cottage) awardFurniture('shelf');
@@ -227,6 +294,12 @@ extension CollectionPlay on GameState {
     if (!a.won || !habits.bonuses.add('played:${t.name}')) return false;
     reward(20, 30);
     switch (t) {
+      case Treasure.herbs:
+      case Treasure.lamp:
+      case Treasure.shelf:
+      case Treasure.hedge:
+      case Treasure.bench:
+      case Treasure.mirror:
       case Treasure.bloom:
       case Treasure.fern:
       case Treasure.cottage:

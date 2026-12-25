@@ -1070,7 +1070,7 @@ class HabitRewards extends StatelessWidget {
                                     : () => claim(context))),
                       ])),
               SectionTitle(
-                  'Collectible album (${h.collectibles.length}/${entries.length})'),
+                  'Collectible album (${entries.where((t) => h.collectibles.contains(t.title)).length}/${entries.length})'),
               GridView.count(
                   crossAxisCount: 2,
                   shrinkWrap: true,
@@ -1085,18 +1085,22 @@ class HabitRewards extends StatelessWidget {
                   ]),
               GameButton(
                   h.bonuses.contains('album')
-                      ? 'Album reward collected'
-                      : 'Collect album completion reward',
+                      ? 'Original six reward collected'
+                      : 'Claim original six reward',
                   icon: Icons.auto_awesome_rounded,
                   color: gold,
                   onPressed: h.bonuses.contains('album') ||
-                          h.collectibles.length < 6
+                          !entries
+                              .take(6)
+                              .every((t) => h.collectibles.contains(t.title))
                       ? null
                       : () async {
                           try {
                             bool won = false;
                             await c.change((g) {
-                              if (g.habits.collectibles.length >= 6 &&
+                              if (entries.take(6).every((t) => g
+                                      .habits.collectibles
+                                      .contains(t.title)) &&
                                   g.habits.bonuses.add('album')) {
                                 g.reward(100, 100);
                                 g.gems += 5;
