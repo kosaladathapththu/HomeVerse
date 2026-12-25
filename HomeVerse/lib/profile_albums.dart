@@ -34,6 +34,9 @@ List<ProfileAlbum> profileAlbums(GameState g) {
   AlbumEntry treasure(Treasure t, String art) => AlbumEntry(
       t.title, g.habits.collectibles.contains(t.title), t.requirement,
       image: 'assets/art/$art.png', mission: t);
+  final chests = g.habits.bonuses.where((key) => key.endsWith(':chest')).length;
+  final weekly =
+      g.habits.bonuses.where((key) => key.endsWith(':weekly')).length;
   return [
     ProfileAlbum('Plants', mintCard, Icons.eco_rounded, [
       treasure(Treasure.bloom, 'first_bloom'),
@@ -79,6 +82,53 @@ List<ProfileAlbum> profileAlbums(GameState g) {
         AlbumEntry('Level $level · ${itemById(id).name}',
             g.habits.bonuses.contains('milestone:$level'), 'Reach level $level',
             image: 'assets/art/${itemById(id).art}.png')
+    ]),
+    ProfileAlbum('Appliances', skyCard, Icons.kitchen_rounded,
+        inventory({'Appliances'})),
+    ProfileAlbum('Room Match', sunCard, Icons.extension_rounded, [
+      for (final room in roomTypes)
+        AlbumEntry(room, (g.matchStars[room] ?? 0) > 0,
+            'Win the $room stage in Room Match',
+            image: roomAsset(room))
+    ]),
+    ProfileAlbum('Routine Stars', mintCard, Icons.wb_sunny_rounded, [
+      for (final (routine, art) in const [
+        ('Morning', 'play_window_done'),
+        ('Leaving home', 'play_door_done'),
+        ('Evening', 'play_lamp_done')
+      ])
+        for (final target in const [1, 7, 30])
+          AlbumEntry(
+              '$routine · $target ${target == 1 ? "day" : "days"}',
+              g.habits.bonuses
+                      .where((key) => key.endsWith(':routine:$routine'))
+                      .length >=
+                  target,
+              'Finish the $routine routine on $target ${target == 1 ? "day" : "days"}',
+              image: 'assets/art/$art.png')
+    ]),
+    ProfileAlbum('Collection Victories', lavenderCard, Icons.stars_rounded, [
+      for (final t in Treasure.values)
+        AlbumEntry(t.title, g.earned(t), 'Win the mission “${t.mission}”',
+            image: 'assets/art/${[
+              'first_bloom',
+              'cozy_fern',
+              'homeverse_cottage',
+              'habit_avatar_green',
+              'play_cat_done',
+              'topiary'
+            ][t.index]}.png',
+            mission: t)
+    ]),
+    ProfileAlbum('Chests & Gifts', sunCard, Icons.redeem_rounded, [
+      for (final target in const [1, 7, 30, 100])
+        AlbumEntry('$target daily ${target == 1 ? "chest" : "chests"}',
+            chests >= target, 'Open daily chests · $chests/$target',
+            image: 'assets/art/play_chest_done.png'),
+      for (final target in const [1, 4, 12])
+        AlbumEntry('$target weekly ${target == 1 ? "gift" : "gifts"}',
+            weekly >= target, 'Claim weekly garden gifts · $weekly/$target',
+            image: 'assets/art/flowers.png')
     ])
   ];
 }

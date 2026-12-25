@@ -73,7 +73,12 @@ void main() {
       'Home Building',
       'Pets',
       'Trophies',
-      'Special Rewards'
+      'Special Rewards',
+      'Appliances',
+      'Room Match',
+      'Routine Stars',
+      'Collection Victories',
+      'Chests & Gifts'
     ]);
     expect(albums.every((a) => a.entries.isNotEmpty), isTrue);
     expect(albums[3].unlocked, 1);
@@ -83,6 +88,16 @@ void main() {
     expect(jsonEncode(game.toJson()), before);
     game.habits.bonuses.add('played:cat');
     expect(profileAlbums(game)[4].unlocked, 2);
+    game.owned['washer'] = 1;
+    game.matchStars['Bedroom'] = 3;
+    game.habits.bonuses.addAll([
+      '2026-12-01:routine:Morning',
+      '2026-12-01:chest',
+      '2026-12-01:weekly'
+    ]);
+    final saved = GameState.fromJson(jsonDecode(jsonEncode(game.toJson())));
+    expect(profileAlbums(saved).skip(7).map((album) => album.unlocked),
+        [1, 1, 1, 1, 2]);
   });
   testWidgets('profile opens a locked album on mobile', (tester) async {
     tester.view.physicalSize = const Size(360, 800);
