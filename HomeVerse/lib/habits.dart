@@ -442,6 +442,10 @@ class HabitProgress {
     return true;
   }
 
+  void awardCalendar(GameState g, String key, DateTime now) {
+    _bonus(g, 'calendar:$key', 20, 0, now);
+  }
+
   void _award(GameState g, String id, int xp, int coins, DateTime now) {
     transactions.add({'id': id, 'date': dayKey(now), 'xp': xp, 'coins': coins});
     g.reward(xp, coins);

@@ -2,6 +2,7 @@ import 'dart:math';
 import 'placement.dart';
 import 'habits.dart';
 part 'collection.dart';
+part 'personal_calendar.dart';
 
 String dayKey([DateTime? date]) {
   final d = date ?? DateTime.now();
@@ -170,6 +171,18 @@ class GameState {
   Iterable<({DateTime when, String title, String body, String id})>
       routineAlerts(DateTime date) sync* {
     if (!notifications) return;
+    for (final occurrence in calendar.agenda(date, dateOnly(date))) {
+      if (occurrence.item.reminder &&
+          occurrence.active &&
+          !habits.quiet(occurrence.when)) {
+        yield (
+          when: occurrence.when,
+          title: occurrence.item.name,
+          body: occurrence.item.category,
+          id: 'calendar-${occurrence.key}'
+        );
+      }
+    }
     final tasks = habits.scheduled(this, date);
     final individual = <(String, DateTime)>[];
     for (final r in tasks.where(reminds)) {
@@ -244,6 +257,7 @@ class GameState {
   bool catFollows = false;
   final Map<String, int> matchStars = {};
   final Map<String, String> matchDays = {};
+  PersonalCalendar calendar = PersonalCalendar();
   HabitProgress habits = HabitProgress();
   String name,
       homeName,
@@ -344,10 +358,12 @@ class GameState {
     ..matchStars.addAll((j['matchStars'] as Map? ?? {})
         .map((k, v) => MapEntry(k.toString(), asInt(v))))
     ..matchDays.addAll(Map<String, String>.from(j['matchDays'] ?? {}))
+    ..calendar = PersonalCalendar.fromJson(j['calendar'] ?? {})
     ..habits =
         HabitProgress.fromJson(Map<String, dynamic>.from(j['habits'] ?? {}))
     ..unlockAlbum();
   Map<String, dynamic> toJson() => {
+        'calendar': calendar.toJson(),
         'habits': habits.toJson(),
         'activities': {
           for (final e in activities.entries) e.key.name: e.value.toJson()

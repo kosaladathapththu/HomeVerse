@@ -512,6 +512,8 @@ void main() {
       await tap(find.text('Remind Later'));
       expect(g.habits.deferred, hasLength(1));
     }
+    await tester.drag(find.byType(ListView).first, const Offset(0, 800));
+    await tester.pumpAndSettle();
     await tap(find.text('Away'));
     await tap(find.text('Safety checks'));
     await tap(find.text('Check'));

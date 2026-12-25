@@ -1,3 +1,4 @@
+import 'calendar_screen.dart' show CalendarPreview;
 import 'adventure.dart' show dayGreeting;
 import 'play.dart';
 import 'world.dart' show HabitObjectSprite;
@@ -510,6 +511,7 @@ class _HabitDashboardState extends State<HabitDashboard>
                     Progress(target == 0 ? 0 : (count / target).clamp(0, 1),
                         height: 8)
                   ])),
+          CalendarPreview(c, now),
           Wrap(spacing: 8, children: [
             FilterChip(
                 selected: safetyOnly,
