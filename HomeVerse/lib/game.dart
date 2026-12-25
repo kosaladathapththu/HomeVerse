@@ -602,7 +602,8 @@ class GameState {
     habits.recordPlan(this, now);
     if (notifications && !habits.quiet(now)) {
       for (final r in habits.scheduled(this, now).where(reminds)) {
-        final when=habits.reminderTime(r,now); if(when!=null&&!when.isAfter(now)){
+        final when = habits.reminderTime(r, now);
+        if (when != null && !when.isAfter(now)) {
           addAlert(adventure(r.routine), r.name,
               kind: 'routine', unique: 'habit-${habits.key(r, now)}');
         }

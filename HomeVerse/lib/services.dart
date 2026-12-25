@@ -82,7 +82,8 @@ class ReminderService {
     for (var day = 0; day < 7; day++) {
       final date = DateTime(now.year, now.month, now.day + day);
       for (final r in g.habits.scheduled(g, date).where(g.reminds)) {
-        final when=g.habits.reminderTime(r,date); if(when==null||!when.isAfter(now)||g.habits.quiet(when)){
+        final when = g.habits.reminderTime(r, date);
+        if (when == null || !when.isAfter(now) || g.habits.quiet(when)) {
           continue;
         }
         try {

@@ -286,7 +286,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
         theme: homeTheme(), home: Scaffold(body: HabitDashboard(c))));
     await tester.pumpAndSettle();
-    expect(find.text('Your daily rhythm'), findsOneWidget);
+    expect(find.textContaining('Good '), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(
         MaterialApp(theme: homeTheme(), home: ResponsibilityForm(c)));

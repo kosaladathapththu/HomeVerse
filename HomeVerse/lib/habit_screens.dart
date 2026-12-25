@@ -66,7 +66,9 @@ Future<void> objectDetails(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                     Center(
-                        child: SizedBox(height: 90, width: 120,
+                        child: SizedBox(
+                            height: 90,
+                            width: 120,
                             child: HabitObjectSprite(r, state))),
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 6, children: [
@@ -184,10 +186,25 @@ Future<void> objectDetails(
     toast(context, 'A new day has started. Check again for today.');
     return;
   }
+  await _saveAction(context, c, r, choice, now);
+}
+
+Future<void> _saveAction(BuildContext context, GameController c,
+    Responsibility r, String choice, DateTime now) async {
+  final later = now.add(const Duration(minutes: 15));
+  if (choice == 'later' && dayKey(later) != dayKey(now)) {
+    toast(context, 'Less than 15 minutes left today.');
+    return;
+  }
   var earned = false;
   try {
     await c.change((g) {
-      if (choice == 'confirmed') {
+      if (dayKey() != dayKey(now))
+        throw StateError('Today changed. Please try again.');
+      if (choice == 'later') {
+        g.habits.mark(r, 'unknown', now);
+        g.habits.deferred[g.habits.key(r, now)] = later.toIso8601String();
+      } else if (choice == 'confirmed') {
         earned = g.habits.complete(g, r, DateTime.now());
       } else {
         g.habits.mark(r, choice, DateTime.now());
@@ -199,7 +216,14 @@ Future<void> objectDetails(
         burst(context, 'Nice work!  +${r.xp} XP   +${r.coins} coins',
             cat: c.game.catFollows);
       } else {
-        toast(context, 'Your observation was saved.');
+        toast(
+            context,
+            switch (choice) {
+              'later' => 'Back on Today in 15 minutes.',
+              'skipped' => 'Skipped for today.',
+              'na' => 'Marked not applicable today.',
+              _ => 'Your observation was saved.'
+            });
       }
     }
   } catch (e) {
@@ -237,7 +261,7 @@ class HabitDashboard extends StatefulWidget {
 }
 
 class _HabitDashboardState extends State<HabitDashboard> {
-  String filter = 'All';
+  bool expanded = false;
   void open(Widget page) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
@@ -252,13 +276,52 @@ class _HabitDashboardState extends State<HabitDashboard> {
             r.recurrence == 'Optional' &&
             g.roomById(r.room) != null);
         final done = tasks.where((r) => h.done(r, now)).length;
-        final visible = [...tasks, ...optional]
-            .where((r) => filter == 'All' || r.routine == filter)
-            .toList();
+
+        final routine = now.hour < 10
+            ? 'Morning'
+            : now.hour < 17
+                ? 'Leaving home'
+                : 'Evening';
+        final greeting = now.hour < 12
+            ? 'Good morning'
+            : now.hour < 17
+                ? 'Good afternoon'
+                : 'Good evening';
+        final all = [...tasks, ...optional];
+        bool waiting(Responsibility r) =>
+            h.deferred.containsKey(h.key(r, now)) &&
+            (h.reminderTime(r, now)?.isAfter(now) ?? false);
+        int rank(Responsibility r) {
+          if (h.reminderTime(r, now) == null || waiting(r)) return 100;
+          if (h.deferred.containsKey(h.key(r, now))) return -1;
+          return (r.recurrence == 'Optional' ? 20 : 0) +
+              (r.routine == routine
+                  ? 0
+                  : r.routine == 'Anytime'
+                      ? 5
+                      : 10) +
+              (r.requiresCheck
+                  ? 0
+                  : r.priority == 'High'
+                      ? 1
+                      : r.priority == 'Low'
+                          ? 3
+                          : 2);
+        }
+
+        all.sort((a, b) {
+          final order = rank(a).compareTo(rank(b));
+          return order != 0 ? order : a.time.compareTo(b.time);
+        });
+        final pending = all.where((r) => rank(r) < 100);
+        final next = pending.firstOrNull;
+        final visible = expanded ? all : pending.take(3);
         return ScreenBody([
-          const PageTitle('Your daily rhythm',
-              'Quick Check - Tap an object after doing it in real life.',
-              icon: Icons.wb_sunny_rounded, color: gold),
+          PageTitle(greeting, '$routine routine',
+              icon: now.hour >= 17
+                  ? Icons.nights_stay_rounded
+                  : Icons.wb_sunny_rounded,
+              color: gold),
           GameCard(
               gradient: const LinearGradient(
                   begin: Alignment.topLeft,
@@ -277,8 +340,7 @@ class _HabitDashboardState extends State<HabitDashboard> {
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                            Text(
-                                '$done / ${tasks.length} responsibilities completed',
+                            Text('$done / ${tasks.length} done today',
                                 style: Theme.of(context).textTheme.titleMedium),
                             const SizedBox(height: 3),
                             Text(levelTitle(g.level),
@@ -303,157 +365,30 @@ class _HabitDashboardState extends State<HabitDashboard> {
                           solid: true)
                     ]),
                   ])),
-          Row(children: [
-            for (final (i, routine) in routineNames.take(3).indexed) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(child: Builder(builder: (_) {
-                final selected =
-                    tasks.where((r) => r.routine == routine).toList();
-                final rDone = selected.where((r) => h.done(r, now)).length;
-                final active = filter == routine;
-                final color = i == 0
-                    ? gold
-                    : i == 1
-                        ? purple
-                        : green;
-                return GameCard(
-                    onTap: () =>
-                        setState(() => filter = active ? 'All' : routine),
-                    color: active
-                        ? Color.lerp(Colors.white, color, .22)!
-                        : Colors.white,
-                    borderColor: active ? color : cardBorder,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
-                    radius: 18,
-                    lip: 3,
-                    child: Column(children: [
-                      Icon(
-                          i == 0
-                              ? Icons.wb_twilight_rounded
-                              : i == 1
-                                  ? Icons.door_front_door_rounded
-                                  : Icons.nightlight_round,
-                          color: color == gold ? goldDeep : color,
-                          size: 20),
-                      const SizedBox(height: 4),
-                      Text(adventure(routine),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                              color: ink)),
-                      const SizedBox(height: 4),
-                      Text('$rDone/${selected.length}',
-                          style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
-                              color: forest)),
-                      const SizedBox(height: 5),
-                      Progress(selected.isEmpty ? 0 : rDone / selected.length,
-                          color: color, height: 7),
-                    ]));
-              }))
-            ]
-          ]),
-          SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                for (final routine in ['All', ...routineNames])
-                  Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                          label: Text(adventure(routine)),
-                          selected: filter == routine,
-                          onSelected: (_) => setState(() => filter = routine))),
-              ])),
-          if (filter == 'Leaving home')
-            const GameCard(
+          if (next != null)
+            GameCard(
                 color: sunCard,
-                borderColor: gold,
+                onTap: () => objectDetails(context, c, next),
                 child: Row(children: [
-                  IconMedallion(Icons.shield_rounded,
-                      color: gold, iconColor: forestDeep, size: 38),
-                  SizedBox(width: 10),
+                  IconMedallion(objectIcon(next.object),
+                      color: gold, iconColor: forestDeep, size: 42),
+                  const SizedBox(width: 12),
                   Expanded(
-                      child: Text(
-                          'Confirm each observation after checking your real home. HomeVerse is a reminder tool, not a home safety monitoring system.',
-                          style: TextStyle(
-                              color: ink,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600)))
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                        Text('Up next · ${next.time}',
+                            style: const TextStyle(
+                                color: forest, fontWeight: FontWeight.w700)),
+                        Text(next.name,
+                            style: Theme.of(context).textTheme.titleMedium)
+                      ])),
+                  const Icon(Icons.chevron_right_rounded)
                 ])),
-          if (tasks.isEmpty)
-            EmptyState('Ready to build your rhythm?',
-                'Choose the responsibilities and objects that exist in your home to begin.',
-                icon: Icons.tune_rounded,
-                action: GameButton('Choose responsibilities',
-                    icon: Icons.tune_rounded,
-                    color: gold,
-                    compact: true,
-                    onPressed: () => open(ResponsibilitySetup(c))))
-          else if (visible.isEmpty)
-            const EmptyState('Nothing in this routine',
-                'Try another routine filter or add a custom activity.',
-                icon: Icons.filter_alt_off_rounded),
-          for (final r in visible)
-            Builder(builder: (_) {
-              final st = h.state(r, now);
-              final isDone = st == 'confirmed';
-              return GameCard(
-                  onTap: () => objectDetails(context, c, r),
-                  color: isDone ? const Color(0xffe7f7e3) : Colors.white,
-                  borderColor:
-                      isDone ? green.withValues(alpha: .5) : cardBorder,
-                  padding: const EdgeInsets.all(12),
-                  lip: 3.5,
-                  child: Row(children: [
-                    SizedBox.square(
-                        dimension: 58, child: HabitObjectSprite(r, st)),
-                    const SizedBox(width: 11),
-                    Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                          Text(r.name,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 15,
-                                  color: ink,
-                                  decoration: isDone
-                                      ? TextDecoration.lineThrough
-                                      : null)),
-                          const SizedBox(height: 3),
-                          Text('${g.roomName(r.room)} · ${r.time}',
-                              style: const TextStyle(
-                                  color: muted,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 5),
-                          Wrap(spacing: 6, runSpacing: 4, children: [
-                            Tag(_stateLabel(st),
-                                color: _stateColor(st),
-                                icon: isDone
-                                    ? Icons.check_circle_rounded
-                                    : Icons.touch_app_rounded),
-                            if (!isDone) Tag('+${r.xp} XP', color: purple)
-                          ])
-                        ])),
-                    const SizedBox(width: 6),
-                    Icon(
-                        isDone
-                            ? Icons.verified_rounded
-                            : Icons.chevron_right_rounded,
-                        color: isDone ? green : forest,
-                        size: 26),
-                  ]));
-            }),
           const SectionTitle('Manage routines & rewards'),
           Row(children: [
             Expanded(
-                child: GameButton('Setup list',
+                child: GameButton('Routines',
                     icon: Icons.tune_rounded,
                     compact: true,
                     color: green,
@@ -467,13 +402,113 @@ class _HabitDashboardState extends State<HabitDashboard> {
                     onPressed: () => open(ResponsibilityForm(c)))),
           ]),
           MenuTile(
-              title: 'Album, rewards & weekly challenge',
+              title: 'Rewards & album',
               subtitle: 'Open your chest and play collectible missions',
               icon: Icons.redeem_rounded,
               badgeColor: gold,
               iconColor: forestDeep,
               badge: tasks.isNotEmpty && done == tasks.length ? 'READY' : null,
               onTap: () => open(HabitRewards(c))),
+          SectionTitle(expanded ? 'All tasks' : '$routine routine'),
+          if (all.isNotEmpty)
+            TextButton.icon(
+                onPressed: () => setState(() => expanded = !expanded),
+                icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                label: Text(expanded ? 'Show fewer' : 'See all tasks')),
+          if (all.isEmpty)
+            EmptyState('Ready to build your rhythm?',
+                'Choose the responsibilities and objects that exist in your home to begin.',
+                icon: Icons.tune_rounded,
+                action: GameButton('Choose responsibilities',
+                    icon: Icons.tune_rounded,
+                    color: gold,
+                    compact: true,
+                    onPressed: () => open(ResponsibilitySetup(c))))
+          else if (visible.isEmpty)
+            const GameCard(
+                color: mintCard, child: Text('All caught up for now!')),
+          for (final r in visible)
+            Builder(builder: (_) {
+              final st = h.state(r, now);
+              final isDone = st == 'confirmed';
+              return GameCard(
+                  onTap: () => objectDetails(context, c, r),
+                  color: isDone ? const Color(0xffe7f7e3) : Colors.white,
+                  borderColor:
+                      isDone ? green.withValues(alpha: .5) : cardBorder,
+                  padding: const EdgeInsets.all(12),
+                  lip: 3.5,
+                  child: Column(children: [
+                    Row(children: [
+                      SizedBox.square(
+                          dimension: 58, child: HabitObjectSprite(r, st)),
+                      const SizedBox(width: 11),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(r.name,
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 15,
+                                    color: ink,
+                                    decoration: isDone
+                                        ? TextDecoration.lineThrough
+                                        : null)),
+                            const SizedBox(height: 3),
+                            Text('${g.roomName(r.room)} · ${r.time}',
+                                style: const TextStyle(
+                                    color: muted,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 5),
+                            Wrap(spacing: 6, runSpacing: 4, children: [
+                              Tag(
+                                  waiting(r)
+                                      ? 'LATER · ${TimeOfDay.fromDateTime(h.reminderTime(r, now)!).format(context)}'
+                                      : _stateLabel(st),
+                                  color: _stateColor(st),
+                                  icon: isDone
+                                      ? Icons.check_circle_rounded
+                                      : Icons.touch_app_rounded),
+                              if (!isDone) Tag('+${r.xp} XP', color: purple)
+                            ])
+                          ])),
+                      const SizedBox(width: 6),
+                      Icon(
+                          isDone
+                              ? Icons.verified_rounded
+                              : Icons.chevron_right_rounded,
+                          color: isDone ? green : forest,
+                          size: 26),
+                    ]),
+                    if (!isDone)
+                      Row(children: [
+                        FilledButton(
+                            onPressed: () => r.requiresCheck
+                                ? objectDetails(context, c, r)
+                                : _saveAction(context, c, r, 'confirmed', now),
+                            child: const Text('Done')),
+                        Expanded(
+                            child: TextButton(
+                                onPressed: () =>
+                                    _saveAction(context, c, r, 'later', now),
+                                child: const Text('Remind later'))),
+                        PopupMenuButton<String>(
+                            tooltip: 'More task actions',
+                            onSelected: (value) =>
+                                _saveAction(context, c, r, value, now),
+                            itemBuilder: (_) => const [
+                                  PopupMenuItem(
+                                      value: 'skipped',
+                                      child: Text('Skip today')),
+                                  PopupMenuItem(
+                                      value: 'na',
+                                      child: Text('Not applicable'))
+                                ])
+                      ])
+                  ]));
+            }),
           MenuTile(
               title: 'Habit statistics',
               subtitle: '7-day chart, rates & routine milestones',

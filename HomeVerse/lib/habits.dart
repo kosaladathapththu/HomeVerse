@@ -248,21 +248,25 @@ List<Responsibility> roomSuggestions(Map<String, dynamic> room) {
 class HabitProgress {
   final List<Responsibility> definitions;
   final Map<String, String> states;
-final Map<String,String> deferred;
-DateTime? reminderTime(Responsibility r,DateTime date){
-if(done(r,date)||['na','skipped'].contains(state(r,date)))return null;
-final later=deferred[key(r,date)];
-if(later!=null)return DateTime.tryParse(later);
-final parts=r.time.split(':');
-return DateTime(date.year,date.month,date.day,int.tryParse(parts.first)??9,int.tryParse(parts.last)??0);
-}
+  final Map<String, String> deferred;
+  DateTime? reminderTime(Responsibility r, DateTime date) {
+    if (done(r, date) || ['na', 'skipped'].contains(state(r, date)))
+      return null;
+    final later = deferred[key(r, date)];
+    if (later != null) return DateTime.tryParse(later);
+    final parts = r.time.split(':');
+    return DateTime(date.year, date.month, date.day,
+        int.tryParse(parts.first) ?? 9, int.tryParse(parts.last) ?? 0);
+  }
+
   final List<Map<String, dynamic>> history, transactions;
   final Set<String> bonuses, collectibles;
   final Map<String, List<Map<String, dynamic>>> plans;
   int quietStart, quietEnd;
   HabitProgress(
       {List<Responsibility>? definitions,
-      Map<String, String>? states, Map<String,String>? deferred,
+      Map<String, String>? states,
+      Map<String, String>? deferred,
       List<Map<String, dynamic>>? history,
       List<Map<String, dynamic>>? transactions,
       Set<String>? bonuses,
@@ -271,7 +275,8 @@ return DateTime(date.year,date.month,date.day,int.tryParse(parts.first)??9,int.t
       this.quietStart = 22,
       this.quietEnd = 7})
       : definitions = definitions ?? [],
-        deferred=deferred??{}, states = states ?? {},
+        deferred = deferred ?? {},
+        states = states ?? {},
         history = history ?? [],
         transactions = transactions ?? [],
         bonuses = bonuses ?? {},
@@ -279,7 +284,8 @@ return DateTime(date.year,date.month,date.day,int.tryParse(parts.first)??9,int.t
         plans = plans ?? {};
   factory HabitProgress.fromJson(Map<String, dynamic> j) => HabitProgress(
       definitions: maps(j['definitions']).map(Responsibility.fromJson).toList(),
-      deferred: Map<String,String>.from(j["deferred"]??{}), states: Map<String, String>.from(j['states'] ?? {}),
+      deferred: Map<String, String>.from(j["deferred"] ?? {}),
+      states: Map<String, String>.from(j['states'] ?? {}),
       history: maps(j['history']),
       transactions: maps(j['transactions']),
       bonuses: Set<String>.from(j['bonuses'] ?? []),
@@ -290,7 +296,8 @@ return DateTime(date.year,date.month,date.day,int.tryParse(parts.first)??9,int.t
       quietEnd: asInt(j['quietEnd'], 7));
   Map<String, dynamic> toJson() => {
         'definitions': definitions.map((r) => r.toJson()).toList(),
-        'states': states,'deferred':deferred,
+        'states': states,
+        'deferred': deferred,
         'history': history,
         'transactions': transactions,
         'bonuses': bonuses.toList(),
@@ -361,10 +368,11 @@ return DateTime(date.year,date.month,date.day,int.tryParse(parts.first)??9,int.t
       history.any((h) => h['key'] == key(r, now));
 
   void mark(Responsibility r, String value, DateTime now) {
-    if (!['unknown', 'na','skipped'].contains(value)) {
+    if (!['unknown', 'na', 'skipped'].contains(value)) {
       throw ArgumentError('Invalid state');
     }
-    deferred.remove(key(r,now)); states[key(r, now)] = value;
+    deferred.remove(key(r, now));
+    states[key(r, now)] = value;
   }
 
   bool complete(GameState g, Responsibility r, DateTime now) {
@@ -375,7 +383,8 @@ return DateTime(date.year,date.month,date.day,int.tryParse(parts.first)??9,int.t
       return false;
     }
     final occurrence = key(r, now);
-    deferred.remove(occurrence); states[occurrence] = 'confirmed';
+    deferred.remove(occurrence);
+    states[occurrence] = 'confirmed';
     if (done(r, now)) {
       history.firstWhere((e) => e['key'] == occurrence)['confirmedAt'] =
           now.toIso8601String();
