@@ -4,6 +4,16 @@ import 'package:homeverse/game.dart';
 import 'package:homeverse/placement.dart';
 
 void main() {
+  test('recent rewards keep order and counts across saves', () {
+    final game = GameState();
+    expect(game.recentRewards, isEmpty);
+    game.awardFurniture('plant');
+    game.awardFurniture('shelf');
+    game.awardFurniture('plant');
+    final saved = GameState.fromJson(jsonDecode(jsonEncode(game.toJson())));
+    expect(saved.recentRewards, ['plant', 'shelf']);
+    expect(saved.available('plant'), 3);
+  });
   test('walls and non finite placement are rejected', () {
     expect(clearFloor(double.nan, .5, []), isFalse);
     expect(clearFloor(-.1, .5, []), isFalse);

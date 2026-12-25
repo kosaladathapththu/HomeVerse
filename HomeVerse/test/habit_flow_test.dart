@@ -1,3 +1,4 @@
+import 'package:homeverse/home_screens.dart' show BuilderScreen, RoomCanvas;
 import 'package:homeverse/dream_house.dart';
 import 'dart:convert';
 import 'package:homeverse/main.dart' show HomeVerseApp;
@@ -272,6 +273,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.game.xp, 20);
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
+  testWidgets('mobile build zoom, placement, editing and themes',
+      (tester) async {
+    tester.view.physicalSize = const Size(375, 812);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final c = GameController(MemoryStore(), ReminderService());
+    c.game.createHome('Home', 'House', ['Bedroom']);
+    await tester.pumpWidget(MaterialApp(
+        theme: homeTheme(),
+        home: Scaffold(body: BuilderScreen(c, initialItem: 'bed'))));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    final camera = tester
+        .widget<InteractiveViewer>(find.byType(InteractiveViewer))
+        .transformationController!;
+    await tap(find.byTooltip('Zoom in'));
+    expect(camera.value.getMaxScaleOnAxis(), greaterThan(1));
+    await tap(find.byTooltip('Reset zoom'));
+    expect(camera.value.getMaxScaleOnAxis(), 1);
+    Future<void> place(Offset point) async {
+      final canvas = find.byType(RoomCanvas);
+      await tester.ensureVisible(canvas);
+      await tester.pumpAndSettle();
+      await tester.tapAt(tester.getTopLeft(canvas) +
+          floorPoint(tester.getSize(canvas), point));
+      await tester.pumpAndSettle();
+    }
+
+    await place(const Offset(.5, .5));
+    expect(c.game.placements, hasLength(1));
+    await tap(find.text('Rotate'));
+    expect(c.game.placements.single['rotation'], 1);
+    await tap(find.text('Move'));
+    await place(const Offset(.7, .7));
+    expect(c.game.placements.single['x'], .7);
+    await tap(find.text('Remove'));
+    expect(c.game.available('bed'), 1);
+    await tap(find.text('Meadow'));
+    expect(c.game.roomById(c.game.activeRoom)!['floor'], 3);
     await tester.pumpWidget(const SizedBox());
     c.dispose();
   });

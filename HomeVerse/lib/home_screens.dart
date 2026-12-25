@@ -1,3 +1,4 @@
+import 'placement.dart';
 import 'dream_house.dart';
 import 'play.dart';
 import 'adventure.dart';
@@ -597,11 +598,15 @@ class RoomCanvas extends StatefulWidget {
   final GameController c;
   final String roomId;
   final bool editable;
+  final bool targeting;
+  final String? movingId;
   final String? selected;
   final ValueChanged<String>? onSelect;
   final ValueChanged<(double, double)>? onPlace;
   const RoomCanvas(this.c, this.roomId,
       {this.editable = true,
+      this.targeting = false,
+      this.movingId,
       this.selected,
       this.onSelect,
       this.onPlace,
@@ -611,6 +616,19 @@ class RoomCanvas extends StatefulWidget {
 }
 
 class _RoomCanvasState extends State<RoomCanvas> {
+  final camera = TransformationController();
+  @override
+  void dispose() {
+    camera.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(RoomCanvas oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.roomId != widget.roomId) camera.value = Matrix4.identity();
+  }
+
   String? dragId;
   double? dragX, dragY;
   @override
@@ -634,7 +652,13 @@ class _RoomCanvasState extends State<RoomCanvas> {
                 );
               }
 
-              return Stack(children: [
+              final size = Size(w, h);
+              final obstacles = widget.targeting
+                  ? g.roomObstacles(widget.roomId)
+                  : const <Map<String, dynamic>>[];
+              bool free(double x, double y) =>
+                  clearFloor(x, y, obstacles, ignore: widget.movingId);
+              final scene = Stack(children: [
                 Positioned.fill(
                     child: RoomBackdrop(
                         type: r?['type']?.toString() ?? '',
@@ -645,7 +669,7 @@ class _RoomCanvasState extends State<RoomCanvas> {
                     top: 10,
                     child: Tag(r?['name']?.toString() ?? 'Room',
                         icon: Icons.home_rounded)),
-                if (widget.editable)
+                if (widget.editable && !widget.targeting)
                   Positioned.fill(
                       child: GestureDetector(
                           behavior: HitTestBehavior.translucent,
@@ -698,6 +722,7 @@ class _RoomCanvasState extends State<RoomCanvas> {
                                           .toDouble();
                                     })
                                 : null,
+                            onPanCancel: () => setState(() => dragId = null),
                             onPanEnd: widget.editable
                                 ? (d) async {
                                     final nx = dragX ?? x, ny = dragY ?? y;
@@ -720,7 +745,39 @@ class _RoomCanvasState extends State<RoomCanvas> {
                                 flipped: asInt(p['rotation']).isOdd)));
                   })
                 ],
-                if (items.isEmpty)
+                if (widget.targeting) ...[
+                  for (var x = 2; x <= 18; x += 4)
+                    for (var y = 2; y <= 18; y += 4)
+                      if (free(x / 20, y / 20))
+                        Positioned.fromRect(
+                            rect: Rect.fromCenter(
+                                center:
+                                    floorPoint(size, Offset(x / 20, y / 20)),
+                                width: 14,
+                                height: 14),
+                            child: const DecoratedBox(
+                                decoration: BoxDecoration(
+                                    color: green,
+                                    shape: BoxShape.circle,
+                                    border: Border.fromBorderSide(BorderSide(
+                                        color: Colors.white, width: 2))))),
+                  Positioned.fill(
+                      child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapUp: (d) {
+                            final point =
+                                floorCoordinates(size, d.localPosition);
+                            final x = snapFloor(point.dx),
+                                y = snapFloor(point.dy);
+                            if (free(x, y)) {
+                              widget.onPlace?.call((x, y));
+                              return;
+                            }
+                            toast(context,
+                                'Tap a green dot or another open floor tile.');
+                          }))
+                ],
+                if (items.isEmpty && !widget.targeting)
                   Positioned(
                       bottom: 16,
                       left: 12,
@@ -731,6 +788,65 @@ class _RoomCanvasState extends State<RoomCanvas> {
                           style: TextStyle(
                               color: forest, fontWeight: FontWeight.w700)))
               ]);
+              if (!widget.editable) return scene;
+              return ValueListenableBuilder<Matrix4>(
+                  valueListenable: camera,
+                  child: scene,
+                  builder: (ctx, m, child) {
+                    final scale = m.getMaxScaleOnAxis();
+                    void zoom(double value) {
+                      final target = value.clamp(1.0, 3.0);
+                      final ratio = target / scale;
+                      double shift(double pos) =>
+                          (pos * ratio + w * (1 - ratio) / 2)
+                              .clamp(w * (1 - target), 0.0)
+                              .toDouble();
+                      camera.value = Matrix4.identity()
+                        ..setEntry(0, 0, target)
+                        ..setEntry(1, 1, target)
+                        ..setEntry(2, 2, target)
+                        ..setEntry(0, 3, shift(m.storage[12]))
+                        ..setEntry(1, 3, shift(m.storage[13]));
+                    }
+
+                    return Stack(children: [
+                      Positioned.fill(
+                          child: InteractiveViewer(
+                              transformationController: camera,
+                              maxScale: 3,
+                              panEnabled: scale > 1.001,
+                              child: child!)),
+                      Positioned(
+                          right: 6,
+                          top: 6,
+                          child: Material(
+                              color: Colors.white,
+                              elevation: 2,
+                              borderRadius: BorderRadius.circular(24),
+                              child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                        tooltip: 'Zoom out',
+                                        onPressed: scale > 1
+                                            ? () => zoom(scale - .5)
+                                            : null,
+                                        icon: const Icon(Icons.remove)),
+                                    IconButton(
+                                        tooltip: 'Reset zoom',
+                                        onPressed: () =>
+                                            camera.value = Matrix4.identity(),
+                                        icon: const Icon(
+                                            Icons.center_focus_strong)),
+                                    IconButton(
+                                        tooltip: 'Zoom in',
+                                        onPressed: scale < 3
+                                            ? () => zoom(scale + .5)
+                                            : null,
+                                        icon: const Icon(Icons.add)),
+                                  ])))
+                    ]);
+                  });
             })));
   }
 }
@@ -750,6 +866,46 @@ class BuilderScreen extends StatefulWidget {
 }
 
 class _BuilderScreenState extends State<BuilderScreen> {
+  final search = TextEditingController();
+  bool moving = false, availableOnly = false;
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  Future<void> save(void Function(GameState) action) async {
+    try {
+      await c.change(action);
+    } catch (e) {
+      if (mounted) toast(context, errorText(e));
+    }
+  }
+
+  Future<void> choose(BuildContext ctx, String? id) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final position = Scrollable.of(ctx).position;
+    setState(() {
+      placing = id;
+      moving = id == null;
+      if (!moving) selected = null;
+    });
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    if (_canvasKey.currentContext == null && position.hasPixels) {
+      position.jumpTo(0);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    final canvas = _canvasKey.currentContext;
+    if (canvas != null && canvas.mounted) {
+      await Scrollable.ensureVisible(canvas,
+          alignment: .2,
+          duration: MediaQuery.disableAnimationsOf(canvas)
+              ? Duration.zero
+              : const Duration(milliseconds: 250));
+    }
+  }
+
   final _canvasKey = GlobalKey();
   String? selected, placing;
   String category = 'All';
@@ -759,7 +915,8 @@ class _BuilderScreenState extends State<BuilderScreen> {
   void initState() {
     super.initState();
     final item = widget.initialItem;
-    if (item != null && c.game.available(item) > 0 &&
+    if (item != null &&
+        c.game.available(item) > 0 &&
         furniture.any((entry) => entry.id == item)) {
       placing = item;
     }
@@ -777,6 +934,10 @@ class _BuilderScreenState extends State<BuilderScreen> {
         final owned = furniture
             .where((i) =>
                 (g.owned[i.id] ?? 0) > 0 &&
+                (!availableOnly || g.available(i.id) > 0) &&
+                i.name
+                    .toLowerCase()
+                    .contains(search.text.trim().toLowerCase()) &&
                 (category == 'All' || i.category == category))
             .toList();
         final current = g.placements
@@ -798,6 +959,7 @@ class _BuilderScreenState extends State<BuilderScreen> {
                   onChanged: (v) async {
                     setState(() {
                       selected = null;
+                      moving = false;
                       // Keep the chosen item when deciding which room to decorate.
                     });
                     if (v == null) return;
@@ -807,15 +969,19 @@ class _BuilderScreenState extends State<BuilderScreen> {
                       if (context.mounted) toast(context, errorText(e));
                     }
                   })),
-          if (placing != null)
-            Text('Choose a clear tile to place ${itemById(placing!).name}.',
-                style: const TextStyle(
-                    color: forest, fontWeight: FontWeight.w800)),
           RoomCanvas(c, room,
               key: _canvasKey,
               selected: selected,
+              targeting: placing != null || moving,
+              movingId: moving ? selected : null,
               onSelect: (id) => setState(() => selected = id),
               onPlace: (xy) async {
+                if (moving && selected != null) {
+                  final id = selected!;
+                  await save((g) => g.move(id, xy.$1, xy.$2));
+                  if (mounted) setState(() => moving = false);
+                  return;
+                }
                 final item = placing;
                 if (item == null) return;
                 try {
@@ -824,7 +990,11 @@ class _BuilderScreenState extends State<BuilderScreen> {
                     success = g.place(item, room, xy.$1, xy.$2);
                   });
                   if (success) {
-                    setState(() => placing = null);
+                    if (!mounted) return;
+                    setState(() {
+                      placing = null;
+                      selected = g.placements.last["id"].toString();
+                    });
                     if (!context.mounted) return;
                     toast(context, 'Furniture placed!');
                   } else {
@@ -836,7 +1006,7 @@ class _BuilderScreenState extends State<BuilderScreen> {
                   toast(context, errorText(e));
                 }
               }),
-          if (placing != null)
+          if (placing != null || moving)
             GameCard(
                 color: sunCard,
                 borderColor: gold,
@@ -846,83 +1016,171 @@ class _BuilderScreenState extends State<BuilderScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                       child: Text(
-                          'Tap the floor to place ${itemById(placing!).name}.',
+                          moving
+                              ? 'Tap a green dot to move.'
+                              : 'Tap a green dot to place ${itemById(placing!).name}.',
                           style: const TextStyle(
                               fontWeight: FontWeight.w900, color: ink))),
                   IconButton(
-                      onPressed: () => setState(() => placing = null),
+                      onPressed: () => setState(() {
+                            placing = null;
+                            moving = false;
+                          }),
                       icon: const Icon(Icons.close_rounded, color: forest))
                 ])),
-          if (current.isNotEmpty)
+          if (current.isNotEmpty && !moving)
             GameCard(
                 color: mintCard,
-                borderColor: green,
-                child: Row(children: [
-                  const IconMedallion(Icons.chair_rounded,
-                      color: green, iconColor: Colors.white, size: 38),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: Text(
-                          itemById(current.first['item'].toString()).name,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w900, color: ink))),
-                  IconButton(
-                      tooltip: 'Mirror furniture',
-                      onPressed: () => c.change((g) => g.rotate(selected!)),
-                      icon: const Icon(Icons.flip_rounded, color: green)),
-                  IconButton(
-                      tooltip: 'Return to inventory',
-                      onPressed: () async {
-                        await c.change((g) => g.removePlacement(selected!));
-                        setState(() => selected = null);
-                      },
-                      icon:
-                          const Icon(Icons.inventory_2_rounded, color: forest))
-                ])),
-          GameCard(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                const SectionTitle('Room style'),
-                const Text('Wall color',
-                    style: TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                Wrap(spacing: 10, children: [
-                  for (int i = 0; i < RoomPainter.walls.length; i++)
-                    ColorDot(RoomPainter.walls[i], asInt(r['wall']) == i,
-                        () => c.change((g) => g.roomById(room)!['wall'] = i))
-                ]),
-                const SizedBox(height: 10),
-                const Text('Floor style',
-                    style: TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                Wrap(spacing: 10, children: [
-                  for (int i = 0; i < RoomPainter.floors.length; i++)
-                    ColorDot(RoomPainter.floors[i], asInt(r['floor']) == i,
-                        () => c.change((g) => g.roomById(room)!['floor'] = i))
+                child: Column(children: [
+                  Row(children: [
+                    Expanded(
+                        child: Text(
+                            itemById(current.first['item'].toString()).name,
+                            style: Theme.of(context).textTheme.titleMedium)),
+                    IconButton(
+                        tooltip: 'Deselect',
+                        onPressed: () => setState(() => selected = null),
+                        icon: const Icon(Icons.close))
+                  ]),
+                  Wrap(alignment: WrapAlignment.center, children: [
+                    Builder(builder:(ctx)=>TextButton.icon(onPressed:()=>choose(ctx,null),
+                        icon: const Icon(Icons.open_with),
+                        label: const Text('Move'))),
+                    TextButton.icon(
+                        onPressed: () {
+                          final id = selected!;
+                          save((g) => g.rotate(id));
+                        },
+                        icon: const Icon(Icons.rotate_right),
+                        label: const Text('Rotate')),
+                    TextButton.icon(
+                        onPressed: () async {
+                          final id = selected!;
+                          await save((g) => g.removePlacement(id));
+                          if (mounted && selected == id) {
+                            setState(() => selected = null);
+                          }
+                        },
+                        icon: const Icon(Icons.inventory_2_outlined),
+                        label: const Text('Remove')),
+                  ]),
+                  const Text('Removed pieces go back to your inventory.',
+                      style: TextStyle(color: muted, fontSize: 12))
+                ]))
+          else if (placing == null && !moving)
+            const Text(
+                'Tap a piece to edit it, or drag it to move. Pinch to zoom.',
+                textAlign: TextAlign.center),
+          const SectionTitle('Room themes'),
+          SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                for (final (name, wall, floor) in const [
+                  ('Original', 0, 0),
+                  ('Meadow', 1, 3),
+                  ('Honey', 2, 1),
+                  ('Lilac', 3, 2),
+                  ('Coastal', 0, 1)
                 ])
+                  Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                          avatar: CircleAvatar(
+                              child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            RoomPainter.walls[wall],
+                                            RoomPainter.floors[floor]
+                                          ],
+                                          stops: const [
+                                            .55,
+                                            .55
+                                          ])),
+                                  child: const SizedBox.expand())),
+                          label: Text(name),
+                          selected: asInt(r['wall']) == wall &&
+                              asInt(r['floor']) == floor,
+                          onSelected: (_) => save((g) {
+                                final roomData = g.roomById(room)!;
+                                roomData['wall'] = wall;
+                                roomData['floor'] = floor;
+                              })))
               ])),
+          if (search.text.isEmpty && category == 'All' && !availableOnly) ...[
+            const SectionTitle('Recently earned'),
+            if (g.recentRewards.isEmpty)
+              const Text(
+                  'Furniture you earn from games and milestones will appear here.',
+                  style: TextStyle(color: muted))
+            else
+              Builder(
+                  builder: (ctx) => SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(children: [
+                        for (final id in g.recentRewards)
+                          Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ActionChip(
+                                  avatar: Image.asset(
+                                      'assets/art/${itemById(id).art}.png'),
+                                  label: Text(g.available(id) > 0
+                                      ? itemById(id).name
+                                      : '${itemById(id).name} · In use'),
+                                  onPressed: g.available(id) > 0
+                                      ? () => choose(ctx, id)
+                                      : null))
+                      ])))
+          ],
           SectionTitle('Your furniture',
               action: 'Shop', onTap: () => openPage(context, FurnitureShop(c))),
-          Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final cat in furnitureCategories)
-              ChoiceChip(
-                  label: Text(cat),
-                  selected: category == cat,
-                  selectedColor: forest,
-                  backgroundColor: Colors.white,
-                  side: BorderSide.none,
-                  shape: const StadiumBorder(),
-                  showCheckmark: false,
-                  labelStyle: TextStyle(
-                      color: category == cat ? Colors.white : forest,
-                      fontWeight: FontWeight.w700),
-                  onSelected: (_) => setState(() => category = cat))
-          ]),
+          TextField(
+              controller: search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                  hintText: 'Search furniture',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          onPressed: () => setState(search.clear),
+                          icon: const Icon(Icons.clear)))),
+          SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(spacing: 6, children: [
+                FilterChip(
+                    label: const Text('Available'),
+                    selected: availableOnly,
+                    onSelected: (v) => setState(() => availableOnly = v)),
+                for (final cat in furnitureCategories)
+                  ChoiceChip(
+                      label: Text(cat),
+                      selected: category == cat,
+                      selectedColor: forest,
+                      backgroundColor: Colors.white,
+                      side: BorderSide.none,
+                      shape: const StadiumBorder(),
+                      showCheckmark: false,
+                      labelStyle: TextStyle(
+                          color: category == cat ? Colors.white : forest,
+                          fontWeight: FontWeight.w700),
+                      onSelected: (_) => setState(() => category = cat))
+              ])),
           if (owned.isEmpty)
-            const EmptyState(
-                'Nothing here yet', 'Visit the furniture shop to add items.',
-                icon: Icons.chair_rounded)
+            EmptyState('No matching furniture',
+                'Try another category or clear your filters.',
+                icon: Icons.search_off,
+                action: TextButton(
+                    onPressed: () => setState(() {
+                          search.clear();
+                          category = 'All';
+                          availableOnly = false;
+                        }),
+                    child: const Text('Clear filters')))
           else
             LayoutBuilder(builder: (listContext, bounds) {
               final columns = bounds.maxWidth < 300 ||
@@ -933,36 +1191,12 @@ class _BuilderScreenState extends State<BuilderScreen> {
                 for (final item in owned)
                   SizedBox(
                       width: (bounds.maxWidth - 12 * (columns - 1)) / columns,
-                      child: _FurnitureTile(item, g.available(item.id),
-                          g.owned[item.id]!, placing == item.id, () async {
-                        setState(() {
-                          placing = item.id;
-                          selected = null;
-                        });
-                        final duration = MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 350);
-                        // The lazy list may have disposed the room while browsing.
-                        if (_canvasKey.currentContext == null) {
-                          final position = Scrollable.of(listContext).position;
-                          if (duration == Duration.zero) {
-                            position.jumpTo(0);
-                            await WidgetsBinding.instance.endOfFrame;
-                          } else {
-                            await position.animateTo(0,
-                                duration: duration, curve: Curves.easeOut);
-                          }
-                        }
-                        final canvas = _canvasKey.currentContext;
-                        if (canvas != null &&
-                            canvas.mounted &&
-                            placing == item.id) {
-                          await Scrollable.ensureVisible(canvas,
-                              alignment: .2,
-                              duration: duration,
-                              curve: Curves.easeOut);
-                        }
-                      }))
+                      child: _FurnitureTile(
+                          item,
+                          g.available(item.id),
+                          g.owned[item.id]!,
+                          placing == item.id,
+                          () => choose(listContext, item.id)))
               ]);
             }),
           const Text(
@@ -1048,35 +1282,4 @@ class _FurnitureTile extends StatelessWidget {
               onPressed: inUse ? null : onPlace)
         ]));
   }
-}
-
-class ColorDot extends StatelessWidget {
-  final Color color;
-  final bool selected;
-  final VoidCallback tap;
-  const ColorDot(this.color, this.selected, this.tap, {super.key});
-  @override
-  Widget build(BuildContext context) => InkWell(
-      onTap: tap,
-      borderRadius: BorderRadius.circular(24),
-      child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              border: Border.all(
-                  color: selected ? forest : Colors.white,
-                  width: selected ? 3 : 2.2),
-              boxShadow: [
-                BoxShadow(
-                    color: selected
-                        ? forest.withValues(alpha: .3)
-                        : forest.withValues(alpha: .16),
-                    offset: const Offset(0, 2.5))
-              ]),
-          child: selected
-              ? const Icon(Icons.check_rounded, color: forest, size: 22)
-              : null));
 }

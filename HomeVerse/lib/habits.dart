@@ -463,7 +463,7 @@ class HabitProgress {
       return false;
     }
 
-    g.owned[prize] = (g.owned[prize] ?? 0) + 1;
+    g.awardFurniture(prize);
     g.addAlert('Weekly garden gift', itemById(prize).name);
     return true;
   }

@@ -69,7 +69,7 @@ extension MatchProgress on GameState {
     }
     matchDays[room] = dayKey(now);
     reward(10, 15 + 5 * i);
-    if (prize) owned['floorlamp'] = (owned['floorlamp'] ?? 0) + 1;
+    if (prize) awardFurniture('floorlamp');
     final gem = round.stars == 3;
     if (gem) gems++;
     return '+${15 + 5 * i} coins   +10 XP${gem ? "   +1 gem" : ""}${prize ? "\nFloor lamp added to Build!" : ""}';

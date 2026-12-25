@@ -204,8 +204,8 @@ extension CollectionPlay on GameState {
           ? count >= [1, 7, 20][t.index]
           : level >= (t.index - 2) * 5;
       if (ready && habits.collectibles.add(t.title)) {
-        if (t == Treasure.fern) owned['plant'] = (owned['plant'] ?? 0) + 1;
-        if (t == Treasure.cottage) owned['shelf'] = (owned['shelf'] ?? 0) + 1;
+        if (t == Treasure.fern) awardFurniture('plant');
+        if (t == Treasure.cottage) awardFurniture('shelf');
       }
     }
   }
@@ -231,7 +231,7 @@ extension CollectionPlay on GameState {
       case Treasure.fern:
       case Treasure.cottage:
         final id = t.furniturePrize!;
-        owned[id] = (owned[id] ?? 0) + 1;
+        awardFurniture(id);
       case Treasure.outfit:
         avatarOutfit = 'Green';
       case Treasure.cat:

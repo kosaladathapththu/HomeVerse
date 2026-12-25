@@ -230,7 +230,7 @@ class GameState {
   void grantMilestones() {
     for (final (gate, id) in milestones) {
       if (level >= gate && habits.bonuses.add('milestone:$gate')) {
-        owned[id] = (owned[id] ?? 0) + 1;
+        awardFurniture(id);
         addAlert(
             'Level $gate',
             gate == maxLevel
@@ -256,6 +256,14 @@ class GameState {
   bool sound, haptics, notifications;
   String lastFullDay;
   List<Map<String, dynamic>> rooms, appliances, placements, energy, alerts;
+  final recentRewards = <String>[];
+  void awardFurniture(String id) {
+    owned[id] = (owned[id] ?? 0) + 1;
+    recentRewards.remove(id);
+    recentRewards.insert(0, id);
+    if (recentRewards.length > 6) recentRewards.removeLast();
+  }
+
   Map<String, int> owned;
   Set<String> completed, claimed;
   GameState(
@@ -323,6 +331,7 @@ class GameState {
     ..dailyTarget = asInt(j['dailyTarget']).clamp(0, 99)
     ..petName = j['petName'] ?? 'Mochi'
     ..petBow = j['petBow'] == true
+    ..recentRewards.addAll(List<String>.from(j['recentRewards'] ?? []).take(6))
     ..dailyEnabled.addAll(List<String>.from(j['dailyEnabled'] ?? []))
     ..dailyTimes.addAll(Map<String, int>.from(j['dailyTimes'] ?? {}))
     ..mutedRoutines.addAll(List<String>.from(j['mutedRoutines'] ?? []))
@@ -375,6 +384,7 @@ class GameState {
         'energy': energy,
         'alerts': alerts,
         'owned': owned,
+        'recentRewards': recentRewards,
         'completed': completed.toList(),
         'claimed': claimed.toList()
       };
