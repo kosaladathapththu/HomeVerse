@@ -605,21 +605,17 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
       final before = c.game.habits.done(r, DateTime.now());
       await objectDetails(context, c, r);
       if (!mounted || before || !c.game.habits.done(r, DateTime.now()) ||
-          MediaQuery.disableAnimationsOf(context)) {
-        return;
-      }
+          MediaQuery.disableAnimationsOf(context)) return;
       setState(() => pose = 'reach');
       await Future<void>.delayed(const Duration(milliseconds: 260));
       if (!mounted) return;
       setState(() => pose = 'win');
       await Future<void>.delayed(const Duration(milliseconds: 700));
     } finally {
-      if (mounted) {
-        setState(() {
+      if (mounted) setState(() {
         pose = null;
         approaching = false;
       });
-      }
     }
   }
 

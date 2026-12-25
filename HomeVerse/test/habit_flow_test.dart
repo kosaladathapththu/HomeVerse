@@ -276,11 +276,20 @@ void main() {
     c.dispose();
   });
   testWidgets('daily reminders retain existing controls', (tester) async {
-    final c=GameController(MemoryStore(),ReminderService());
-    await tester.pumpWidget(MaterialApp(theme:homeTheme(),home:HabitReminderSettings(c)));
-    for(final label in ['Morning reminder','Leaving home reminder','Evening reminder','Quiet hours','Reminder categories','Activity reminders']){
-      await tester.scrollUntilVisible(find.text(label),150,scrollable:find.byType(Scrollable).first);
-      expect(find.text(label),findsOneWidget);
+    final c = GameController(MemoryStore(), ReminderService());
+    await tester.pumpWidget(
+        MaterialApp(theme: homeTheme(), home: HabitReminderSettings(c)));
+    for (final label in [
+      'Morning reminder',
+      'Leaving home reminder',
+      'Evening reminder',
+      'Quiet hours',
+      'Reminder categories',
+      'Activity reminders'
+    ]) {
+      await tester.scrollUntilVisible(find.text(label), 150,
+          scrollable: find.byType(Scrollable).first);
+      expect(find.text(label), findsOneWidget);
     }
     await tester.pumpWidget(const SizedBox());
     c.dispose();

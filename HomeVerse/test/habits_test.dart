@@ -54,7 +54,7 @@ void main() {
     game.notifications = true;
     game.dailyEnabled.add('Morning');
     task.reminder = true;
-    game.dailyTimes['Morning'] = 8*60+45;
+    game.dailyTimes['Morning'] = 8 * 60 + 45;
     expect(game.routineAlerts(monday).single.body, task.name);
     game.notifications = false;
     expect(game.routineAlerts(monday), isEmpty);
