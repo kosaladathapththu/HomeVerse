@@ -21,10 +21,11 @@ class MatchRound {
   MatchRound(this.stage)
       : cards = [...decks[stage], ...decks[stage]]..shuffle();
   int get pairs => cards.length ~/ 2;
-  int get limit => pairs * 2 + (stage.isEven && stage > 2 ? 0 : 1);
+  int get limit =>
+      stage >= 5 ? pairs + 6 : pairs * 2 + (stage.isEven && stage > 2 ? 0 : 1);
   int get stars => moves <= pairs + pairs ~/ 2
       ? 3
-      : moves <= limit - 2
+      : moves <= limit - (stage >= 5 ? 1 : 2)
           ? 2
           : 1;
   Turn flip(int i) {

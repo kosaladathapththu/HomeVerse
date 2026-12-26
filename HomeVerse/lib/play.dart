@@ -306,7 +306,8 @@ class DailyTreasure extends StatelessWidget {
           GameButton(label,
               color: gold, onPressed: ready ? () => open(context) : null),
           const SizedBox(height: 8),
-          const Text('Daily goal • Skipped and non-applicable activities are excluded.',
+          const Text(
+              'Daily goal • Skipped and non-applicable activities are excluded.',
               textAlign: TextAlign.center),
           Wrap(spacing: 6, children: [
             for (final n in {1, 3, 5, if (g.dailyTarget > 0) g.dailyTarget, 0})
@@ -336,7 +337,11 @@ class Kitten extends StatelessWidget {
       child: Stack(fit: StackFit.expand, children: [
         AnimatedSwitcher(
             duration: const Duration(milliseconds: 240),
-            child: artPiece(playing ? 'play_cat_done' : 'play_cat')),
+            child: artPiece(g.habits.bonuses.contains('pet:dog')
+                ? 'corgi'
+                : playing
+                    ? 'play_cat_done'
+                    : 'play_cat')),
         if (g.petBow)
           Align(
               alignment: const Alignment(.02, .35),
@@ -353,6 +358,7 @@ class PetPlay extends StatefulWidget {
 
 class _PetPlayState extends State<PetPlay> {
   bool jump = false;
+  bool snack = false;
   Future<void> save(void Function(GameState) action) async {
     try {
       await widget.c.change(action);
@@ -367,6 +373,24 @@ class _PetPlayState extends State<PetPlay> {
     return GameCard(
         color: lavenderCard,
         child: Column(children: [
+          SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('Cat')),
+                ButtonSegment(value: true, label: Text('Corgi'))
+              ],
+              selected: {
+                g.habits.bonuses.contains('pet:dog')
+              },
+              onSelectionChanged: (v) async {
+                await save((g) {
+                  if (v.first) {
+                    g.habits.bonuses.add('pet:dog');
+                  } else {
+                    g.habits.bonuses.remove('pet:dog');
+                  }
+                });
+                if (mounted) setState(() {});
+              }),
           Text(g.petName,
               style:
                   const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
@@ -382,7 +406,21 @@ class _PetPlayState extends State<PetPlay> {
                   offset: jump ? const Offset(.18, -.12) : Offset.zero,
                   duration: const Duration(milliseconds: 320),
                   child: Kitten(g, playing: jump, size: 114))),
-          Text(jump ? 'Purr! ♥' : 'Tap to play'),
+          Text(snack
+              ? 'Yum!'
+              : jump
+                  ? (g.habits.bonuses.contains('pet:dog') ? 'Woof!' : 'Purr!')
+                  : 'Tap to play'),
+          TextButton.icon(
+              icon: const Icon(Icons.restaurant),
+              label: const Text('Feed a treat'),
+              onPressed: snack
+                  ? null
+                  : () async {
+                      setState(() => snack = true);
+                      await Future<void>.delayed(const Duration(seconds: 1));
+                      if (mounted) setState(() => snack = false);
+                    }),
           Wrap(children: [
             TextButton(
                 onPressed: () async {

@@ -147,8 +147,12 @@ class WorldAvatar extends StatelessWidget {
   final GameState game;
   final double size;
   final String? pose, outfitOverride, hairOverride;
-  const WorldAvatar(this.game, {this.size = 48, this.pose,
-      this.outfitOverride, this.hairOverride, super.key});
+  const WorldAvatar(this.game,
+      {this.size = 48,
+      this.pose,
+      this.outfitOverride,
+      this.hairOverride,
+      super.key});
   @override
   Widget build(BuildContext context) => IgnorePointer(
       child: SizedBox(
@@ -166,12 +170,13 @@ class WorldAvatar extends StatelessWidget {
                         color: const Color(0x40312c26)))),
             Positioned.fill(
                 child: AvatarArt(
-                  outfit: outfitOverride ?? game.avatarOutfit,
-                  hair: hairOverride ?? game.avatarHair,
-                  pose: pose,
-                )),
+              outfit: outfitOverride ?? game.avatarOutfit,
+              hair: hairOverride ?? game.avatarHair,
+              pose: pose,
+            )),
             if ((hairOverride ?? game.avatarHair) == 'Side part' &&
-                (outfitOverride ?? game.avatarOutfit) == 'Green' && pose == null)
+                (outfitOverride ?? game.avatarOutfit) == 'Green' &&
+                pose == null)
               Positioned.fill(
                   child: ClipRect(
                       clipper: const _HairClip(),
@@ -284,7 +289,8 @@ void enterRoom(BuildContext context, GameController c, String id,
   Navigator.push(
       context,
       PageRouteBuilder<void>(
-          pageBuilder: (_, __, ___) => WorldRoomScreen(c, id, missionId: missionId),
+          pageBuilder: (_, __, ___) =>
+              WorldRoomScreen(c, id, missionId: missionId),
           transitionsBuilder: (_, a, __, child) => FadeTransition(
               opacity: a,
               child: ScaleTransition(
@@ -396,7 +402,9 @@ class _HouseWorldState extends State<HouseWorld> {
                           right: 12,
                           top: 12,
                           child: Tag(
-                              remaining == 0 ? 'NO TASKS LEFT' : '$remaining LEFT',
+                              remaining == 0
+                                  ? 'NO TASKS LEFT'
+                                  : '$remaining LEFT',
                               icon: remaining == 0
                                   ? Icons.check_circle_rounded
                                   : Icons.bolt_rounded,
@@ -510,10 +518,18 @@ class _HouseWorldState extends State<HouseWorld> {
                             margin: const EdgeInsets.only(bottom: 4),
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                                color: active ? forest : left > 0 ? sunCard : Colors.white,
+                                color: active
+                                    ? forest
+                                    : left > 0
+                                        ? sunCard
+                                        : Colors.white,
                                 borderRadius: BorderRadius.circular(18),
                                 border: Border.all(
-                                    color: left > 0 ? gold : active ? forest : cardBorder,
+                                    color: left > 0
+                                        ? gold
+                                        : active
+                                            ? forest
+                                            : cardBorder,
                                     width: active || left > 0 ? 2.4 : 1.5),
                                 boxShadow: [
                                   BoxShadow(
@@ -535,14 +551,19 @@ class _HouseWorldState extends State<HouseWorld> {
                                                 cacheWidth: 240),
                                             if (left > 0)
                                               Positioned(
-                                                  right: 3, top: 3,
+                                                  right: 3,
+                                                  top: 3,
                                                   child: CircleAvatar(
                                                       backgroundColor: gold,
                                                       radius: 13,
                                                       child: Text('$left',
-                                                          semanticsLabel: '$left pending',
-                                                          style: const TextStyle(color: forestDeep,
-                                                              fontWeight: FontWeight.w900))))
+                                                          semanticsLabel:
+                                                              '$left pending',
+                                                          style: const TextStyle(
+                                                              color: forestDeep,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w900))))
                                           ]))),
                               Padding(
                                   padding: const EdgeInsets.symmetric(
@@ -574,6 +595,39 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
   Offset player = const Offset(.75, .75);
   String? pose;
   bool approaching = false;
+  Future<void> sceneMenu(Map<String, dynamic> room) async {
+    final garden = room['type'] == 'Garden';
+    final action = await showModalBottomSheet<String>(
+        context: context,
+        builder: (ctx) => SafeArea(
+                child: Wrap(children: [
+              const ListTile(
+                  title: Text('Virtual room effects'),
+                  subtitle: Text('Real home checks stay unchanged.')),
+              for (final (id, name, icon) in [
+                if (!garden) ('open', 'Window', Icons.window),
+                ('rain', 'Rain', Icons.water_drop),
+                if (!garden) ('fan', 'Ceiling fan', Icons.wind_power),
+                ('lamp', 'Warm light', Icons.lightbulb)
+              ])
+                SwitchListTile(
+                    secondary: Icon(icon),
+                    title: Text(name),
+                    value: room[id] == true,
+                    onChanged: (_) => Navigator.pop(ctx, id))
+            ])));
+    if (!mounted || action == null) return;
+    try {
+      await c.change((game) {
+        final target = game.rooms.firstWhere((r) => r['id'] == widget.id);
+        target[action] = target[action] != true;
+        if (action == 'rain' && target[action] == true) target['open'] = true;
+        if (action == 'open' && target[action] != true) target['rain'] = false;
+      });
+    } catch (e) {
+      if (mounted) toast(context, errorText(e));
+    }
+  }
 
   Future<void> followRoute(List<(double, double)> route) async {
     if (!mounted || route.isEmpty) return;
@@ -587,8 +641,8 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
       if (!mounted) return;
       if ((player - Offset(x, y)).distance < .001) continue;
       // Recheck in case the layout changed during an animation.
-      if (!clearWalk(player.dx, player.dy, x, y,
-          c.game.roomObstacles(widget.id))) {
+      if (!clearWalk(
+          player.dx, player.dy, x, y, c.game.roomObstacles(widget.id))) {
         return;
       }
       setState(() => player = Offset(x, y));
@@ -601,15 +655,21 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
     setState(() => approaching = true);
     try {
       final all = c.game.habits.definitions
-          .where((e) => e.active && e.room == widget.id).toList();
+          .where((e) => e.active && e.room == widget.id)
+          .toList();
       if (!all.contains(r)) return;
       final point = responsibilityPosition(r, all.indexOf(r), all.length);
       final obstacles = c.game.roomObstacles(widget.id);
       List<(double, double)>? best;
-      for (final d in [const Offset(.19, 0), const Offset(0, .19),
-        const Offset(-.19, 0), const Offset(0, -.19)]) {
+      for (final d in [
+        const Offset(.19, 0),
+        const Offset(0, .19),
+        const Offset(-.19, 0),
+        const Offset(0, -.19)
+      ]) {
         final end = Offset(point.x, point.y) + d;
-        final route = walkingRoute(player.dx, player.dy, end.dx, end.dy, obstacles);
+        final route =
+            walkingRoute(player.dx, player.dy, end.dx, end.dy, obstacles);
         if (route != null && (best == null || route.length < best.length)) {
           best = route;
         }
@@ -619,7 +679,9 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
       if (!mounted) return;
       final before = c.game.habits.done(r, DateTime.now());
       await objectDetails(context, c, r);
-      if (!mounted || before || !c.game.habits.done(r, DateTime.now()) ||
+      if (!mounted ||
+          before ||
+          !c.game.habits.done(r, DateTime.now()) ||
           MediaQuery.disableAnimationsOf(context)) {
         return;
       }
@@ -722,8 +784,9 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
         }
         final name = r['name'].toString();
         final pending = pendingAdventures(g, DateTime.now(), room: widget.id);
-        final mission = pending.where((task) => task.id == widget.missionId)
-            .firstOrNull ?? pending.firstOrNull;
+        final mission =
+            pending.where((task) => task.id == widget.missionId).firstOrNull ??
+                pending.firstOrNull;
         final appliances =
             g.appliances.where((a) => a['room'] == widget.id).toList();
         return Scaffold(
@@ -741,33 +804,52 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
             body: SafeArea(
                 child: ScreenBody([
               if (mission != null)
-                GameCard(color: sunCard,
+                GameCard(
+                    color: sunCard,
                     padding: const EdgeInsets.all(12),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                      Row(children: [
-                        SizedBox(width: 48, height: 64, child: WorldAvatar(c.game, size: 38, pose: 'wave')),
-                        const SizedBox(width: 8),
-                        Expanded(child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                          const Text('Your next little adventure',
-                              style: TextStyle(fontSize: 12, color: forest,
-                                  fontWeight: FontWeight.w800)),
-                          Text(mission.name, style: const TextStyle(fontSize: 17,
-                                  color: ink, fontWeight: FontWeight.w900)),
-                          Text('${pending.length} left in this room · +${mission.xp} XP',
-                              style: const TextStyle(color: muted, fontSize: 12)),
+                          Row(children: [
+                            SizedBox(
+                                width: 48,
+                                height: 64,
+                                child: WorldAvatar(c.game,
+                                    size: 38, pose: 'wave')),
+                            const SizedBox(width: 8),
+                            Expanded(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                  const Text('Your next little adventure',
+                                      style: TextStyle(
+                                          fontSize: 12,
+                                          color: forest,
+                                          fontWeight: FontWeight.w800)),
+                                  Text(mission.name,
+                                      style: const TextStyle(
+                                          fontSize: 17,
+                                          color: ink,
+                                          fontWeight: FontWeight.w900)),
+                                  Text(
+                                      '${pending.length} left in this room · +${mission.xp} XP',
+                                      style: const TextStyle(
+                                          color: muted, fontSize: 12)),
+                                ])),
+                          ]),
+                          const SizedBox(height: 7),
+                          Text(objectPrompt(mission),
+                              style:
+                                  const TextStyle(color: muted, fontSize: 12)),
+                          const SizedBox(height: 8),
+                          GameButton('Go to activity',
+                              color: gold,
+                              icon: Icons.arrow_forward_rounded,
+                              compact: true,
+                              onPressed:
+                                  approaching ? null : () => interact(mission)),
                         ])),
-                      ]),
-                      const SizedBox(height: 7),
-                      Text(objectPrompt(mission),
-                          style: const TextStyle(color: muted, fontSize: 12)),
-                      const SizedBox(height: 8),
-                      GameButton('Go to activity', color: gold,
-                          icon: Icons.arrow_forward_rounded, compact: true,
-                          onPressed: approaching ? null : () => interact(mission)),
-                    ])),
               GameCard(
                   color: mintCard,
                   padding:
@@ -783,6 +865,10 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                                   fontSize: 17,
                                   fontWeight: FontWeight.w900,
                                   color: forest))),
+                      IconButton(
+                          tooltip: 'Virtual room effects',
+                          onPressed: () => sceneMenu(r),
+                          icon: const Icon(Icons.tune_rounded)),
                       Tag('Lv ${g.level}',
                           icon: Icons.star_rounded, color: purple, solid: true)
                     ]),
@@ -1027,7 +1113,8 @@ class RoomStage extends StatelessWidget {
                   child: TweenAnimationBuilder<Offset>(
                     tween: Tween(end: player),
                     duration: reducedMotion
-                        ? Duration.zero : const Duration(milliseconds: 550),
+                        ? Duration.zero
+                        : const Duration(milliseconds: 550),
                     curve: Curves.easeInOut,
                     builder: (context, actor, _) {
                       final nodes = <(double, Widget)>[];
@@ -1122,18 +1209,27 @@ class RoomStage extends StatelessWidget {
                                   child: Semantics(
                                       button: true,
                                       label: r.name,
-                                      child: Stack(fit: StackFit.expand, children: [
-                                        HabitObjectSprite(r,
-                                            game.habits.state(r, DateTime.now())),
-                                        if (r.id == focusMissionId)
-                                          const IgnorePointer(
-                                              child: Align(
-                                                  alignment: Alignment.topRight,
-                                                  child: GentleFloat(
-                                                      distance: 3,
-                                                      child: Icon(Icons.stars_rounded,
-                                                          size: 25, color: goldDeep)))),
-                                      ]))))
+                                      child: Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            HabitObjectSprite(
+                                                r,
+                                                game.habits
+                                                    .state(r, DateTime.now())),
+                                            if (r.id == focusMissionId)
+                                              const IgnorePointer(
+                                                  child: Align(
+                                                      alignment:
+                                                          Alignment.topRight,
+                                                      child: GentleFloat(
+                                                          distance: 3,
+                                                          child: Icon(
+                                                              Icons
+                                                                  .stars_rounded,
+                                                              size: 25,
+                                                              color:
+                                                                  goldDeep)))),
+                                          ]))))
                         ));
                       }
                       final at = floorPoint(size, actor);
@@ -1150,13 +1246,16 @@ class RoomStage extends StatelessWidget {
                               child: Transform.flip(
                                   flipX: faceLeft,
                                   child: GentleFloat(
-                                      distance: walking || pose != null ? 0 : 1.5,
+                                      distance:
+                                          walking || pose != null ? 0 : 1.5,
                                       child: WorldAvatar(game,
                                           size: 52,
                                           pose: walking
                                               ? ((actor.dx * 16 + actor.dy * 16)
-                                                      .floor().isEven
-                                                  ? "step1" : "step2")
+                                                      .floor()
+                                                      .isEven
+                                                  ? "step1"
+                                                  : "step2")
                                               : pose))))
                         ));
                       }
@@ -1171,6 +1270,10 @@ class RoomStage extends StatelessWidget {
                             child: RoomAtmosphere(
                                 period: period,
                                 garden: room['type'] == 'Garden',
+                                rain: room['rain'] == true,
+                                open: room['open'] == true,
+                                fan: room['fan'] == true,
+                                lamp: room['lamp'] == true,
                                 lightsConfirmedOff: lightsOff,
                                 animate: !preview && showAvatar)),
                         if (!preview && showAvatar && walking)
@@ -1200,7 +1303,9 @@ class RoomStage extends StatelessWidget {
                               left: 10,
                               top: 10,
                               child: Tag(
-                                  scenePeriodLabel(period),
+                                  room['rain'] == true
+                                      ? 'Rain showers'
+                                      : scenePeriodLabel(period),
                                   icon: night
                                       ? Icons.nightlight_round
                                       : Icons.wb_sunny_rounded,
@@ -1281,7 +1386,11 @@ class HabitObjectSprite extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                      color: (confirmed ? green : paused ? muted : gold)
+                      color: (confirmed
+                              ? green
+                              : paused
+                                  ? muted
+                                  : gold)
                           .withValues(alpha: paused ? .08 : .25),
                       blurRadius: confirmed ? 15 : 5)
                 ]),
@@ -1326,7 +1435,9 @@ class HabitObjectSprite extends StatelessWidget {
                                   Colors.transparent
                                 ]))))),
               AnimatedSwitcher(
-                  duration: reduced ? Duration.zero : const Duration(milliseconds: 350),
+                  duration: reduced
+                      ? Duration.zero
+                      : const Duration(milliseconds: 350),
                   child: Align(
                       key: ValueKey(state),
                       alignment: Alignment.topRight,
@@ -1339,7 +1450,11 @@ class HabitObjectSprite extends StatelessWidget {
                                       ? Icons.pause_circle_outline_rounded
                                       : Icons.help,
                           size: 18,
-                          color: confirmed ? green : paused ? muted : coral))),
+                          color: confirmed
+                              ? green
+                              : paused
+                                  ? muted
+                                  : coral))),
             ])));
   }
 }

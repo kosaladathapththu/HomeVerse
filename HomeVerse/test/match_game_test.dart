@@ -21,6 +21,16 @@ MatchRound win(int i) {
 }
 
 void main() {
+  test('Expert stages keep all three medal thresholds reachable', () {
+    for (final stage in [5, 6]) {
+      final round = MatchRound(stage);
+      expect(round.limit, 14);
+      for (var stars = 1; stars <= 3; stars++) {
+        round.moves = round.limit + 1 - stars;
+        expect(round.stars, stars);
+      }
+    }
+  });
   test('tour unlocks in order and saves daily prizes and permanent lamp', () {
     final g = GameState();
     final today = DateTime(2026, 1, 1);

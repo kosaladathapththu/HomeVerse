@@ -12,6 +12,27 @@ void main() {
   final tomorrow = DateTime(2026, 12, 26, 10);
   GameState reload(GameState g) =>
       GameState.fromJson(jsonDecode(jsonEncode(g.toJson())));
+  test('Weekend and fortnight plans preserve legacy task reminders', () {
+    final item = CalendarItem(
+        id: 'a',
+        name: 'Study',
+        when: now,
+        repeat: 'Every two weeks',
+        reminder: true,
+        beforeMinutes: 30);
+    expect(item.due(DateTime(2027, 1, 8)), isTrue);
+    expect(item.due(DateTime(2027, 1, 1)), isFalse);
+    final old = item.toJson()..remove('taskLead');
+    expect(CalendarItem.fromJson(old).beforeMinutes, 0);
+    final weekends = CalendarItem.fromJson({...old, 'repeat': 'Weekends'});
+    expect(weekends.due(tomorrow), isTrue);
+    expect(weekends.due(now), isFalse);
+    final g = GameState()..notifications = true;
+    g.calendar.series['a'] = item;
+    expect(
+        reload(g).routineAlerts(now).firstWhere((a) => a.title == 'Study').when,
+        DateTime(2026, 12, 25, 9, 30));
+  });
   test(
       'legacy save and recurring statuses survive JSON reload without duplicate rewards',
       () {

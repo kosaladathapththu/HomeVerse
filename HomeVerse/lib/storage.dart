@@ -52,11 +52,14 @@ class HabitRowDelta {
   final Map<String, String> upserts;
   const HabitRowDelta(this.removed, this.upserts);
 
-  factory HabitRowDelta.between(Map<String, String> current,
-      Map<String, String> desired) => HabitRowDelta(
+  factory HabitRowDelta.between(
+          Map<String, String> current, Map<String, String> desired) =>
+      HabitRowDelta(
         current.keys.where((key) => !desired.containsKey(key)).toList(),
-        {for (final entry in desired.entries)
-          if (current[entry.key] != entry.value) entry.key: entry.value},
+        {
+          for (final entry in desired.entries)
+            if (current[entry.key] != entry.value) entry.key: entry.value
+        },
       );
 
   bool get isEmpty => removed.isEmpty && upserts.isEmpty;
@@ -217,30 +220,96 @@ class LocalStore {
       for (final group in entries.entries) {
         final current = await t.query(group.key,
             columns: ['entry_key', 'payload'],
-            where: 'account_id = ?', whereArgs: [id]);
-        final delta = HabitRowDelta.between(
-            {for (final row in current)
-              row['entry_key'] as String: row['payload'] as String},
-            {for (final row in group.value)
-              (row['key'] ?? row['id']) as String: jsonEncode(row)});
+            where: 'account_id = ?',
+            whereArgs: [id]);
+        final delta = HabitRowDelta.between({
+          for (final row in current)
+            row['entry_key'] as String: row['payload'] as String
+        }, {
+          for (final row in group.value)
+            (row['key'] ?? row['id']) as String: jsonEncode(row)
+        });
         if (delta.isEmpty) continue;
         changed = true;
         for (final key in delta.removed) {
-          batch.delete(group.key, where: 'account_id = ? AND entry_key = ?',
-              whereArgs: [id, key]);
+          batch.delete(group.key,
+              where: 'account_id = ? AND entry_key = ?', whereArgs: [id, key]);
         }
         for (final entry in delta.upserts.entries) {
-          batch.insert(group.key, {
-            'account_id': id,
-            'entry_key': entry.key,
-            'payload': entry.value
-          }, conflictAlgorithm: ConflictAlgorithm.replace);
+          batch.insert(
+              group.key,
+              {
+                'account_id': id,
+                'entry_key': entry.key,
+                'payload': entry.value
+              },
+              conflictAlgorithm: ConflictAlgorithm.replace);
         }
       }
       if (changed) await batch.commit(noResult: true);
     });
     _expectedSaves[id] = json;
   }
+
+  Future<List<({String id, String name, int wins})>> studioRanks() async {
+    final rows = await (await db).rawQuery(
+        'SELECT a.id,a.name,s.state_json FROM accounts a LEFT JOIN saves s ON a.id=s.account_id ORDER BY a.created_at');
+    final players = [
+      for (final r in rows)
+        (
+          id: r['id'] as String,
+          name: r['name'] as String,
+          wins: studioCount(r['state_json'] as String?)
+        )
+    ];
+    return players..sort((a, b) => b.wins.compareTo(a.wins));
+  }
+
+  int studioCount(String? json) {
+    final bonuses =
+        json == null ? null : jsonDecode(json)['habits']?['bonuses'] as List?;
+    return bonuses
+            ?.where((k) => k.toString().startsWith('studio:'))
+            .toSet()
+            .length ??
+        0;
+  }
+
+  Future<Database> _mail() async {
+    final d = await db;
+    await d.execute(
+        'CREATE TABLE IF NOT EXISTS studio_mail(sender TEXT REFERENCES accounts(id) ON DELETE CASCADE, recipient TEXT REFERENCES accounts(id) ON DELETE CASCADE, stage INTEGER, PRIMARY KEY(sender,stage))');
+    return d;
+  }
+
+  Future<void> sendCopy(String sender, String recipient, int level) async {
+    if (sender == recipient) throw StateError('Choose another profile.');
+    final d = await _mail();
+    await d.transaction((t) async {
+      final row =
+          await t.query('saves', where: 'account_id=?', whereArgs: [sender]);
+      if (row.isEmpty ||
+          jsonDecode(row.single['state_json'] as String)['habits']['bonuses']
+                  .contains('studio:$level') !=
+              true) {
+        throw StateError('Win this prize first.');
+      }
+      if ((await t.query('studio_mail',
+              where: 'sender=? AND stage=?', whereArgs: [sender, level]))
+          .isNotEmpty) {
+        throw StateError('Gift already sent.');
+      }
+      await t.insert('studio_mail',
+          {'sender': sender, 'recipient': recipient, 'stage': level});
+    });
+  }
+
+  Future<
+      List<
+          Map<String,
+              Object?>>> inbox(String id) async => (await _mail()).rawQuery(
+      'SELECT m.sender,m.stage,a.name FROM studio_mail m JOIN accounts a ON a.id=m.sender WHERE m.recipient=?',
+      [id]);
 
   Future<void> delete(String id) async {
     final d = await db;

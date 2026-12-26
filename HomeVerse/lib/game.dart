@@ -194,7 +194,7 @@ class GameState {
           continue;
         }
         final before = o.when
-            .subtract(Duration(minutes: item.event ? item.beforeMinutes : 0));
+            .subtract(Duration(minutes: item.beforeMinutes));
         final target = '${dayKey(source)}:${o.key}';
         if (o.active && dayKey(before) == day && !habits.quiet(before)) {
           yield (

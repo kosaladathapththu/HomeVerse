@@ -4,7 +4,9 @@ const calendarRepeats = [
   'Once',
   'Daily',
   'Weekdays',
+  'Weekends',
   'Weekly',
+  'Every two weeks',
   'Monthly',
   'Yearly'
 ];
@@ -44,7 +46,10 @@ class CalendarItem {
       priority: j['priority'],
       repeat: j['repeat'],
       when: DateTime.parse(j['when']),
-      beforeMinutes: asInt(j['beforeMinutes']).clamp(0, 1440),
+      // Older task editors stored an unused event default of 15 minutes.
+      beforeMinutes:
+          asInt(j[j['kind'] == 'Event' ? 'beforeMinutes' : 'taskLead'])
+              .clamp(0, 1440),
       afterMinutes: asInt(j['afterMinutes']).clamp(0, 1440),
       reminder: j['reminder']);
   Map<String, dynamic> toJson() => {
@@ -57,6 +62,7 @@ class CalendarItem {
         'repeat': repeat,
         'when': when.toIso8601String(),
         'beforeMinutes': beforeMinutes,
+        if (!event) 'taskLead': beforeMinutes,
         'afterMinutes': afterMinutes,
         'reminder': reminder
       };
@@ -65,6 +71,12 @@ class CalendarItem {
     return switch (repeat) {
       'Daily' => true,
       'Weekdays' => date.weekday <= 5,
+      'Weekends' => date.weekday >= 6,
+      'Every two weeks' => DateTime.utc(date.year, date.month, date.day)
+                  .difference(DateTime.utc(when.year, when.month, when.day))
+                  .inDays %
+              14 ==
+          0,
       'Weekly' => date.weekday == when.weekday,
       'Monthly' => date.day == when.day,
       'Yearly' => date.month == when.month && date.day == when.day,
