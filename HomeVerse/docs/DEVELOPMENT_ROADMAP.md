@@ -1,0 +1,60 @@
+# HomeVerse development roadmap
+
+## Batch 1: guided play and progression (source implementation)
+- Time-based greeting, clear routine labels, capped daily-goal progress and direct room guidance.
+- Guided activity button, animated walk before the question, target star and object art in the confirmation dialog.
+- XP-based adventure trail through level 100, aligned with the existing furniture gifts and Dream House unlock.
+- Replayable practice scene with no real rewards or changes to responsibilities.
+- Existing Dream House, save schema, accounts, mini-games, notifications and collections retained.
+
+Verification: adventure rule tests are included. Run Flutter analysis and tests, then verify on a separate guest profile on Android and Chrome. This batch has not been compiled or device-tested by the remote editor.
+
+## Batch 2: living rooms and usable collectibles (source implementation)
+- Four virtual time-of-day atmospheres, sunlight motes, garden butterflies and night fireflies.
+- Isolated paint layer, reduced-motion support, and no continuous animation in room previews.
+- Walking destination feedback and corrected isometric facing direction.
+- First-win mini-game celebration and explicit replay message.
+- Collectible furniture reward previews and direct navigation to Build with the gift selected. Existing placement and stock validation still apply.
+- No new dependencies, no save migration and no additional currency grants.
+
+Verification: scene period and collectible prize mapping tests added. Flutter compilation, runtime visual checks and performance measurement remain pending.
+
+## Remaining work
+- Further sprite quality and character animation polish, depending on device visual feedback.
+- Additional chapter experiences and mini-game improvements.
+- Implement validated versioned backup and restore, excluding credentials and reviewing photo handling.
+- Test all existing and new flows, accessibility, Android release build and browser compatibility.
+
+## Batch 3: daily-life usability and stabilization
+Existing changes on the branch include the compact Today dashboard, custom
+calendar with attendance tracking, routine and calendar reminders, redesigned
+room editor, profile passport and categorized albums.
+
+Follow-up: remove four reported analyzer notices; exclude skipped activities
+from daily goal and room counts without granting completion rewards; add a
+calendar shortcut on Home. No database schema change.
+
+The user's local baseline before this follow-up passed 82 tests. A new
+regression test for skipped activities is included; analysis, tests and Android
+verification of this follow-up must be run locally.
+
+Still to do: physical-device verification (including name changes and reminder
+delivery), additional visual polish, safe backup/restore and optional sync.
+
+## Batch 4: portable local backup and transfer
+- Settings > Backup & transfer: copy current progress as a versioned text
+  backup and paste a backup for validation and preview before replacement.
+- Includes gameplay and personal calendar progress, rewards and inventory.
+  Excludes credentials and appliance photos/paths.
+- Uses the existing transactional SQLite save and conflict detection.
+  Requires explicit replacement confirmation; never merges profiles.
+- Restored reminders are disabled until enabled on the destination device.
+  A new game-shell key resets stale screen selections after restore.
+- Backup checksum detects corruption, not tampering; backups are unencrypted.
+  Keep copies private. No cloud service or new dependency.
+- Unit tests cover valid round trip, corruption, size, version and malformed
+  records. Run local Flutter analysis and tests; transfer between real devices
+  is not yet verified.
+
+Future: optional encrypted file export and cloud synchronization; further
+real-life visual polish and Android release testing.

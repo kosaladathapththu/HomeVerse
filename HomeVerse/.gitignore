@@ -7,3 +7,5 @@ android/.gradle/
 .idea/
 *.iml
 .DS_Store
+.gradle-cache/
+.tool-temp/

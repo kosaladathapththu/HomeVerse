@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
@@ -10,29 +11,439 @@ import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'game.dart';
+import 'backup.dart';
 import 'storage.dart';
 
 class ReminderService {
-  final plugin=FlutterLocalNotificationsPlugin();bool ready=false;
-  Future<void> init()async{if(kIsWeb)return;try{tzdata.initializeTimeZones();await plugin.initialize(const InitializationSettings(android:AndroidInitializationSettings('@mipmap/ic_launcher'),iOS:DarwinInitializationSettings(requestAlertPermission:false,requestBadgePermission:false,requestSoundPermission:false)));ready=true;}catch(e){debugPrint('Reminder init: $e');}}
-  Future<bool> permission()async{if(!ready)return false;try{if(Platform.isAndroid)return await plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission()??true;if(Platform.isIOS)return await plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.requestPermissions(alert:true,badge:true,sound:true)??false;return false;}catch(e){return false;}}
-  Future<void> clear()async{if(ready){try{await plugin.cancelAll();}catch(e){debugPrint('$e');}}}
-  Future<void> sync(GameState g)async{if(!ready)return;await clear();if(!g.notifications)return;final now=DateTime.now();const details=NotificationDetails(android:AndroidNotificationDetails('homeverse_maintenance','HomeVerse reminders',channelDescription:'Home care and appliance reminders',importance:Importance.high,priority:Priority.high),iOS:DarwinNotificationDetails());var id=1;
-    for(final a in g.appliances.take(50)){final d=DateTime.tryParse(a['nextService']?.toString()??'');if(d==null)continue;var when=DateTime(d.year,d.month,d.day,9).subtract(const Duration(days:7));if(!when.isAfter(now))when=now.add(const Duration(minutes:1));try{await plugin.zonedSchedule(id++,'HomeVerse • Maintenance','${a['name']} is due ${a['nextService']}.',tz.TZDateTime.from(when,tz.UTC),details,androidScheduleMode:AndroidScheduleMode.inexactAllowWhileIdle);}catch(e){debugPrint('Schedule: $e');}}
+  final FlutterLocalNotificationsPlugin plugin;
+  ReminderService({FlutterLocalNotificationsPlugin? plugin})
+      : plugin = plugin ?? FlutterLocalNotificationsPlugin();
+  bool ready = false;
+  Future<void> init() async {
+    if (kIsWeb) return;
+    try {
+      tzdata.initializeTimeZones();
+      await plugin.initialize(
+          const InitializationSettings(
+              android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+              iOS: DarwinInitializationSettings(
+                  requestAlertPermission: false,
+                  requestBadgePermission: false,
+                  requestSoundPermission: false)),
+          onDidReceiveNotificationResponse: receive);
+      final launch = await plugin.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp == true &&
+          launch?.notificationResponse != null) {
+        receive(launch!.notificationResponse!);
+      }
+      ready = true;
+    } catch (e) {
+      debugPrint('Reminder init: $e');
+    }
+  }
+
+  Future<bool> permission() async {
+    if (kIsWeb) return true;
+    if (!ready) return false;
+    try {
+      if (Platform.isAndroid) {
+        return await plugin
+                .resolvePlatformSpecificImplementation<
+                    AndroidFlutterLocalNotificationsPlugin>()
+                ?.requestNotificationsPermission() ??
+            true;
+      }
+      if (Platform.isIOS) {
+        return await plugin
+                .resolvePlatformSpecificImplementation<
+                    IOSFlutterLocalNotificationsPlugin>()
+                ?.requestPermissions(alert: true, badge: true, sound: true) ??
+            false;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  Future<void> clear() async {
+    if (ready) {
+      try {
+        await plugin.cancelAll();
+      } catch (e) {
+        debugPrint('$e');
+      }
+    }
+  }
+
+  final tapped = ValueNotifier<String?>(null);
+  void receive(NotificationResponse response) {
+    if (response.payload != null) tapped.value = response.payload;
+  }
+
+  Future<void> sync(GameState g, String owner) async {
+    if (!ready) return;
+    try {
+      final ios = Platform.isIOS
+          ? await plugin
+              .resolvePlatformSpecificImplementation<
+                  IOSFlutterLocalNotificationsPlugin>()
+              ?.checkPermissions()
+          : null;
+      if (!g.notifications ||
+          (ios != null && !ios.isEnabled && !ios.isProvisionalEnabled) ||
+          (Platform.isAndroid &&
+              await plugin
+                      .resolvePlatformSpecificImplementation<
+                          AndroidFlutterLocalNotificationsPlugin>()
+                      ?.areNotificationsEnabled() ==
+                  false)) {
+        await clear();
+        return;
+      }
+      final now = DateTime.now();
+      final plan = notificationPlan(g, owner, now);
+      final remaining = {for (final entry in plan) entry.id: entry};
+      for (final existing in await plugin.pendingNotificationRequests()) {
+        final desired = remaining[existing.id];
+        if (desired != null &&
+            desired.payload == existing.payload &&
+            desired.title == existing.title &&
+            desired.body == existing.body) {
+          remaining.remove(existing.id);
+        } else {
+          await plugin.cancel(existing.id);
+        }
+      }
+      if (Platform.isAndroid || Platform.isIOS) {
+        try {
+          final active = await plugin.getActiveNotifications();
+          final current = {
+            for (final a in g.routineAlerts(now)) notificationId(owner, a.id),
+            for (final a in g.appliances)
+              notificationId(owner, "service-${a['id']}")
+          };
+          for (final a in active) {
+            if (a.id != null && !current.contains(a.id)) {
+              await plugin.cancel(a.id!);
+            }
+          }
+        } catch (e) {
+          debugPrint('Active reminders unavailable: $e');
+        }
+      }
+      const details = NotificationDetails(
+          android: AndroidNotificationDetails(
+              'homeverse_maintenance', 'HomeVerse reminders',
+              channelDescription: 'Calendar, home care and appliance reminders',
+              importance: Importance.high,
+              priority: Priority.high),
+          iOS: DarwinNotificationDetails());
+      for (final entry in remaining.values) {
+        if (!entry.when.isAfter(DateTime.now())) continue;
+        try {
+          await plugin.zonedSchedule(entry.id, entry.title, entry.body,
+              tz.TZDateTime.from(entry.when, tz.UTC), details,
+              payload: entry.payload,
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle);
+        } catch (e) {
+          debugPrint('Schedule: $e');
+        }
+      }
+    } catch (e) {
+      debugPrint('Reminder sync: $e');
+    }
   }
 }
+
+typedef ScheduledAlert = ({
+  int id,
+  String title,
+  String body,
+  String payload,
+  DateTime when
+});
+
+int notificationId(String owner, String key) {
+  int id = 17;
+  for (final code in '$owner/$key'.codeUnits) {
+    id = (id * 31 + code) & 0x7fffffff;
+  }
+  return id;
+}
+
+List<ScheduledAlert> notificationPlan(GameState g, String owner, DateTime now) {
+  if (!g.notifications) return [];
+  final result = <ScheduledAlert>[];
+  final seen = <String>{};
+  final ids = <int>{};
+  void add(String key, String title, String body, DateTime when) {
+    if (!when.isAfter(now) || g.habits.quiet(when) || !seen.add(key)) return;
+    // Keep platform IDs stable across restarts and resolve collisions in this plan.
+    int id = notificationId(owner, key);
+    while (!ids.add(id)) {
+      id = (id + 1) & 0x7fffffff;
+    }
+    result.add((
+      id: id,
+      title: title,
+      body: body,
+      when: when,
+      payload: jsonEncode([owner, key, when.millisecondsSinceEpoch])
+    ));
+  }
+
+  for (var day = 0; day < 7; day++) {
+    final date = DateTime(now.year, now.month, now.day + day);
+    for (final alert in g.routineAlerts(date)) {
+      add(alert.id, alert.title, alert.body, alert.when);
+    }
+  }
+  for (final a in g.appliances.take(50)) {
+    final d = DateTime.tryParse(a['nextService']?.toString() ?? '');
+    if (d == null) continue;
+    final when = DateTime(d.year, d.month, d.day - 7, 9);
+    add('service-${a['id']}', 'HomeVerse · Maintenance',
+        '${a['name']} is due ${a['nextService']}.', when);
+  }
+  result.sort((a, b) => a.when.compareTo(b.when));
+  return result;
+}
+
 class GameController extends ChangeNotifier {
-  final LocalStore store;final ReminderService reminders;final AudioPlayer _audio=AudioPlayer();
-  GameState game=GameState();String? accountId;bool loading=true;String? error;Future<void> _writes=Future.value();Future<void> _reminderWrites=Future.value();
-  GameController(this.store,this.reminders);
-  Future<void> init()async {try{final id=await store.session();if(id!=null){final save=await store.load(id);if(save!=null){game=save;accountId=id;game.refreshAlerts();await persist();await syncReminders();}else{await store.setSession(null);}}}catch(e){error='Unable to open local database: $e';}finally{loading=false;notifyListeners();}}
-  Future<void> open(String id)async{await _writes;await _reminderWrites;final loaded=await store.load(id);if(loaded==null)throw StateError('Account not found');await store.setSession(id);accountId=id;game=loaded;game.refreshAlerts();await persist();notifyListeners();await syncReminders();}
-  Future<void> persist(){final id=accountId;if(id==null)return Future.value();final json=jsonEncode(game.toJson());final write=_writes.catchError((Object e){debugPrint('Previous save: $e');}).then((_)=>store.save(id,json));_writes=write;return write;}
-  Future<void> change(void Function(GameState) fn,{bool reward=false,bool sync=false})async{fn(game);game.refreshAlerts();notifyListeners();try{await persist();}catch(e){error='Could not save progress: $e';notifyListeners();rethrow;}if(reward)await celebrate();if(sync)await syncReminders();}
-  Future<void> celebrate()async{if(game.haptics){try{await HapticFeedback.mediumImpact();}catch(_){}}if(game.sound){try{await _audio.play(AssetSource('audio/reward.wav'));}catch(_){}}}
-  Future<void> syncReminders(){final snapshot=GameState.fromJson(Map<String,dynamic>.from(jsonDecode(jsonEncode(game.toJson())) as Map));_reminderWrites=_reminderWrites.catchError((Object e){debugPrint('$e');}).then((_)=>reminders.sync(snapshot));return _reminderWrites;}
-  Future<void> logout()async{await _writes;await _reminderWrites;await store.setSession(null);await reminders.clear();accountId=null;game=GameState();notifyListeners();}
-  Future<void> deleteAccount()async{final id=accountId;if(id==null)return;await _writes;await _reminderWrites;await reminders.clear();await store.delete(id);try{if(!kIsWeb){final base=await getApplicationDocumentsDirectory();final folder=Directory(p.join(base.path,'homeverse_photos',id));if(await folder.exists())await folder.delete(recursive:true);}}catch(e){debugPrint('Photo cleanup: $e');}accountId=null;game=GameState();notifyListeners();}
-  Future<String?> photo(ImageSource source)async{final file=await ImagePicker().pickImage(source:source,maxWidth:1200,imageQuality:82);if(file==null)return null;if(kIsWeb){final bytes=await file.readAsBytes();if(bytes.length>5*1024*1024)throw StateError('Choose a photo smaller than 5 MB.');return 'data:image/jpeg;base64,${base64Encode(bytes)}';}final base=await getApplicationDocumentsDirectory();final folder=Directory(p.join(base.path,'homeverse_photos',accountId??'guest'));await folder.create(recursive:true);final dst=p.join(folder.path,'${newId()}.jpg');await File(file.path).copy(dst);return dst;}
-  @override void dispose(){_audio.dispose();super.dispose();}
+  bool sawIntro = false;
+  String? demoBedDay;
+  bool laterBed = false;
+  final LocalStore store;
+  final ReminderService reminders;
+  final AudioPlayer _audio = AudioPlayer();
+  GameState game = GameState();
+  String? accountId;
+  int saveRevision = 0;
+  String _lastDay = dayKey();
+  Timer? _clock;
+  bool loading = true;
+  String? error;
+  Future<void> _writes = Future.value();
+  Future<void> _changes = Future.value();
+  Future<void> _reminderWrites = Future.value();
+  GameController(this.store, this.reminders) {
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (accountId == null) return;
+      final newDay = _lastDay != dayKey();
+      _lastDay = dayKey();
+      change((_) {}, clockTick: !newDay, sync: newDay).catchError((Object e) {
+        error = 'Could not save reminders: $e';
+      });
+    });
+  }
+  Future<void> init() async {
+    try {
+      final id = await store.session();
+      if (id != null) {
+        final save = await store.load(id);
+        if (save != null) {
+          game = save;
+          accountId = id;
+          game.refreshAlerts();
+          await persist();
+          await syncReminders();
+        } else {
+          await store.setSession(null);
+        }
+      }
+    } catch (e) {
+      error = 'Unable to open local database: $e';
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> open(String id) async {
+    await _changes.catchError((Object _) {});
+    await _writes.catchError((Object _) {});
+    await _reminderWrites;
+    final loaded = await store.load(id);
+    if (loaded == null) throw StateError('Account not found');
+    await store.setSession(id);
+    accountId = id;
+    game = loaded;
+    if (game.homeName.isNotEmpty) {
+      demoBedDay = null;
+      laterBed = false;
+    }
+    game.refreshAlerts();
+    await persist();
+    notifyListeners();
+    await syncReminders();
+  }
+
+  Future<void> persist() {
+    final id = accountId;
+    if (id == null) return Future.value();
+    final json = jsonEncode(game.toJson());
+    final write = _writes.catchError((Object e) {
+      debugPrint('Previous save: $e');
+    }).then((_) => store.save(id, json));
+    _writes = write;
+    return write;
+  }
+
+  Future<void> change(void Function(GameState) fn,
+      {bool reward = false, bool sync = false, bool clockTick = false}) {
+    final operation = _changes.catchError((Object _) {}).then((_) async {
+      final previous = jsonEncode(game.toJson());
+      try {
+        fn(game);
+        game.refreshAlerts();
+        if (clockTick && previous == jsonEncode(game.toJson())) {
+          notifyListeners();
+          return;
+        }
+        await persist();
+        error = null;
+      } catch (e) {
+        game = GameState.fromJson(
+            Map<String, dynamic>.from(jsonDecode(previous) as Map));
+        if (e is SaveConflict && accountId != null) {
+          game = await store.load(accountId!) ?? game;
+        }
+        error = 'Could not save progress: $e';
+        notifyListeners();
+        rethrow;
+      }
+      notifyListeners();
+      if (reward) await celebrate();
+      if (sync) await syncReminders();
+    });
+    _changes = operation;
+    return operation;
+  }
+
+  /// Replace only the signed-in profile's progress using the same serialized
+  /// save queue and transactional conflict checks as ordinary edits.
+  Future<void> restoreBackup(String text, {required String expectedAccount}) {
+    final replacement = BackupCodec.decode(text);
+    final operation = _changes.catchError((Object _) {}).then((_) async {
+      if (accountId != expectedAccount) {
+        throw StateError('The active profile changed. Reopen the backup page.');
+      }
+      await _writes.catchError((Object _) {});
+      if (accountId != expectedAccount) {
+        throw StateError('The active profile changed.');
+      }
+      // Keep the live game untouched until the transactional write succeeds.
+      try {
+        await store.save(expectedAccount, jsonEncode(replacement.toJson()));
+      } on SaveConflict {
+        final latest = await store.load(expectedAccount);
+        if (latest != null && accountId == expectedAccount) {
+          game = latest;
+          saveRevision++;
+          notifyListeners();
+        }
+        rethrow;
+      }
+      game = replacement;
+      saveRevision++;
+      demoBedDay = null;
+      laterBed = false;
+      error = null;
+      notifyListeners();
+      // Do not turn a successfully saved restore into a failed operation
+      // just because the device cannot clear its old notifications.
+      try {
+        await syncReminders();
+      } catch (e) {
+        debugPrint('Restore reminder cleanup: $e');
+      }
+    });
+    _changes = operation;
+    return operation;
+  }
+
+  Future<void> celebrate() async {
+    if (game.haptics) {
+      try {
+        await HapticFeedback.mediumImpact();
+      } catch (_) {}
+    }
+    if (game.sound) {
+      try {
+        await _audio.play(AssetSource('audio/reward.wav'));
+      } catch (_) {}
+    }
+  }
+
+  Future<void> syncReminders() {
+    final owner = accountId;
+    if (owner == null) return Future.value();
+    final snapshot = GameState.fromJson(Map<String, dynamic>.from(
+        jsonDecode(jsonEncode(game.toJson())) as Map));
+    _reminderWrites = _reminderWrites.catchError((Object e) {
+      debugPrint('$e');
+    }).then((_) => reminders.sync(snapshot, owner));
+    return _reminderWrites;
+  }
+
+  Future<void> logout() async {
+    await _changes.catchError((Object _) {});
+    await _writes.catchError((Object _) {});
+    await _reminderWrites;
+    await store.setSession(null);
+    await reminders.clear();
+    accountId = null;
+    game = GameState();
+    notifyListeners();
+  }
+
+  Future<void> deleteAccount() async {
+    await _changes.catchError((Object _) {});
+    final id = accountId;
+    if (id == null) return;
+    await _writes.catchError((Object _) {});
+    await _reminderWrites;
+    await reminders.clear();
+    await store.delete(id);
+    try {
+      if (!kIsWeb) {
+        final base = await getApplicationDocumentsDirectory();
+        final folder = Directory(p.join(base.path, 'homeverse_photos', id));
+        if (await folder.exists()) await folder.delete(recursive: true);
+      }
+    } catch (e) {
+      debugPrint('Photo cleanup: $e');
+    }
+    accountId = null;
+    game = GameState();
+    notifyListeners();
+  }
+
+  Future<String?> photo(ImageSource source) async {
+    final file = await ImagePicker()
+        .pickImage(source: source, maxWidth: 1200, imageQuality: 82);
+    if (file == null) return null;
+    if (kIsWeb) {
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 5 * 1024 * 1024) {
+        throw StateError('Choose a photo smaller than 5 MB.');
+      }
+      return 'data:image/jpeg;base64,${base64Encode(bytes)}';
+    }
+    final base = await getApplicationDocumentsDirectory();
+    final folder =
+        Directory(p.join(base.path, 'homeverse_photos', accountId ?? 'guest'));
+    await folder.create(recursive: true);
+    final dst = p.join(folder.path, '${newId()}.jpg');
+    await File(file.path).copy(dst);
+    return dst;
+  }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    _audio.dispose();
+    super.dispose();
+  }
 }
