@@ -45,6 +45,23 @@ Future<void> createHabitTables(DatabaseExecutor db) async {
   }
 }
 
+/// Compare the actual mirrored rows rather than trusting a previous JSON
+/// snapshot. This also repairs missing rows from older databases.
+class HabitRowDelta {
+  final List<String> removed;
+  final Map<String, String> upserts;
+  const HabitRowDelta(this.removed, this.upserts);
+
+  factory HabitRowDelta.between(Map<String, String> current,
+      Map<String, String> desired) => HabitRowDelta(
+        current.keys.where((key) => !desired.containsKey(key)).toList(),
+        {for (final entry in desired.entries)
+          if (current[entry.key] != entry.value) entry.key: entry.value},
+      );
+
+  bool get isEmpty => removed.isEmpty && upserts.isEmpty;
+}
+
 class SaveConflict implements Exception {
   @override
   String toString() =>
@@ -180,29 +197,47 @@ class LocalStore {
       if (!_expectedSaves.containsKey(id) || saved != _expectedSaves[id]) {
         throw SaveConflict();
       }
-      await t.insert(
-          'saves',
-          {
-            'account_id': id,
-            'state_json': json,
-            'updated_at': DateTime.now().toIso8601String()
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace);
+      if (saved != json) {
+        await t.insert(
+            'saves',
+            {
+              'account_id': id,
+              'state_json': json,
+              'updated_at': DateTime.now().toIso8601String()
+            },
+            conflictAlgorithm: ConflictAlgorithm.replace);
+      }
       final entries = {
         'habit_definitions': maps(habits['definitions']),
         'habit_occurrences': maps(habits['history']),
         'reward_transactions': maps(habits['transactions']),
       };
+      final batch = t.batch();
+      var changed = false;
       for (final group in entries.entries) {
-        await t.delete(group.key, where: 'account_id = ?', whereArgs: [id]);
-        for (final row in group.value) {
-          await t.insert(group.key, {
+        final current = await t.query(group.key,
+            columns: ['entry_key', 'payload'],
+            where: 'account_id = ?', whereArgs: [id]);
+        final delta = HabitRowDelta.between(
+            {for (final row in current)
+              row['entry_key'] as String: row['payload'] as String},
+            {for (final row in group.value)
+              (row['key'] ?? row['id']) as String: jsonEncode(row)});
+        if (delta.isEmpty) continue;
+        changed = true;
+        for (final key in delta.removed) {
+          batch.delete(group.key, where: 'account_id = ? AND entry_key = ?',
+              whereArgs: [id, key]);
+        }
+        for (final entry in delta.upserts.entries) {
+          batch.insert(group.key, {
             'account_id': id,
-            'entry_key': row['key'] ?? row['id'],
-            'payload': jsonEncode(row)
-          });
+            'entry_key': entry.key,
+            'payload': entry.value
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
         }
       }
+      if (changed) await batch.commit(noResult: true);
     });
     _expectedSaves[id] = json;
   }

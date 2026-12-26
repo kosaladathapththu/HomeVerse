@@ -137,3 +137,9 @@ Bound the sticky Create entry / Save changes button height so Scaffold cannot al
 - Local SQLite remains authoritative offline; incoming saves use the existing transactional save queue and refresh reminders. Device settings and matching appliance photo references remain local. No credentials are included in progress snapshots.
 - Included a dependency-free Node.js reference service under sync-server/ and a private HTTPS deployment guide. No live backend, public account service or background sync has been configured. Reconnect after app restart. Server saves are plaintext at rest; no photos or passwords are uploaded.
 - Four model tests added. Local Flutter analysis/test, server deployment, Android/iOS networking and real two-phone testing remain required.
+
+## Batch 14: startup and local save performance
+- Mount each navigation tab only on first visit, retaining previously opened pages and their scroll/editor state. Hidden tab tickers remain disabled. The loading screen paints before notification plugin setup; once the saved profile is ready it renders without waiting for reminder scheduling.
+- Art cards request bounded, reusable decode-size buckets based on their display width and device pixel ratio. Small illustrations no longer always request 960-pixel bitmaps; full-width art retains the existing 960-pixel cap. No source artwork removed or quality-changing compression added.
+- Local save transactions preserve the existing optimistic conflict guard, skip an identical main snapshot write, and reconcile actual mirrored habit/reward rows with batched changes only. Removed rows are deleted, missing rows repaired, unchanged records retained. No database migration or save-format change.
+- Four regression tests for decode sizing, database row deltas and lazy tab state. Previous 114 Flutter tests passed before this batch; fresh local tests and physical-device performance profiling remain required. No speed or memory percentage is claimed.

@@ -279,6 +279,10 @@ class GameController extends ChangeNotifier {
           accountId = id;
           game.refreshAlerts();
           await persist();
+          // The local save is ready. Render the home while the serialized
+          // notification scheduling work continues.
+          loading = false;
+          notifyListeners();
           await syncReminders();
         } else {
           await store.setSession(null);

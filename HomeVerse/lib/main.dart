@@ -1,4 +1,5 @@
 import 'reminder_actions.dart';
+import 'performance.dart';
 import 'calendar_screen.dart';
 import 'appliance_screens.dart' show ApplianceDetail;
 import 'play.dart';
@@ -20,9 +21,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final reminders = ReminderService();
-  await reminders.init();
   final controller = GameController(LocalStore(), reminders);
   runApp(HomeVerseApp(controller: controller));
+  // Paint the loading page before initializing notification time zones and
+  // plugins. Launch notification data is still available before game entry.
+  await WidgetsBinding.instance.endOfFrame;
+  await reminders.init();
   await controller.init();
 }
 
@@ -844,15 +848,12 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
                                                           FontWeight.w900))))
                                   ])))))
                 ]),
-            body: IndexedStack(index: index, children: [
-              for (final (i, page) in <Widget>[
-                HomeScreen(c, onTab: tab),
-                HabitDashboard(c),
-                BuilderScreen(c),
-                HabitRewards(c, embedded: true),
-                ProfileScreen(c)
-              ].indexed)
-                TickerMode(enabled: i == index, child: page)
+            body: LazyTabStack(index: index, builders: [
+              (_) => HomeScreen(c, onTab: tab),
+              (_) => HabitDashboard(c),
+              (_) => BuilderScreen(c),
+              (_) => HabitRewards(c, embedded: true),
+              (_) => ProfileScreen(c),
             ]),
             bottomNavigationBar: SafeArea(
                 top: false,

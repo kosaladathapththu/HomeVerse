@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'game.dart';
+import 'performance.dart';
 
 const forest = Color(0xff07533e),
     forestDeep = Color(0xff043628),
@@ -423,6 +424,11 @@ class Art extends StatelessWidget {
   Widget build(BuildContext context) {
     final isFurniture = furniture.any((item) => item.art == name);
     final fileExt = ext ?? (isFurniture ? 'png' : 'jpg');
+    final logicalWidth = width ??
+        ((isFurniture || fit == BoxFit.contain) ? height : null) ??
+        MediaQuery.sizeOf(context).width;
+    final decodeWidth = artDecodeWidth(
+        logicalWidth, MediaQuery.devicePixelRatioOf(context));
     final image = ClipRRect(
         borderRadius: BorderRadius.circular(framed ? radius - 4 : radius),
         child: Container(
@@ -437,7 +443,7 @@ class Art extends StatelessWidget {
                         ? const [Colors.white, Color(0xffe7f0de)]
                         : const [Color(0xfff4f7ec), Color(0xffe6eddc)])),
             child: Image.asset('assets/art/$name.$fileExt',
-                cacheWidth: 960,
+                cacheWidth: decodeWidth,
                 height: height,
                 width: width,
                 fit: fit,
