@@ -915,12 +915,14 @@ class _BuilderScreenState extends State<BuilderScreen> {
     setState(() => editing = true);
     try {
       await c.change((g) => edit.apply(g, undo: !undone));
-      if (mounted) setState(() {
-        undone = !undone;
-        selected = null;
-        placing = null;
-        moving = false;
-      });
+      if (mounted) {
+        setState(() {
+          undone = !undone;
+          selected = null;
+          placing = null;
+          moving = false;
+        });
+      }
     } catch (e) {
       if (mounted) toast(context, errorText(e));
     } finally {

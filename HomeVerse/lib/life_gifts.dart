@@ -74,7 +74,9 @@ class LifeGiftProgress {
 bool claimLifeGift(GameState game, String id, DateTime now) {
   final gift = lifeGifts.where((g) => g.id == id).firstOrNull;
   if (gift == null || gift.claimed(game) ||
-      LifeGiftProgress.read(game, now).count(gift) < gift.target) return false;
+      LifeGiftProgress.read(game, now).count(gift) < gift.target) {
+    return false;
+  }
   if (!furniture.any((item) => item.id == gift.furnitureId)) return false;
   if (!game.habits.bonuses.add(gift.key)) return false;
   game.awardFurniture(gift.furnitureId);

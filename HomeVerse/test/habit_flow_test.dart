@@ -122,17 +122,34 @@ void main() {
       'Room Decor',
       'Home Building',
       'Pets',
+      'Outfits',
       'Trophies',
+      'Life rewards',
+      'Arcade prizes',
       'Special Rewards'
     ]);
     expect(albums.every((a) => a.entries.isNotEmpty), isTrue);
-    expect(albums[3].unlocked, 1);
-    expect(albums[4].unlocked, 1);
-    expect(albums[5].unlocked, 1);
-    expect(albums[6].unlocked, 1);
+    int unlocked(String name) => albums.firstWhere((a) => a.name == name).unlocked;
+    expect(unlocked('Home Building'), 1);
+    expect(unlocked('Pets'), 1);
+    expect(unlocked('Outfits'), 1);
+    expect(unlocked('Trophies'), 1);
+    expect(unlocked('Life rewards'), 0);
+    expect(unlocked('Arcade prizes'), 0);
+    expect(unlocked('Special Rewards'), 1);
     expect(jsonEncode(game.toJson()), before);
     game.habits.bonuses.add('played:cat');
-    expect(profileAlbums(game)[4].unlocked, 2);
+    expect(profileAlbums(game).firstWhere((a) => a.name == 'Pets').unlocked, 2);
+
+    // Previously claimed rewards must be reflected in the new albums.
+    game.habits.bonuses.addAll(['life-gift:first-home-steps', 'arcade-prize:roomSorter']);
+    game.xp = 700;
+    final saved = jsonEncode(game.toJson());
+    final updated = profileAlbums(game);
+    expect(updated.firstWhere((a) => a.name == 'Outfits').unlocked, 3);
+    expect(updated.firstWhere((a) => a.name == 'Life rewards').unlocked, 1);
+    expect(updated.firstWhere((a) => a.name == 'Arcade prizes').unlocked, 1);
+    expect(jsonEncode(game.toJson()), saved);
   });
   testWidgets('profile opens a locked album on mobile', (tester) async {
     tester.view.physicalSize = const Size(360, 800);

@@ -114,12 +114,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
         cal.reschedule(occurrence, item);
       }
     });
-    if (mounted) setState(() {
-      date = dateOnly(item.when);
-      filter = 'All';
-      showResolved = true;
-      pendingPage = resolvedPage = homePage = 0;
-    });
+    if (mounted) {
+      setState(() {
+        date = dateOnly(item.when);
+        filter = 'All';
+        showResolved = true;
+        pendingPage = resolvedPage = homePage = 0;
+      });
+    }
   }
 
   Future<void> action(CalendarOccurrence o, String value) async {

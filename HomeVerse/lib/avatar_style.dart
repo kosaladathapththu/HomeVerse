@@ -36,7 +36,9 @@ bool wearAvatarStyle(GameState game, String id) {
 Color recolorAvatarPixel(Color source, double hue) {
   final red = source.r, green = source.g, blue = source.b;
   if (source.a == 0 || blue < red + .035 || blue < green + .018 ||
-      blue < .10) return source;
+      blue < .10) {
+    return source;
+  }
   final hsv = HSVColor.fromColor(source);
   if (hsv.saturation < .18 || hsv.hue < 185 || hsv.hue > 260) return source;
   return hsv.withHue(hue).toColor();
