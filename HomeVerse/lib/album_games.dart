@@ -9,8 +9,13 @@ const books = [
   ('Tea house', ['stool', 'coffee', 'dining', 'island'], 23078, 21016),
   ('Spa retreat', ['towels', 'hamper', 'mirror', 'vanity'], 54025, 18783),
   ('Loft living', ['beanbag', 'floorlamp', 'sofa', 'tv'], 26317, 37741),
-  ('Royal suite', ['mirror', 'dresser', 'bed', 'wardrobe'], 37119, 28403)
+  ('Royal suite', ['mirror', 'dresser', 'bed', 'wardrobe'], 37119, 28403),
+  ('Baker’s loft', ['herbs', 'stool', 'island', 'fridge'], 4500, 56638),
+  ('Cinema club', ['beanbag', 'coffee', 'tv', 'sofa'], 9636, 16358),
+  ('Rose cottage', ['flowers', 'lantern', 'hedge', 'bench'], 13188, 53110),
+  ('Artist’s attic', ['reading', 'desk', 'mirror', 'shelf'], 59012, 22041)
 ];
+final studioSize = books.length * 5;
 String stageKey(int level) => 'studio:$level';
 bool cleared(GameState g, int level) =>
     g.habits.bonuses.contains(stageKey(level));
@@ -22,7 +27,11 @@ const routes = [
   [8, 2, 0, 1, 5, 20, 21, 24],
   [14, 12, 2, 3, 4, 8, 9, 13],
   [24, 19, 12, 13, 18, 20, 21],
-  [16, 1, 2, 6, 7, 11, 12]
+  [16, 1, 2, 6, 7, 11, 12],
+  [4, 2, 7, 12, 13, 16],
+  [10, 0, 5, 12, 14, 17],
+  [16, 8, 7, 12, 13, 14],
+  [11, 19, 0, 13, 14, 16]
 ];
 String prize(int level) => level % 5 == 4
     ? const [
@@ -33,7 +42,11 @@ String prize(int level) => level % 5 == 4
         'fridge',
         'washer',
         'dresser',
-        'sofa'
+        'sofa',
+        'dining',
+        'floorlamp',
+        'topiary',
+        'dresser'
       ][level ~/ 5]
     : books[level ~/ 5].$2[level % 5];
 bool available(GameState g, int level) =>

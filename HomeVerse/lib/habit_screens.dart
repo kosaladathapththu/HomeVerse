@@ -1,3 +1,5 @@
+import 'album_art.dart';
+import 'studio.dart';
 import 'calendar_screen.dart' show CalendarPreview;
 import 'adventure.dart' show dayGreeting;
 import 'life_progress.dart' show objectPrompt;
@@ -1072,8 +1074,9 @@ class HabitRewards extends StatelessWidget {
                 h.weeklyProgress(DateTime.now());
             final weeklyClaimed = h.bonuses.contains(weekKey);
             return ScreenBody([
-              const PageTitle('Rewards & album', 'Celebrate every milestone',
-                  icon: Icons.redeem_rounded, color: gold),
+              SectionTitle('Collectible albums',action:'Top 3',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Studio(c)))),
+              AlbumShelf(c.game,(i)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Studio(c,initialBook:i)))),
+              FilledButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Studio(c))),icon:const Icon(Icons.redeem),label:const Text('Gift inbox & rankings')),
               DailyTreasure(c),
               LifeGiftPreview(c),
               ArcadeBanner(c),
@@ -1130,7 +1133,7 @@ class HabitRewards extends StatelessWidget {
                                     : () => claim(context))),
                       ])),
               SectionTitle(
-                  'Collectible album (${entries.where((t) => h.collectibles.contains(t.title)).length}/${entries.length})'),
+                  'Classic collection (${entries.where((t) => h.collectibles.contains(t.title)).length}/${entries.length})'),
               GridView.count(
                   crossAxisCount: 2,
                   shrinkWrap: true,

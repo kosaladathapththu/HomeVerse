@@ -129,7 +129,7 @@ class ProfileScreen extends StatelessWidget {
           const SectionTitle('Collection albums'),
           MenuTile(
               title: 'Album studio',
-              subtitle: '8 albums / 40 stages / Gifts and top 3',
+              subtitle: '12 albums / 60 stages / Gifts and top 3',
               icon: Icons.auto_awesome,
               badgeColor: sunCard,
               iconColor: forest,

@@ -4,6 +4,8 @@ import 'package:homeverse/game.dart';
 import 'package:flutter/material.dart';
 import 'package:homeverse/life_progress.dart';
 import 'package:homeverse/studio.dart';
+import 'package:homeverse/habit_screens.dart';
+import 'package:homeverse/home_screens.dart' show BuilderScreen;
 import 'package:homeverse/services.dart';
 import 'package:homeverse/theme.dart';
 import 'habit_flow_test.dart' show MemoryStore;
@@ -17,6 +19,46 @@ class StudioStore extends MemoryStore {
 }
 
 void main() {
+  testWidgets('Rewards offers all albums and opens a saved gift after a win',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = StudioStore();
+    final c = GameController(store, ReminderService())..accountId = '0';
+    c.game
+      ..sound = false
+      ..haptics = false
+      ..createHome('Home', 'House', ['Living room']);
+    c.game.habits.bonuses.add(stageKey(0));
+    await tester
+        .pumpWidget(MaterialApp(theme: homeTheme(), home: HabitRewards(c)));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('9 – 12'));
+    expect(find.text('Rose cottage'), findsOneWidget);
+    await tap(find.text('1 – 4'));
+    await tap(find.text('Sunroom'));
+    await tap(find.text('2. Lights'));
+    for (final i in [0, 1, 2, 3, 4, 5]) {
+      await tap(find.byKey(ValueKey('studio-tile-$i')));
+    }
+    expect(cleared((await store.load('0'))!, 1), isTrue);
+    await tap(find.text('Open gift'));
+    expect(find.text('Gift a copy'), findsOneWidget);
+    await tap(find.text('Place in my home'));
+    expect(find.byType(BuilderScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
   testWidgets('Small phone shows podium, albums and playable stage',
       (tester) async {
     tester.view.physicalSize = const Size(340, 740);
@@ -53,7 +95,7 @@ void main() {
     }
     expect(g.gems, before + 6);
   });
-  test('All 40 stages are solvable, pay once and survive reload', () {
+  test('All 60 stages are solvable, pay once and survive reload', () {
     final paths = <int, List<int>>{0: []};
     var frontier = [0];
     for (int d = 1; d <= 7; d++) {
@@ -69,7 +111,8 @@ void main() {
       frontier = next;
     }
     var g = GameState(name: 'Player');
-    for (int i = 0; i < 40; i++) {
+    expect(studioSize, 60);
+    for (int i = 0; i < studioSize; i++) {
       final r = StudioRound(i);
       expect(available(g, i), isTrue);
       expect(r.collect(g), isFalse);
@@ -144,6 +187,98 @@ void main() {
             5,
             0,
             1
+          ],
+          [
+            4,
+            3,
+            8,
+            9,
+            14,
+            19,
+            24,
+            23,
+            18,
+            17,
+            22,
+            21,
+            20,
+            15,
+            10,
+            11,
+            6,
+            5,
+            0,
+            1,
+            2
+          ],
+          [
+            10,
+            11,
+            16,
+            15,
+            20,
+            21,
+            22,
+            23,
+            24,
+            19,
+            18,
+            13,
+            8,
+            9,
+            4,
+            3,
+            2,
+            7,
+            6,
+            1,
+            0
+          ],
+          [
+            16,
+            17,
+            18,
+            19,
+            24,
+            23,
+            22,
+            21,
+            20,
+            15,
+            10,
+            11,
+            6,
+            5,
+            0,
+            1,
+            2,
+            3,
+            4,
+            9,
+            8
+          ],
+          [
+            11,
+            12,
+            7,
+            8,
+            9,
+            4,
+            3,
+            2,
+            1,
+            6,
+            5,
+            10,
+            15,
+            20,
+            21,
+            22,
+            17,
+            18,
+            23,
+            24,
+            19
           ]
         ];
         for (final tile in solutions[i ~/ 5].skip(1)) {

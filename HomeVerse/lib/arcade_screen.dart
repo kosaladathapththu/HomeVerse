@@ -63,7 +63,7 @@ class ArcadeScreen extends StatelessWidget {
                       leading: Icon(Icons.emoji_events_rounded,
                           color: goldDeep, size: 36),
                       title: Text('Album studio'),
-                      subtitle: Text('40 challenges, gifts and local ranks'),
+                      subtitle: Text('60 challenges, gifts and local ranks'),
                       trailing: Icon(Icons.arrow_forward_ios_rounded))),
               for (final game in ArcadeGame.values)
                 GameCard(

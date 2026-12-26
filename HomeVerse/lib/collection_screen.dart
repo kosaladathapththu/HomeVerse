@@ -1,8 +1,9 @@
+import 'album_art.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'game.dart';
 import 'home_screens.dart' show BuilderScreen;
-import 'play.dart' show artPiece, burst;
+import 'play.dart' show artPiece;
 import 'services.dart';
 import 'theme.dart';
 
@@ -168,8 +169,11 @@ class _CollectionScreenState extends State<CollectionScreen> {
       if (prize) {
         await widget.c.celebrate();
         if (mounted) {
-          burst(context, 'Treasure unlocked!\n+20 XP  +30 coins',
-              chest: true, cat: t == Treasure.cat);
+          await showPrize(context, widget.c,
+              title: t.prize,
+              image: t.furniturePrize ?? t.artwork,
+              furniture: t.furniturePrize,
+              bonus: '+20 XP  /  +30 coins');
         }
       }
     } catch (e) {
@@ -193,24 +197,18 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     child: ListView(
                         padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
                         children: [
-                          Text(
-                              a.won
-                                  ? 'Mission complete!'
-                                  : a.dead
-                                      ? 'Time for a new seed'
-                                      : t.mission,
-                              style: const TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w900,
-                                  color: forest)),
-                          const SizedBox(height: 6),
-                          Text(
-                              done
-                                  ? '✓ ${t.prize}  •  Reward collected'
-                                  : 'First win: ${t.prize}  •  +20 XP  •  +30 coins',
+                          AlbumScene(
+                              t.index,
+                              t.mission,
+                              done ? 'Gift collected' : 'First win gift',
+                              gift ?? t.artwork,
+                              large: true),
+                          const SizedBox(height: 10),
+                          Text('${t.prize}  /  +20 XP  /  +30 coins',
+                              textAlign: TextAlign.center,
                               style: const TextStyle(
                                   color: purpleDeep,
-                                  fontWeight: FontWeight.bold)),
+                                  fontWeight: FontWeight.w900)),
                           const SizedBox(height: 14),
                           if (done && gift != null)
                             Padding(
@@ -411,13 +409,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
       if (cat)
         Text(
             'Fish  ${(a.board & 16 != 0 ? 1 : 0) + (a.board & 32 != 0 ? 1 : 0)}/2'),
-      if (t.item != null)
-        Center(child: Image.asset('assets/art/${t.artwork}.png', height: 74))
-      else if (cottage)
-        const Center(
-            child: Icon(Icons.roofing_rounded, size: 54, color: coralDeep)),
       GameCard(
-          color: cottage ? forestDeep : mintCard,
+          gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: cottage
+                  ? [const Color(0xff34537a), const Color(0xff171b38)]
+                  : [const Color(0xffade7be), const Color(0xff429981)]),
           child: GridView.count(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -449,6 +447,15 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                 : on
                                     ? '🌳'
                                     : '＋';
+                    final sprite = cottage && on
+                        ? (t == Treasure.hedge ? 'hedge' : 'lantern')
+                        : cat && i == a.position
+                            ? 'play_cat'
+                            : cat && i == 15
+                                ? 'homeverse_cottage'
+                                : !cat && !cottage && !outfit && on
+                                    ? 'topiary'
+                                    : null;
                     return Material(
                         color: cottage
                             ? (on ? gold : forest)
@@ -462,13 +469,19 @@ class _CollectionScreenState extends State<CollectionScreen> {
                                 ? null
                                 : () => change(tile: i),
                             child: Center(
-                                child: FittedBox(
-                                    child: Text(symbol,
-                                        style: TextStyle(
-                                            fontSize: outfit ? 18 : 29,
-                                            color:
-                                                cottage ? Colors.white : forest,
-                                            fontWeight: FontWeight.bold))))));
+                                child: sprite != null
+                                    ? Padding(
+                                        padding: const EdgeInsets.all(5),
+                                        child: artPiece(sprite))
+                                    : FittedBox(
+                                        child: Text(symbol,
+                                            style: TextStyle(
+                                                fontSize: outfit ? 18 : 29,
+                                                color: cottage
+                                                    ? Colors.white
+                                                    : forest,
+                                                fontWeight:
+                                                    FontWeight.bold))))));
                   })
               ])),
       const SizedBox(height: 8),

@@ -1,3 +1,4 @@
+import 'album_art.dart';
 import 'package:flutter/material.dart';
 import 'album_games.dart';
 import 'game.dart';
@@ -9,14 +10,15 @@ Widget art(String id, [double size = 52]) => Image.asset('assets/art/$id.png',
 
 class Studio extends StatefulWidget {
   final GameController c;
-  const Studio(this.c, {super.key});
+  final int? initialBook;
+  const Studio(this.c, {this.initialBook, super.key});
   @override
   State<Studio> createState() => _StudioState();
 }
 
 class _StudioState extends State<Studio> {
   GameController get c => widget.c;
-  int? book;
+  late int? book = widget.initialBook;
   late var ranks = c.store.studioRanks();
   late final mail = c.store.inbox(c.accountId!);
   Future<void> gift(int level) async {
@@ -50,7 +52,9 @@ class _StudioState extends State<Studio> {
 
   Future<void> play(int level) async {
     await Navigator.push(
-        context, MaterialPageRoute(builder: (_) => StudioPlay(c, level)));
+        context,
+        MaterialPageRoute(
+            builder: (_) => StudioPlay(c, level, send: () => gift(level))));
     if (mounted) setState(() => ranks = c.store.studioRanks());
   }
 
@@ -58,110 +62,108 @@ class _StudioState extends State<Studio> {
   Widget build(BuildContext context) {
     final g = c.game;
     return Scaffold(
-        appBar: AppBar(title: const Text('Album studio')),
+        appBar: AppBar(
+            title: Text(book == null ? 'Album studio' : books[book!].$1)),
         body: SafeArea(
             child: ScreenBody([
-          FutureBuilder(
-              future: ranks,
-              builder: (context, snap) {
-                if (snap.hasError) {
-                  return const Text('Local scores unavailable');
-                }
-                if (!snap.hasData) return const LinearProgressIndicator();
-                return GameCard(
-                    gradient: const LinearGradient(colors: [sunCard, peach]),
-                    child: Column(children: [
-                      const Text('Top 3 on this device',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 18,
-                              color: forest)),
-                      Row(children: [
-                        for (final (i, p) in snap.data!.take(3).indexed)
-                          Expanded(
-                              child: Column(children: [
-                            Icon(Icons.emoji_events_rounded,
-                                size: i == 0 ? 40 : 32,
-                                color: [
-                                  goldDeep,
-                                  Colors.blueGrey,
-                                  Colors.brown
-                                ][i]),
-                            Text('#${i + 1}  ${p.name}',
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.bold)),
-                            Text('${p.wins} / 40 wins')
-                          ]))
-                      ])
-                    ]));
-              }),
-          FutureBuilder(
-              future: mail,
-              builder: (context, s) {
-                if (s.hasError) return const Text('Gift inbox unavailable');
-                return Column(children: [
-                  for (final row in s.data ?? <Map<String, Object?>>[])
-                    received(row['sender'] as String, row['name'] as String,
-                        row['stage'] as int)
-                ]);
-              }),
+          if (book == null)
+            FutureBuilder(
+                future: ranks,
+                builder: (context, snap) {
+                  if (snap.hasError) {
+                    return const Text('Local scores unavailable');
+                  }
+                  if (!snap.hasData) return const LinearProgressIndicator();
+                  return GameCard(
+                      gradient: const LinearGradient(colors: [sunCard, peach]),
+                      child: Column(children: [
+                        const Text('Top 3 on this device',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 18,
+                                color: forest)),
+                        Row(children: [
+                          for (final (i, p) in snap.data!.take(3).indexed)
+                            Expanded(
+                                child: Column(children: [
+                              Icon(Icons.emoji_events_rounded,
+                                  size: i == 0 ? 40 : 32,
+                                  color: [
+                                    goldDeep,
+                                    Colors.blueGrey,
+                                    Colors.brown
+                                  ][i]),
+                              Text('#${i + 1}  ${p.name}',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold)),
+                              Text('${p.wins} / $studioSize wins')
+                            ]))
+                        ])
+                      ]));
+                }),
+          if (book == null)
+            FutureBuilder(
+                future: mail,
+                builder: (context, s) {
+                  if (s.hasError) return const Text('Gift inbox unavailable');
+                  return Column(children: [
+                    for (final row in s.data ?? <Map<String, Object?>>[])
+                      received(row['sender'] as String, row['name'] as String,
+                          row['stage'] as int)
+                  ]);
+                }),
           if (book == null) ...[
             const Text(
                 'Choose an album. Win each stage to keep the prize and gift one copy.'),
-            GridView.count(
-                crossAxisCount: 2,
-                primary: false,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                mainAxisExtent: 150,
-                children: [
-                  for (final (i, b) in books.indexed)
-                    Builder(builder: (_) {
-                      final n = List.generate(5, (j) => i * 5 + j)
-                          .where((k) => cleared(g, k))
-                          .length;
-                      return GameCard(
-                          padding: const EdgeInsets.all(9),
-                          onTap: () => setState(() => book = i),
-                          gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                [
-                                  mintCard,
-                                  skyCard,
-                                  lavenderCard,
-                                  sunCard
-                                ][i % 4],
-                                Colors.white
-                              ]),
-                          child: Column(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              children: [
-                                art(b.$2.last, 63),
-                                Text(b.$1,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w900)),
-                                Progress(n / 5),
-                                Text('$n / 5')
-                              ]));
-                    })
-                ])
+            AlbumShelf(g, (i) => setState(() => book = i))
           ] else ...[
             TextButton.icon(
                 onPressed: () => setState(() => book = null),
                 icon: const Icon(Icons.grid_view),
                 label: const Text('All albums')),
-            SectionTitle(books[book!].$1),
+            AlbumScene(
+                book!,
+                'Your gift collection',
+                '${List.generate(5, (i) => book! * 5 + i).where((i) => cleared(g, i)).length} of 5 won',
+                'play_chest',
+                large: true),
+            Row(children: [
+              for (int i = book! * 5; i < book! * 5 + 5; i++)
+                Expanded(
+                    child: Tooltip(
+                        message: itemById(prize(i)).name,
+                        child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                                color: cleared(g, i) ? sunCard : cream,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                    color: cleared(g, i) ? gold : cardBorder,
+                                    width: 2)),
+                            child:
+                                Stack(alignment: Alignment.center, children: [
+                              Opacity(
+                                  opacity: cleared(g, i) ? 1 : .38,
+                                  child: art(prize(i), 42)),
+                              if (cleared(g, i))
+                                const Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: Icon(Icons.check_circle,
+                                        color: forest, size: 16))
+                            ]))))
+            ]),
             for (int i = book! * 5; i < book! * 5 + 5; i++)
               GameCard(
                   padding: const EdgeInsets.all(6),
-                  color: cleared(g, i) ? mintCard : cream,
+                  gradient: LinearGradient(
+                      colors: cleared(g, i)
+                          ? [mintCard, Colors.white]
+                          : available(g, i)
+                              ? [sunCard, peach]
+                              : [lavenderCard, Colors.white]),
                   child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 6),
                       leading: art(prize(i)),
@@ -172,7 +174,8 @@ class _StudioState extends State<Studio> {
                         'Perfect lights',
                         'Clean sweep'
                       ][i % 5]}'),
-                      subtitle: Text(itemById(prize(i)).name),
+                      subtitle: Text(
+                          '${cleared(g, i) ? "Won" : "Gift"}  /  ${itemById(prize(i)).name}'),
                       onTap: available(g, i) ? () => play(i) : null,
                       trailing: cleared(g, i)
                           ? IconButton(
@@ -211,7 +214,8 @@ class _StudioState extends State<Studio> {
 class StudioPlay extends StatefulWidget {
   final GameController c;
   final int level;
-  const StudioPlay(this.c, this.level, {super.key});
+  final VoidCallback? send;
+  const StudioPlay(this.c, this.level, {this.send, super.key});
   @override
   State<StudioPlay> createState() => _StudioPlayState();
 }
@@ -229,7 +233,16 @@ class _StudioPlayState extends State<StudioPlay> {
     } else if (r.won && !cleared(widget.c.game, r.level)) {
       saving = true;
       try {
-        await widget.c.change((g) => current.collect(g), reward: true);
+        bool earned = false;
+        await widget.c.change((g) => earned = current.collect(g), reward: true);
+        if (mounted && earned) {
+          final id = prize(current.level);
+          await showPrize(context, widget.c,
+              title: itemById(id).name,
+              image: id,
+              furniture: id,
+              send: widget.send);
+        }
       } catch (e) {
         if (mounted) toast(context, errorText(e));
       } finally {
@@ -245,20 +258,16 @@ class _StudioPlayState extends State<StudioPlay> {
         appBar: AppBar(title: Text(books[r.level ~/ 5].$1)),
         body: SafeArea(
             child: ScreenBody([
-          GameCard(
-              color: sunCard,
-              child: Row(children: [
-                art(id),
-                const SizedBox(width: 12),
-                Expanded(
-                    child: Text(
-                        r.sweep
-                            ? 'Tap neighboring tiles to sweep every spot once. Finish at the flag. No diagonals.'
-                            : r.memory
-                                ? 'Find every pair in ${r.limit} turns.'
-                                : 'Switch off every light. Taps flip the tile and its neighbors above, below, left and right.',
-                        style: const TextStyle(fontWeight: FontWeight.bold)))
-              ])),
+          AlbumScene(r.level ~/ 5, itemById(id).name,
+              cleared(widget.c.game, r.level) ? 'Collected' : 'Your gift', id,
+              large: true),
+          Text(
+              r.sweep
+                  ? 'Tap neighboring tiles to sweep every spot once. Finish at the flag. No diagonals.'
+                  : r.memory
+                      ? 'Find every pair in ${r.limit} turns.'
+                      : 'Switch off every light. Taps flip the tile and its neighbors above, below, left and right.',
+              style: const TextStyle(fontWeight: FontWeight.bold)),
           Row(children: [
             Expanded(child: Progress(1 - r.moves / r.limit, color: green)),
             const SizedBox(width: 12),
@@ -267,24 +276,30 @@ class _StudioPlayState extends State<StudioPlay> {
           Center(
               child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 400),
-                  child: GridView.count(
-                      primary: false,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisCount: r.sweep ? 5 : 4,
-                      crossAxisSpacing: 7,
-                      mainAxisSpacing: 7,
-                      children: [
-                        for (int i = 0;
-                            i <
-                                (r.sweep
-                                    ? 25
-                                    : r.memory
-                                        ? r.cards.length
-                                        : 16);
-                            i++)
-                          tile(i)
-                      ]))),
+                  child: GameCard(
+                      padding: const EdgeInsets.all(9),
+                      gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xff22665b), Color(0xff172b48)]),
+                      child: GridView.count(
+                          primary: false,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisCount: r.sweep ? 5 : 4,
+                          crossAxisSpacing: 7,
+                          mainAxisSpacing: 7,
+                          children: [
+                            for (int i = 0;
+                                i <
+                                    (r.sweep
+                                        ? 25
+                                        : r.memory
+                                            ? r.cards.length
+                                            : 16);
+                                i++)
+                              tile(i)
+                          ])))),
           if (r.over)
             TweenAnimationBuilder<double>(
                 duration: const Duration(milliseconds: 380),
@@ -346,6 +361,7 @@ class _StudioPlayState extends State<StudioPlay> {
         ? r.matched.contains(i) || r.first == i || r.second == i
         : r.board & (1 << i) != 0;
     return Semantics(
+        key: ValueKey('studio-tile-$i'),
         button: true,
         label:
             'Tile ${i + 1}, ${up ? (r.memory ? itemById(r.cards[i]).name : "lit") : "closed"}',
