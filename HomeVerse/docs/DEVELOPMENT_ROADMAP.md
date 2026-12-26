@@ -119,3 +119,9 @@ Bound the sticky Create entry / Save changes button height so Scaffold cannot al
 - Existing character art is recolored selectively in memory at a bounded sprite resolution; original artwork remains the fallback. Walking and expression sprites use the equipped palette. Side-part hair is applied to the idle avatar; action sprites retain their original hairstyle.
 - Wardrobe is reachable from Profile and the Outfits album. Existing save fields remain unchanged. New tests cover unlock checks, persistence and color selection.
 - Corrected PNG extensions for calendar and life-reward illustrations. Local Flutter analysis, renderer checks and phone testing remain necessary.
+
+## Batch 11: HomeVerse arcade
+- Arcade hub brings together Room Match and two new short quiz-style games: Room sorter and Home choices. Six shuffled questions per game, no countdown, replay without penalty.
+- A perfect round unlocks a one-time furniture prize (dresser or floor lamp), claimed via the existing serialized save path and durable bonus ledger. Replay never pays twice; neither game confirms real-world tasks or grants activity XP.
+- Arcade prizes album and direct room decorator shortcut. Existing furniture art, saved data and dependencies retained. Round progress is session-only.
+- Model regression tests added. Flutter analysis, full tests and physical-device checks still required.

@@ -10,7 +10,7 @@ import 'habits.dart';
 import 'package:flutter/material.dart';
 import 'game.dart';
 import 'world.dart';
-import 'room_match.dart';
+import 'arcade_screen.dart';
 import 'collection_screen.dart';
 import 'habit_screens.dart';
 import 'services.dart';
@@ -115,7 +115,7 @@ class HomeScreen extends StatelessWidget {
       CalendarPreview(c, now),
       if (g.mansionUnlocked) DreamHouseBanner(c),
       JourneyPreview(c),
-      MatchBanner(c),
+      ArcadeBanner(c),
       if (g.habits.collectibles.isNotEmpty) ...[
         SectionTitle('My collectibles',
             action: 'Album', onTap: () => openPage(context, HabitRewards(c))),

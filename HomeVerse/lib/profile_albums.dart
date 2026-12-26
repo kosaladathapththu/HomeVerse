@@ -3,6 +3,8 @@ import 'collection_screen.dart';
 import 'home_screens.dart' show BuilderScreen;
 import 'game.dart';
 import 'avatar_style.dart';
+import 'arcade.dart';
+import 'arcade_screen.dart';
 import 'player_screens.dart' show AvatarScreen;
 import 'life_gifts.dart';
 import 'life_gifts_screen.dart';
@@ -90,6 +92,12 @@ List<ProfileAlbum> profileAlbums(GameState g) {
             image: 'assets/art/${itemById(gift.furnitureId).art}.png',
             furnitureId: gift.furnitureId),
     ]),
+    ProfileAlbum('Arcade prizes', sunCard, Icons.sports_esports_rounded, [
+      for (final game in ArcadeGame.values)
+        AlbumEntry(game.title, game.earned(g), 'Get a perfect round',
+            image: 'assets/art/${itemById(game.furnitureId).art}.png',
+            furnitureId: game.furnitureId),
+    ]),
     ProfileAlbum('Special Rewards', lavenderCard, Icons.redeem_rounded, [
       treasure(Treasure.outfit, 'habit_avatar_green'),
       for (final (level, id) in GameState.milestones)
@@ -112,7 +120,8 @@ class AlbumCover extends StatelessWidget {
         onTap: () => Navigator.of(context)
             .push(MaterialPageRoute(builder: (_) => album.name == 'Life rewards'
                 ? LifeGiftsScreen(c) : album.name == 'Outfits'
-                    ? AvatarScreen(c) : _AlbumPage(c, album.name))),
+                    ? AvatarScreen(c) : album.name == 'Arcade prizes'
+                        ? ArcadeScreen(c) : _AlbumPage(c, album.name))),
         child: Row(children: [
           Container(
               width: 60,
