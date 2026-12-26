@@ -58,3 +58,17 @@ delivery), additional visual polish, safe backup/restore and optional sync.
 
 Future: optional encrypted file export and cloud synchronization; further
 real-life visual polish and Android release testing.
+
+## Batch 5: real-life companion and weekly journey
+- Home suggests tasks for the current routine; respects Busy, Rest, Away and
+  a same-day decision not to leave. Other tasks stay accessible in Today.
+- Natural prompts in room guidance and confirmation dialogs, without
+  inferring appliance states or granting automatic completion.
+- Skipped objects are visually paused, not shown as urgently pending;
+  object transition duration respects reduced-motion preferences.
+- Profile > My life journey: seven-day history with separate home, personal,
+  attendance, skipped, not-going and unconfirmed counts; earlier weeks
+  can be browsed. Reports are read-only and use current calendar records.
+- No schema or reward changes. Existing iOS platform files are retained.
+- Regression tests added; local Flutter analysis, tests and device verification
+  are required. No new visual assets were needed for this batch.

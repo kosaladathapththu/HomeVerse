@@ -1,4 +1,5 @@
 import 'profile_albums.dart';
+import 'life_week_screen.dart';
 import 'backup_screen.dart';
 import 'dream_house.dart';
 import 'appliance_screens.dart';
@@ -113,6 +114,13 @@ class ProfileScreen extends StatelessWidget {
               forest
             )
           ]),
+          MenuTile(
+              title: 'My life journey',
+              subtitle: 'Weekly activities, calendar and attendance',
+              icon: Icons.insights_rounded,
+              badgeColor: mintCard,
+              iconColor: forest,
+              onTap: () => openPage(context, LifeWeekScreen(c))),
           const SectionTitle('Collection albums'),
           for (final album in albums) AlbumCover(c, album),
           const SectionTitle('My home'),

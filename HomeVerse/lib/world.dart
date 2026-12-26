@@ -1,6 +1,7 @@
 import 'dream_house.dart';
 import 'play.dart';
 import 'adventure.dart';
+import 'life_progress.dart';
 import 'scene_life.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -741,8 +742,8 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                         ])),
                       ]),
                       const SizedBox(height: 7),
-                      const Text('Tap the object in the room, or use this button.',
-                          style: TextStyle(color: muted, fontSize: 12)),
+                      Text(objectPrompt(mission),
+                          style: const TextStyle(color: muted, fontSize: 12)),
                       const SizedBox(height: 8),
                       GameButton('Go to activity', color: gold,
                           icon: Icons.arrow_forward_rounded, compact: true,
@@ -1230,6 +1231,9 @@ class HabitObjectSprite extends StatelessWidget {
   Widget build(BuildContext context) {
     final kind = responsibility.object;
     final confirmed = state == 'confirmed';
+    final paused = state == 'na' || state == 'skipped';
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final motion = reduced ? Duration.zero : const Duration(milliseconds: 450);
     final art = switch (kind) {
       'bed' || 'pillows' => confirmed ? 'bed' : 'habit_bed_untidy',
       'sofa' || 'cushions' => 'sofa',
@@ -1251,29 +1255,30 @@ class HabitObjectSprite extends StatelessWidget {
       _ => '',
     };
     return Tooltip(
-        message: '${responsibility.name} · $state',
+        message: '${responsibility.name} · ${observationLabel(state)}',
         child: AnimatedContainer(
-            duration: const Duration(milliseconds: 450),
+            duration: motion,
             decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                      color: (confirmed ? green : gold).withValues(alpha: .25),
+                      color: (confirmed ? green : paused ? muted : gold)
+                          .withValues(alpha: paused ? .08 : .25),
                       blurRadius: confirmed ? 15 : 5)
                 ]),
             child: Stack(children: [
               Positioned.fill(
                   child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 450),
-                      opacity: state == 'na' ? .35 : 1,
+                      duration: motion,
+                      opacity: paused ? .48 : 1,
                       child: art.isEmpty
                           ? Icon(objectIcon(kind), size: 38, color: forest)
                           : AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 450),
+                              duration: motion,
                               child: KeyedSubtree(
                                   key: ValueKey(art), child: sprite(art))))),
               if (!confirmed &&
-                  state != 'na' &&
+                  !paused &&
                   (responsibility.due(DateTime.now()) ||
                       responsibility.recurrence == 'Optional'))
                 const Positioned(
@@ -1302,7 +1307,7 @@ class HabitObjectSprite extends StatelessWidget {
                                   Colors.transparent
                                 ]))))),
               AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 350),
+                  duration: reduced ? Duration.zero : const Duration(milliseconds: 350),
                   child: Align(
                       key: ValueKey(state),
                       alignment: Alignment.topRight,
@@ -1311,9 +1316,11 @@ class HabitObjectSprite extends StatelessWidget {
                               ? Icons.auto_awesome
                               : state == 'na'
                                   ? Icons.remove_circle
-                                  : Icons.help,
+                                  : state == 'skipped'
+                                      ? Icons.pause_circle_outline_rounded
+                                      : Icons.help,
                           size: 18,
-                          color: confirmed ? green : coral))),
+                          color: confirmed ? green : paused ? muted : coral))),
             ])));
   }
 }

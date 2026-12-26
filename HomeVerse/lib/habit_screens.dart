@@ -1,5 +1,6 @@
 import 'calendar_screen.dart' show CalendarPreview;
 import 'adventure.dart' show dayGreeting;
+import 'life_progress.dart' show objectPrompt;
 import 'play.dart';
 import 'world.dart' show HabitObjectSprite;
 import 'package:flutter/material.dart';
@@ -117,7 +118,7 @@ Future<void> objectDetails(
                                   child: Text(
                                       safety
                                           ? 'Explicitly confirm only after checking the actual object. HomeVerse is a reminder tool, not a home safety monitoring system. Your confirmation records your observation.'
-                                          : 'Complete this activity in your real home, then confirm here.',
+                                          : objectPrompt(r),
                                       style: const TextStyle(
                                           color: ink,
                                           fontSize: 12,

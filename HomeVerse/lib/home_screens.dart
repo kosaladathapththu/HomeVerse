@@ -2,6 +2,7 @@ import 'placement.dart';
 import 'dream_house.dart';
 import 'play.dart';
 import 'adventure.dart';
+import 'life_progress.dart';
 import 'adventure_screen.dart';
 import 'calendar_screen.dart' show CalendarPreview;
 import 'habits.dart';
@@ -25,8 +26,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = c.game;
     final now = DateTime.now();
-    final pending = pendingAdventures(g, now);
-    final next = pending.firstOrNull;
+    final next = companionTask(g, now);
     final (count, target) = g.habits.goal(g, now);
     return ScreenBody([
       Row(children: [
@@ -71,21 +71,22 @@ class HomeScreen extends StatelessWidget {
           color: next == null ? mintCard : sunCard,
           onTap: () => next != null
               ? enterRoom(context, c, next.room, missionId: next.id)
-              : target == 0
+              : g.habits.definitions.isEmpty
                   ? openPage(context, ResponsibilitySetup(c))
-                  : onTab(3),
+                  : onTab(1),
           child: Row(children: [
             if (next != null)
               SizedBox.square(
                   dimension: 48,
                   child: HabitObjectSprite(next, g.habits.state(next, now)))
             else
-              const Icon(Icons.stars_rounded, color: green),
+              SizedBox.square(dimension: 48, child: artPiece('play_wave')),
             const SizedBox(width: 8),
             Expanded(
                 child: next == null
-                    ? Text(target == 0 ? 'Pick your real-life adventures'
-                        : 'No pending activities. Explore rewards',
+                    ? Text(g.habits.definitions.isEmpty
+                        ? 'Choose your own real-life adventures.'
+                        : companionMessage(g, now, null),
                         style: const TextStyle(color: forest, fontWeight: FontWeight.w800))
                     : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(adventure(next.routine),
@@ -96,6 +97,8 @@ class HomeScreen extends StatelessWidget {
                                 fontWeight: FontWeight.w800)),
                         Text(next.name, style: const TextStyle(color: forestDeep,
                             fontSize: 17, fontWeight: FontWeight.w900)),
+                        Text(companionMessage(g, now, next),
+                            style: const TextStyle(color: muted, fontSize: 12)),
                         Text('+${next.xp} XP   +${next.coins} coins',
                             style: const TextStyle(color: forest, fontSize: 12,
                                 fontWeight: FontWeight.w700)),
