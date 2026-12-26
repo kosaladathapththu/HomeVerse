@@ -301,12 +301,14 @@ void enterRoom(BuildContext context, GameController c, String id,
 
 class HouseWorld extends StatefulWidget {
   final GameController c;
-  const HouseWorld(this.c, {super.key});
+  final bool overview;
+  const HouseWorld(this.c, {this.overview = false, super.key});
   @override
   State<HouseWorld> createState() => _HouseWorldState();
 }
 
 class _HouseWorldState extends State<HouseWorld> {
+  bool preview = false;
   String? focused;
   void select(int index) {
     setState(() => focused = widget.c.game.rooms[index]['id'].toString());
@@ -350,62 +352,122 @@ class _HouseWorldState extends State<HouseWorld> {
               ]),
           clipBehavior: Clip.antiAlias,
           child: Column(children: [
-            Semantics(
-                button: true,
-                label: 'Enter ${room['name']}',
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: enter,
-                  onHorizontalDragEnd: (details) {
-                    final speed = details.primaryVelocity ?? 0;
-                    if (speed.abs() > 80) {
-                      select((index + (speed < 0 ? 1 : -1)) % rooms.length);
-                    }
-                  },
-                  child: Stack(children: [
-                    IgnorePointer(
-                        child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 280),
-                      child: RoomStage(
-                          key: ValueKey(id),
-                          game: game,
-                          room: room,
-                          preview: true,
-                          player: const Offset(.81, .55),
-                          onWalk: (_) {},
-                          onDecorate: enter,
-                          onAppliance: (_) {}),
-                    )),
+            if (widget.overview && !preview)
+              SizedBox(
+                  height: 240,
+                  child: Stack(fit: StackFit.expand, children: [
+                    Image.asset('assets/art/homeverse_hero_house.png',
+                        fit: BoxFit.cover, cacheWidth: 960),
                     Positioned(
-                        left: 12,
-                        top: 12,
-                        child: Tag(room['type'].toString(),
-                            icon: roomIcon(room['type'].toString()),
+                        top: 8,
+                        left: 8,
+                        child: Tag('My Home',
+                            icon: Icons.home_rounded,
                             color: forest,
                             solid: true)),
-                    if (tasks.isEmpty)
+                    Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Tag('Health ${game.homeHealth}%',
+                            icon: Icons.favorite_rounded,
+                            color: green,
+                            solid: true)),
+                    for (int i = 0; i < math.min(4, rooms.length); i++)
+                      Align(
+                          alignment: Alignment(
+                              i.isEven ? -.94 : .94, i < 2 ? -.28 : .72),
+                          child: FractionallySizedBox(
+                              widthFactor: .34,
+                              child: GameCard(
+                                  padding: const EdgeInsets.symmetric(
+                                      vertical: 5, horizontal: 6),
+                                  radius: 16,
+                                  color: index == i ? sunCard : Colors.white,
+                                  borderColor: index == i ? gold : Colors.white,
+                                  onTap: () => select(i),
+                                  child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(rooms[i]['name'].toString(),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w800)),
+                                        Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              const Icon(Icons.favorite_rounded,
+                                                  color: green, size: 15),
+                                              Flexible(
+                                                  child: Text(
+                                                      '${game.health(rooms[i]['id'].toString())}%',
+                                                      style: const TextStyle(
+                                                          color: forest,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          fontSize: 12)))
+                                            ])
+                                      ]))))
+                  ]))
+            else
+              Semantics(
+                  button: true,
+                  label: 'Enter ${room['name']}',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: enter,
+                    onHorizontalDragEnd: (details) {
+                      final speed = details.primaryVelocity ?? 0;
+                      if (speed.abs() > 80) {
+                        select((index + (speed < 0 ? 1 : -1)) % rooms.length);
+                      }
+                    },
+                    child: Stack(children: [
+                      IgnorePointer(
+                          child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 280),
+                        child: RoomStage(
+                            key: ValueKey(id),
+                            game: game,
+                            room: room,
+                            preview: true,
+                            player: const Offset(.81, .55),
+                            onWalk: (_) {},
+                            onDecorate: enter,
+                            onAppliance: (_) {}),
+                      )),
                       Positioned(
-                          right: 12,
+                          left: 12,
                           top: 12,
-                          child: Tag('${game.health(id)}% care',
-                              icon: Icons.favorite_rounded,
+                          child: Tag(room['type'].toString(),
+                              icon: roomIcon(room['type'].toString()),
                               color: forest,
-                              solid: true))
-                    else
-                      Positioned(
-                          right: 12,
-                          top: 12,
-                          child: Tag(
-                              remaining == 0
-                                  ? 'NO TASKS LEFT'
-                                  : '$remaining LEFT',
-                              icon: remaining == 0
-                                  ? Icons.check_circle_rounded
-                                  : Icons.bolt_rounded,
-                              color: remaining == 0 ? green : gold,
                               solid: true)),
-                  ]),
-                )),
+                      if (tasks.isEmpty)
+                        Positioned(
+                            right: 12,
+                            top: 12,
+                            child: Tag('${game.health(id)}% care',
+                                icon: Icons.favorite_rounded,
+                                color: forest,
+                                solid: true))
+                      else
+                        Positioned(
+                            right: 12,
+                            top: 12,
+                            child: Tag(
+                                remaining == 0
+                                    ? 'NO TASKS LEFT'
+                                    : '$remaining LEFT',
+                                icon: remaining == 0
+                                    ? Icons.check_circle_rounded
+                                    : Icons.bolt_rounded,
+                                color: remaining == 0 ? green : gold,
+                                solid: true)),
+                    ]),
+                  )),
             Padding(
                 padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
                 child: Column(children: [
@@ -438,6 +500,13 @@ class _HouseWorldState extends State<HouseWorld> {
                                 onChanged: (i) {
                                   if (i != null) select(i);
                                 }))),
+                    if (widget.overview)
+                      IconButton(
+                          tooltip: preview ? 'House overview' : 'Preview room',
+                          onPressed: () => setState(() => preview = !preview),
+                          icon: Icon(preview
+                              ? Icons.home_rounded
+                              : Icons.visibility_rounded)),
                     IconButton(
                         tooltip: 'Next room',
                         onPressed: rooms.length < 2

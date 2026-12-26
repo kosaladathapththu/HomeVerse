@@ -366,7 +366,9 @@ class _HabitDashboardState extends State<HabitDashboard>
           final st = h.state(r, now);
           final checked = st == 'confirmed';
           return GameCard(
-              color: checked ? mintCard : Colors.white,
+              color: checked ? mintCard : cream,
+              borderColor: checked ? lime : gold,
+              radius: 18,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               onTap: () => objectDetails(context, c, r),
               child: Row(children: [
@@ -390,7 +392,11 @@ class _HabitDashboardState extends State<HabitDashboard>
                 if (checked)
                   const Icon(Icons.verified_rounded, color: green)
                 else ...[
-                  TextButton(
+                  FilledButton(
+                      style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xffb95300),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 10)),
                       onPressed: () => r.requiresCheck || st != 'unknown'
                           ? objectDetails(context, c, r)
                           : _saveAction(context, c, r, 'confirmed', now),
@@ -421,6 +427,10 @@ class _HabitDashboardState extends State<HabitDashboard>
                 icon: Icon(shown ? Icons.expand_less : Icons.expand_more),
                 label: Text(label));
         return ScreenBody([
+          GameHeading(
+              'Daily Missions',
+              'Level ${g.level}   /   ${g.streak} day streak',
+              'habit_avatar_green'),
           Row(children: [
             Expanded(
                 child: GameButton('Manage Routines',
@@ -435,7 +445,7 @@ class _HabitDashboardState extends State<HabitDashboard>
                     onPressed: () => open(HabitRewards(c))))
           ]),
           GameCard(
-              color: mintCard,
+              color: sunCard,
               padding: const EdgeInsets.all(12),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -542,7 +552,6 @@ class _HabitDashboardState extends State<HabitDashboard>
                           child: Text(yes ? 'Yes' : 'No'))
                   ])
                 ])),
-          CalendarPreview(c, now),
           Wrap(spacing: 8, children: [
             FilterChip(
                 selected: safetyOnly,
@@ -577,6 +586,7 @@ class _HabitDashboardState extends State<HabitDashboard>
                 () => setState(() => completed = !completed)),
           if (completed)
             for (final r in done) task(r),
+          CalendarPreview(c, now),
           MenuTile(
               title: 'Habit statistics',
               subtitle: '7-day chart, rates & routine milestones',
@@ -591,7 +601,7 @@ class _HabitDashboardState extends State<HabitDashboard>
               badgeColor: skyCard,
               iconColor: forest,
               onTap: () => open(HabitReminderSettings(c))),
-        ]);
+        ], scenic: true);
       });
 }
 
@@ -1074,9 +1084,21 @@ class HabitRewards extends StatelessWidget {
                 h.weeklyProgress(DateTime.now());
             final weeklyClaimed = h.bonuses.contains(weekKey);
             return ScreenBody([
-              SectionTitle('Collectible albums',action:'Top 3',onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Studio(c)))),
-              AlbumShelf(c.game,(i)=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Studio(c,initialBook:i)))),
-              FilledButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>Studio(c))),icon:const Icon(Icons.redeem),label:const Text('Gift inbox & rankings')),
+              SectionTitle('Collectible albums',
+                  action: 'Top 3',
+                  onTap: () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => Studio(c)))),
+              AlbumShelf(
+                  c.game,
+                  (i) => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => Studio(c, initialBook: i)))),
+              FilledButton.icon(
+                  onPressed: () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => Studio(c))),
+                  icon: const Icon(Icons.redeem),
+                  label: const Text('Gift inbox & rankings')),
               DailyTreasure(c),
               LifeGiftPreview(c),
               ArcadeBanner(c),

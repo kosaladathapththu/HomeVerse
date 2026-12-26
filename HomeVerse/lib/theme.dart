@@ -427,8 +427,8 @@ class Art extends StatelessWidget {
     final logicalWidth = width ??
         ((isFurniture || fit == BoxFit.contain) ? height : null) ??
         MediaQuery.sizeOf(context).width;
-    final decodeWidth = artDecodeWidth(
-        logicalWidth, MediaQuery.devicePixelRatioOf(context));
+    final decodeWidth =
+        artDecodeWidth(logicalWidth, MediaQuery.devicePixelRatioOf(context));
     final image = ClipRRect(
         borderRadius: BorderRadius.circular(framed ? radius - 4 : radius),
         child: Container(
@@ -1081,17 +1081,67 @@ class EmptyState extends StatelessWidget {
 
 class ScreenBody extends StatelessWidget {
   final List<Widget> children;
-  const ScreenBody(this.children, {super.key});
+  final bool scenic;
+  const ScreenBody(this.children, {this.scenic = false, super.key});
   @override
-  Widget build(BuildContext context) => AmbientBackdrop(
-          child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
-              children: [
-            for (int i = 0; i < children.length; i++) ...[
-              FadeSlideIn(index: i, child: children[i]),
-              if (i < children.length - 1) const SizedBox(height: 12)
-            ]
-          ]));
+  Widget build(BuildContext context) {
+    final list =
+        ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 28), children: [
+      for (int i = 0; i < children.length; i++) ...[
+        FadeSlideIn(index: i, child: children[i]),
+        if (i < children.length - 1) const SizedBox(height: 12)
+      ]
+    ]);
+    if (!scenic) return AmbientBackdrop(child: list);
+    return DecoratedBox(
+        decoration: const BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+              Color(0xff147dcc),
+              Color(0xff70d5ff),
+              Color(0xffe6f9ce),
+              Color(0xfffff2cd)
+            ],
+                stops: [
+              0,
+              .26,
+              .64,
+              1
+            ])),
+        child: list);
+  }
+}
+
+class GameHeading extends StatelessWidget {
+  final String title, detail, art;
+  const GameHeading(this.title, this.detail, this.art, {super.key});
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 24,
+                  shadows: [
+                    Shadow(
+                        color: Color(0xff07548e),
+                        offset: Offset(0, 2),
+                        blurRadius: 2)
+                  ])),
+          Text(detail,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  shadows: [Shadow(color: Color(0xff064070), blurRadius: 4)]))
+        ])),
+        Image.asset('assets/art/${art}.png',
+            height: 70, width: 78, cacheWidth: 200, fit: BoxFit.contain)
+      ]);
 }
 
 /// Modern HomeVerse brand logo mark using the generated icon asset.

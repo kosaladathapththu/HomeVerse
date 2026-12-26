@@ -736,9 +736,11 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
           later = snoozeReminder(g, payload, c.accountId, DateTime.now());
         }, sync: true);
         if (!mounted || payload.owner != c.accountId) return;
-        toast(context, later == null
-            ? 'This reminder cannot be delayed now. Check Today.'
-            : 'Reminder moved to ${TimeOfDay.fromDateTime(later!).format(context)}.');
+        toast(
+            context,
+            later == null
+                ? 'This reminder cannot be delayed now. Check Today.'
+                : 'Reminder moved to ${TimeOfDay.fromDateTime(later!).format(context)}.');
       } catch (e) {
         if (mounted) toast(context, errorText(e));
       }
@@ -773,7 +775,8 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
             backgroundColor: cream,
             appBar: AppBar(
                 automaticallyImplyLeading: false,
-                backgroundColor: cream,
+                backgroundColor: index < 3 ? const Color(0xff147dcc) : cream,
+                surfaceTintColor: Colors.transparent,
                 titleSpacing: 12,
                 toolbarHeight: 62,
                 title: const Logo(size: 22),

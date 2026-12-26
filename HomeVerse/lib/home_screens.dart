@@ -70,6 +70,11 @@ class HomeScreen extends StatelessWidget {
                 ]))));
     return ScreenBody([
       Row(children: [
+        const CircleAvatar(
+            radius: 21,
+            backgroundColor: sunCard,
+            backgroundImage: AssetImage("assets/art/hero_avatar.png")),
+        const SizedBox(width: 8),
         Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -77,13 +82,15 @@ class HomeScreen extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                  fontSize: 20, fontWeight: FontWeight.w900, color: forest)),
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white)),
           Text(
               '${g.homeName}   /   Level ${g.level}   /   ${g.mansionUnlocked ? g.xp : g.levelXp} XP',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style:
-                  const TextStyle(color: muted, fontWeight: FontWeight.w600)),
+              style: const TextStyle(
+                  color: Colors.white, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           Progress(g.mansionUnlocked ? 1 : g.levelXp / 100,
               height: 6, color: gold)
@@ -93,10 +100,66 @@ class HomeScreen extends StatelessWidget {
         IconButton(
             tooltip: 'More options',
             onPressed: more,
-            icon: const Icon(Icons.more_horiz, color: forest))
+            icon: const Icon(Icons.more_horiz, color: Colors.white))
       ]),
+      HouseWorld(c, overview: true),
       GameCard(
-          color: mintCard,
+          color: sunCard,
+          padding: const EdgeInsets.all(6),
+          radius: 20,
+          child: Row(children: [
+            for (final (label, icon, tint, action)
+                in <(String, IconData, Color, VoidCallback)>[
+              (
+                'Missions',
+                Icons.assignment_turned_in_rounded,
+                purple,
+                () => onTab(1)
+              ),
+              (
+                'Appliances',
+                Icons.handyman_rounded,
+                const Color(0xffd96004),
+                () => openPage(
+                    context,
+                    Scaffold(
+                        appBar: AppBar(title: const Text('Appliances')),
+                        body: InventoryScreen(c)))
+              ),
+              ('Build', Icons.construction_rounded, green, () => onTab(2)),
+              (
+                'Reports',
+                Icons.bar_chart_rounded,
+                const Color(0xff0974bc),
+                () => openPage(context, EnergyScreen(c))
+              )
+            ])
+              Expanded(
+                  child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: GameCard(
+                          onTap: action,
+                          radius: 14,
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 3, vertical: 9),
+                          gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [lighten(tint, .42), tint, darken(tint)],
+                              stops: const [0, .56, 1]),
+                          child: Column(children: [
+                            Icon(icon, color: Colors.white, size: 28),
+                            FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(label,
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w900)))
+                          ]))))
+          ])),
+      GameCard(
+          color: sunCard,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           onTap: () {
             if (next != null) {
@@ -142,7 +205,6 @@ class HomeScreen extends StatelessWidget {
                 ])),
             const Icon(Icons.chevron_right_rounded, color: forest)
           ])),
-      HouseWorld(c),
       CalendarPreview(c, now),
       Row(children: [
         Expanded(
@@ -158,7 +220,7 @@ class HomeScreen extends StatelessWidget {
                 icon: const Icon(Icons.add_home_outlined),
                 label: const Text('Add room')))
       ])
-    ]);
+    ], scenic: true);
   }
 }
 
@@ -1131,46 +1193,51 @@ class _BuilderScreenState extends State<BuilderScreen> {
             .where((p) => p['id'] == selected && p['room'] == room)
             .toList();
         return ScreenBody([
-          Row(children: [
-            Expanded(
-                child: DropdownButtonFormField<String>(
-                    key: ValueKey(room),
-                    isExpanded: true,
-                    initialValue: room,
-                    decoration:
-                        const InputDecoration(labelText: 'Current room'),
-                    items: g.rooms
-                        .map((r) => DropdownMenuItem(
-                            value: r['id'].toString(),
-                            child: Text(r['name'].toString(),
-                                overflow: TextOverflow.ellipsis)))
-                        .toList(),
-                    onChanged: (v) async {
-                      setState(() {
-                        selected = null;
-                        moving = false;
-                        // Keep the chosen item when deciding which room to decorate.
-                      });
-                      if (v == null) return;
-                      try {
-                        await c.change((g) => g.selectedRoom = v);
-                      } catch (e) {
-                        if (context.mounted) toast(context, errorText(e));
-                      }
-                    })),
-            IconButton(
-                tooltip: 'Undo',
-                onPressed: !editing && lastEdit?.room == room && !undone
-                    ? undoRedo
-                    : null,
-                icon: const Icon(Icons.undo_rounded)),
-            IconButton(
-                tooltip: 'Redo',
-                onPressed: !editing && lastEdit?.room == room && undone
-                    ? undoRedo
-                    : null,
-                icon: const Icon(Icons.redo_rounded)),
-          ]),
+          GameHeading(
+              'Build & Decorate', 'Room health  ${g.health(room)}%', 'sofa'),
+          GameCard(
+              padding: const EdgeInsets.fromLTRB(10, 8, 4, 6),
+              color: sunCard,
+              child: Row(children: [
+                Expanded(
+                    child: DropdownButtonFormField<String>(
+                        key: ValueKey(room),
+                        isExpanded: true,
+                        initialValue: room,
+                        decoration:
+                            const InputDecoration(labelText: 'Current room'),
+                        items: g.rooms
+                            .map((r) => DropdownMenuItem(
+                                value: r['id'].toString(),
+                                child: Text(r['name'].toString(),
+                                    overflow: TextOverflow.ellipsis)))
+                            .toList(),
+                        onChanged: (v) async {
+                          setState(() {
+                            selected = null;
+                            moving = false;
+                            // Keep the chosen item when deciding which room to decorate.
+                          });
+                          if (v == null) return;
+                          try {
+                            await c.change((g) => g.selectedRoom = v);
+                          } catch (e) {
+                            if (context.mounted) toast(context, errorText(e));
+                          }
+                        })),
+                IconButton(
+                    tooltip: 'Undo',
+                    onPressed: !editing && lastEdit?.room == room && !undone
+                        ? undoRedo
+                        : null,
+                    icon: const Icon(Icons.undo_rounded)),
+                IconButton(
+                    tooltip: 'Redo',
+                    onPressed: !editing && lastEdit?.room == room && undone
+                        ? undoRedo
+                        : null,
+                    icon: const Icon(Icons.redo_rounded)),
+              ])),
           Center(
               child: ConstrainedBox(
                   constraints: BoxConstraints(
@@ -1372,7 +1439,7 @@ class _BuilderScreenState extends State<BuilderScreen> {
                                 })))
                 ])),
           ]
-        ]);
+        ], scenic: true);
       });
 }
 
