@@ -1,3 +1,4 @@
+import 'day_sky.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'game.dart';
@@ -1093,32 +1094,25 @@ class ScreenBody extends StatelessWidget {
       ]
     ]);
     if (!scenic) return AmbientBackdrop(child: list);
+    final sky = DaySky(DateTime.now());
     return DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
             gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [
-              Color(0xff147dcc),
-              Color(0xff70d5ff),
-              Color(0xffe6f9ce),
-              Color(0xfffff2cd)
-            ],
-                stops: [
-              0,
-              .26,
-              .64,
-              1
-            ])),
-        child: CustomPaint(painter: const _GardenSky(), child: list));
+                colors: [sky.zenith, sky.sky, sky.horizon, sky.ground],
+                stops: const [0, .3, .64, 1])),
+        child: CustomPaint(painter: _GardenSky(sky), child: list));
   }
 }
 
 class _GardenSky extends CustomPainter {
-  const _GardenSky();
+  final DaySky sky;
+  const _GardenSky(this.sky);
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
+    sky.stars(canvas, Size(w, h * .65));
     for (final (x, y, r) in [
       (.04, .21, 32.0),
       (.94, .16, 24.0),
@@ -1131,7 +1125,10 @@ class _GardenSky extends CustomPainter {
             Rect.fromCircle(center: p + Offset(-r, r * .31), radius: r * .69))
         ..addOval(
             Rect.fromCircle(center: p + Offset(r, r * .24), radius: r * .76));
-      canvas.drawPath(cloud, Paint()..color = const Color(0x66ffffff));
+      canvas.drawPath(
+          cloud,
+          Paint()
+            ..color = Colors.white.withValues(alpha: .08 + .32 * sky.daylight));
     }
     for (final right in [false, true]) {
       canvas.save();
@@ -1146,18 +1143,25 @@ class _GardenSky extends CustomPainter {
         (1.0, 64.0, 0xff168456)
       ]) {
         canvas.drawCircle(
-            Offset(-r * .5, h * y), r, Paint()..color = Color(color));
+            Offset(-r * .5, h * y),
+            r,
+            Paint()
+              ..color = Color.lerp(const Color(0xff173658), Color(color),
+                  .18 + .82 * sky.daylight)!);
         canvas.drawOval(
             Rect.fromCenter(
                 center: Offset(7, h * y - r * .52), width: 7, height: 13),
-            Paint()..color = const Color(0x80eaff90));
+            Paint()
+              ..color = const Color(0xffeaff90)
+                  .withValues(alpha: .1 + .4 * sky.daylight));
       }
       canvas.restore();
     }
   }
 
   @override
-  bool shouldRepaint(_GardenSky oldDelegate) => false;
+  bool shouldRepaint(_GardenSky oldDelegate) =>
+      oldDelegate.sky.hour != sky.hour;
 }
 
 class GameHeading extends StatelessWidget {

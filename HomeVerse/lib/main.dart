@@ -1,3 +1,4 @@
+import 'day_sky.dart';
 import 'reminder_actions.dart';
 import 'performance.dart';
 import 'calendar_screen.dart';
@@ -775,7 +776,8 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
             backgroundColor: cream,
             appBar: AppBar(
                 automaticallyImplyLeading: false,
-                backgroundColor: index < 3 ? const Color(0xff147dcc) : cream,
+                backgroundColor:
+                    index < 3 ? DaySky(DateTime.now()).zenith : cream,
                 surfaceTintColor: Colors.transparent,
                 titleSpacing: 12,
                 toolbarHeight: 62,

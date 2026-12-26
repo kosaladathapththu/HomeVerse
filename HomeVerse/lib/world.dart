@@ -1,3 +1,4 @@
+import 'day_sky.dart';
 import 'dream_house.dart';
 import 'avatar_art.dart';
 import 'play.dart';
@@ -361,7 +362,11 @@ class _HouseWorldState extends State<HouseWorld> {
                   height: 240,
                   child: Stack(fit: StackFit.expand, children: [
                     Image.asset('assets/art/homeverse_hero_house.png',
-                        fit: BoxFit.cover, cacheWidth: 960),
+                        color: DaySky(now).blend(
+                            0xff6874b0, 0xffffffff, 0xffffd2b1, 0xffffb991),
+                        colorBlendMode: BlendMode.modulate,
+                        fit: BoxFit.cover,
+                        cacheWidth: 960),
                     Positioned(
                         top: 8,
                         left: 8,
@@ -785,7 +790,7 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
             g.appliances.where((a) => a['room'] == widget.id).toList();
         return Scaffold(
             appBar: AppBar(
-                backgroundColor: const Color(0xff147dcc),
+                backgroundColor: DaySky(DateTime.now()).zenith,
                 foregroundColor: Colors.white,
                 title: Text(name,
                     style: const TextStyle(

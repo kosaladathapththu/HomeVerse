@@ -1,3 +1,4 @@
+import 'day_sky.dart';
 import 'avatar_art.dart';
 import 'placement.dart';
 import 'layout_edit.dart';
@@ -117,6 +118,10 @@ class HomeScreen extends StatelessWidget {
             onPressed: more,
             icon: const Icon(Icons.more_horiz, color: Colors.white))
       ]),
+      ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: CustomPaint(
+              painter: SkyArc(DaySky(now)), child: const SizedBox(height: 54))),
       HouseWorld(c, overview: true),
       GameCard(
           color: sunCard,
