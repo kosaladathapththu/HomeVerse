@@ -193,8 +193,7 @@ class GameState {
                 (mode == 'Busy' && item.priority != 'High'))) {
           continue;
         }
-        final before = o.when
-            .subtract(Duration(minutes: item.beforeMinutes));
+        final before = o.when.subtract(Duration(minutes: item.beforeMinutes));
         final target = '${dayKey(source)}:${o.key}';
         if (o.active && dayKey(before) == day && !habits.quiet(before)) {
           yield (
@@ -608,26 +607,9 @@ class GameState {
 
   int available(String id) => max(
       0, (owned[id] ?? 0) - placements.where((p) => p['item'] == id).length);
-  List<Map<String, dynamic>> roomObstacles(String room) {
-    final tasks =
-        habits.definitions.where((r) => r.active && r.room == room).toList();
-    final devices = appliances.where((a) => a['room'] == room).toList();
-    return [
-      ...placements.where((p) => p['room'] == room),
-      for (var i = 0; i < tasks.length; i++)
-        {
-          'id': tasks[i].id,
-          'x': responsibilityPosition(tasks[i], i, tasks.length).x,
-          'y': responsibilityPosition(tasks[i], i, tasks.length).y,
-        },
-      for (var i = 0; i < devices.length; i++)
-        {
-          'id': devices[i]['id'],
-          'x': .12 + (i % 4) * .22,
-          'y': .12 + (i ~/ 4) * .18,
-        },
-    ];
-  }
+  // Only objects placed in Build occupy space on the room floor.
+  List<Map<String, dynamic>> roomObstacles(String room) =>
+      placements.where((p) => p['room'] == room).toList();
 
   bool buy(Item item) {
     if (coins < item.price || level < item.level) return false;

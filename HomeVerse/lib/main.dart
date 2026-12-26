@@ -779,7 +779,7 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
                 surfaceTintColor: Colors.transparent,
                 titleSpacing: 12,
                 toolbarHeight: 62,
-                title: const Logo(size: 22),
+                title: Logo(size: 22, bright: index < 3),
                 actions: [
                   CurrencyPill(
                       value: '${g.coins}',

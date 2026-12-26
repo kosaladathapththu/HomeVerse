@@ -1110,8 +1110,54 @@ class ScreenBody extends StatelessWidget {
               .64,
               1
             ])),
-        child: list);
+        child: CustomPaint(painter: const _GardenSky(), child: list));
   }
+}
+
+class _GardenSky extends CustomPainter {
+  const _GardenSky();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    for (final (x, y, r) in [
+      (.04, .21, 32.0),
+      (.94, .16, 24.0),
+      (.78, .31, 35.0)
+    ]) {
+      final p = Offset(x * w, y * h);
+      final cloud = Path()
+        ..addOval(Rect.fromCircle(center: p, radius: r))
+        ..addOval(
+            Rect.fromCircle(center: p + Offset(-r, r * .31), radius: r * .69))
+        ..addOval(
+            Rect.fromCircle(center: p + Offset(r, r * .24), radius: r * .76));
+      canvas.drawPath(cloud, Paint()..color = const Color(0x66ffffff));
+    }
+    for (final right in [false, true]) {
+      canvas.save();
+      if (right) {
+        canvas.translate(w, 0);
+        canvas.scale(-1, 1);
+      }
+      for (final (y, r, color) in [
+        (.69, 34.0, 0xff94d956),
+        (.79, 52.0, 0xff69c445),
+        (.91, 58.0, 0xff36a454),
+        (1.0, 64.0, 0xff168456)
+      ]) {
+        canvas.drawCircle(
+            Offset(-r * .5, h * y), r, Paint()..color = Color(color));
+        canvas.drawOval(
+            Rect.fromCenter(
+                center: Offset(7, h * y - r * .52), width: 7, height: 13),
+            Paint()..color = const Color(0x80eaff90));
+      }
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GardenSky oldDelegate) => false;
 }
 
 class GameHeading extends StatelessWidget {
@@ -1147,8 +1193,13 @@ class GameHeading extends StatelessWidget {
 /// Modern HomeVerse brand logo mark using the generated icon asset.
 class Logo extends StatelessWidget {
   final double size;
+  final bool bright;
   final bool showWordmark;
-  const Logo({super.key, this.size = 30, this.showWordmark = true});
+  const Logo(
+      {super.key,
+      this.size = 30,
+      this.bright = false,
+      this.showWordmark = true});
   @override
   Widget build(BuildContext context) {
     final markSize = size * 1.5;
@@ -1195,13 +1246,15 @@ class Logo extends StatelessWidget {
               style: TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: size,
-                  color: forest,
+                  color: bright ? Colors.white : forest,
                   letterSpacing: -1.1,
                   height: 1)),
           ShaderMask(
-              shaderCallback: (bounds) =>
-                  const LinearGradient(colors: [Color(0xff9d59e8), purpleDeep])
-                      .createShader(bounds),
+              shaderCallback: (bounds) => LinearGradient(
+                      colors: bright
+                          ? const [Color(0xfffff59c), gold]
+                          : const [Color(0xff9d59e8), purpleDeep])
+                  .createShader(bounds),
               child: Text('Verse',
                   style: TextStyle(
                       fontWeight: FontWeight.w900,

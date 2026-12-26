@@ -35,8 +35,7 @@ void main() {
   test('skipping reduces today’s goal but never completes a task', () {
     final h = game.habits;
     final other = Responsibility(
-        id: 'desk', name: 'Tidy desk', room: task.room,
-        start: dayKey(monday));
+        id: 'desk', name: 'Tidy desk', room: task.room, start: dayKey(monday));
     h.definitions.add(other);
     final xp = game.xp;
     final coins = game.coins;
@@ -224,7 +223,7 @@ void main() {
       expect(p.y, inInclusiveRange(.08, .92));
     }
   });
-  test('furniture placement respects free responsibility objects', () {
+  test('only placed furniture reserves floor space', () {
     final placedTask = Responsibility(
         id: 'sink',
         name: 'Wash dishes',
@@ -233,8 +232,11 @@ void main() {
         x: .5,
         y: .5);
     game.habits.definitions.add(placedTask);
-    expect(() => game.place('bed', task.room, .5, .5), throwsStateError);
-    expect(game.owned['bed'], 1);
-    expect(game.placements, isEmpty);
+    expect(game.roomObstacles(task.room), isEmpty);
+    expect(game.place('bed', task.room, .5, .5), isTrue);
+    expect(game.roomObstacles(task.room).single['item'], 'bed');
+    game.owned['plant'] = 1;
+    expect(() => game.place('plant', task.room, .5, .5), throwsStateError);
+    expect(game.placements, hasLength(1));
   });
 }

@@ -308,10 +308,15 @@ class HouseWorld extends StatefulWidget {
 }
 
 class _HouseWorldState extends State<HouseWorld> {
-  bool preview = false;
-  String? focused;
-  void select(int index) {
-    setState(() => focused = widget.c.game.rooms[index]['id'].toString());
+  bool preview = true;
+  Future<void> select(int index) async {
+    final id = widget.c.game.rooms[index]['id'].toString();
+    try {
+      await widget.c.change((g) => g.selectedRoom = id);
+      if (mounted) setState(() => preview = true);
+    } catch (e) {
+      if (mounted) toast(context, errorText(e));
+    }
   }
 
   @override
@@ -319,8 +324,7 @@ class _HouseWorldState extends State<HouseWorld> {
     final game = widget.c.game;
     final rooms = game.rooms;
     if (rooms.isEmpty) return const Text('Add a room to begin.');
-    final id =
-        game.roomById(focused ?? '') == null ? game.activeRoom : focused!;
+    final id = game.activeRoom;
     final index = rooms.indexWhere((room) => room['id'] == id);
     final room = rooms[index];
     final now = DateTime.now();
@@ -548,6 +552,18 @@ class _HouseWorldState extends State<HouseWorld> {
   }
 }
 
+bool matchesTask(String item, Responsibility task) {
+  final object = switch (item) {
+    'woodbed' => 'bed',
+    'vanity' => 'sink',
+    'hamper' => 'clothes',
+    'reading' || 'floorlamp' => 'lamp',
+    'herbs' || 'flowers' || 'topiary' => 'plant',
+    _ => item
+  };
+  return object == task.object;
+}
+
 class WorldRoomScreen extends StatefulWidget {
   final GameController c;
   final String id;
@@ -616,32 +632,40 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
     }
   }
 
-  Future<void> interact(Responsibility r) async {
+  Future<void> interact(Responsibility r, [Offset? selectedPoint]) async {
     if (approaching || !mounted) return;
     setState(() => approaching = true);
     try {
-      final all = c.game.habits.definitions
-          .where((e) => e.active && e.room == widget.id)
-          .toList();
-      if (!all.contains(r)) return;
-      final point = responsibilityPosition(r, all.indexOf(r), all.length);
-      final obstacles = c.game.roomObstacles(widget.id);
-      List<(double, double)>? best;
-      for (final d in [
-        const Offset(.19, 0),
-        const Offset(0, .19),
-        const Offset(-.19, 0),
-        const Offset(0, -.19)
-      ]) {
-        final end = Offset(point.x, point.y) + d;
-        final route =
-            walkingRoute(player.dx, player.dy, end.dx, end.dy, obstacles);
-        if (route != null && (best == null || route.length < best.length)) {
-          best = route;
-        }
-        if (best?.length == 1) break;
+      if (!r.active ||
+          r.room != widget.id ||
+          !c.game.habits.definitions.contains(r)) {
+        return;
       }
-      if (best != null) await followRoute(best);
+      final target = c.game.placements
+          .where((p) =>
+              p['room'] == widget.id && matchesTask(p['item'].toString(), r))
+          .firstOrNull;
+      if (target != null) {
+        final point = selectedPoint ??
+            Offset(asDouble(target['x']), asDouble(target['y']));
+        final obstacles = c.game.roomObstacles(widget.id);
+        List<(double, double)>? best;
+        for (final d in [
+          const Offset(.19, 0),
+          const Offset(0, .19),
+          const Offset(-.19, 0),
+          const Offset(0, -.19)
+        ]) {
+          final end = point + d;
+          final route =
+              walkingRoute(player.dx, player.dy, end.dx, end.dy, obstacles);
+          if (route != null && (best == null || route.length < best.length)) {
+            best = route;
+          }
+          if (best?.length == 1) break;
+        }
+        if (best != null) await followRoute(best);
+      }
       if (!mounted) return;
       final before = c.game.habits.done(r, DateTime.now());
       await objectDetails(context, c, r);
@@ -753,22 +777,121 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
         final mission =
             pending.where((task) => task.id == widget.missionId).firstOrNull ??
                 pending.firstOrNull;
+        final tasks = g.habits.definitions
+            .where((t) => t.active && t.room == widget.id)
+            .toList();
+        if (mission != null && tasks.remove(mission)) tasks.insert(0, mission);
         final appliances =
             g.appliances.where((a) => a['room'] == widget.id).toList();
         return Scaffold(
-            appBar: AppBar(title: Text(name), actions: [
-              Padding(
-                  padding: const EdgeInsets.only(right: 12),
-                  child: Center(
-                      child: CurrencyPill(
-                          value: '${g.coins}',
-                          icon: Icons.monetization_on_rounded,
-                          color: gold,
-                          iconColor: forestDeep,
-                          textColor: forestDeep)))
-            ]),
+            appBar: AppBar(
+                backgroundColor: const Color(0xff147dcc),
+                foregroundColor: Colors.white,
+                title: Text(name,
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w900)),
+                actions: [
+                  Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: Center(
+                          child: CurrencyPill(
+                              value: '${g.coins}',
+                              icon: Icons.monetization_on_rounded,
+                              color: gold,
+                              iconColor: forestDeep,
+                              textColor: forestDeep)))
+                ]),
             body: SafeArea(
                 child: ScreenBody([
+              GameCard(
+                  color: mintCard,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  child: Column(children: [
+                    Row(children: [
+                      const IconMedallion(Icons.favorite_rounded,
+                          color: green, iconColor: Colors.white, size: 36),
+                      const SizedBox(width: 10),
+                      Expanded(
+                          child: Text('Room care • ${g.health(widget.id)}%',
+                              style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
+                                  color: forest))),
+                      IconButton(
+                          tooltip: 'Virtual room effects',
+                          onPressed: () => sceneMenu(r),
+                          icon: const Icon(Icons.tune_rounded)),
+                      Tag('Lv ${g.level}',
+                          icon: Icons.star_rounded, color: purple, solid: true)
+                    ]),
+                    const SizedBox(height: 8),
+                    Progress(g.health(widget.id) / 100, height: 13),
+                  ])),
+              Container(
+                  decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(26),
+                      border: Border.all(color: cardBorder, width: 2),
+                      boxShadow: [
+                        BoxShadow(
+                            color: forest.withValues(alpha: .16),
+                            offset: const Offset(0, 5))
+                      ]),
+                  child: RoomStage(
+                      game: g,
+                      room: r,
+                      player: player,
+                      onWalk: walk,
+                      onDecorate: decorate,
+                      onAppliance: openAppliance,
+                      pose: pose,
+                      focusMissionId: mission?.id,
+                      onResponsibility: interact)),
+              if (tasks.isNotEmpty)
+                SizedBox(
+                    height: 76,
+                    child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: tasks.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (context, i) {
+                          final t = tasks[i],
+                              state = g.habits.state(t, DateTime.now());
+                          return SizedBox(
+                              width: 178,
+                              child: GameCard(
+                                  onTap: approaching ? null : () => interact(t),
+                                  color:
+                                      state == 'confirmed' ? mintCard : sunCard,
+                                  radius: 18,
+                                  padding: const EdgeInsets.all(6),
+                                  child: Row(children: [
+                                    SizedBox.square(
+                                        dimension: 50,
+                                        child: HabitObjectSprite(t, state)),
+                                    const SizedBox(width: 5),
+                                    Expanded(
+                                        child: Text(t.name,
+                                            maxLines: 3,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                                fontSize: 13,
+                                                color: forest,
+                                                fontWeight: FontWeight.w800)))
+                                  ])));
+                        })),
+              if (g.mansionUnlocked) RoomPassages(c, widget.id),
+              Row(children: [
+                Expanded(
+                    child: GameButton('Tidy room',
+                        icon: Icons.cleaning_services_rounded,
+                        color: gold,
+                        onPressed: care)),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: GameButton('Decorate',
+                        icon: Icons.chair_rounded, onPressed: decorate))
+              ]),
               if (mission != null)
                 GameCard(
                     color: sunCard,
@@ -816,62 +939,6 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                               onPressed:
                                   approaching ? null : () => interact(mission)),
                         ])),
-              GameCard(
-                  color: mintCard,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                  child: Column(children: [
-                    Row(children: [
-                      const IconMedallion(Icons.favorite_rounded,
-                          color: green, iconColor: Colors.white, size: 36),
-                      const SizedBox(width: 10),
-                      Expanded(
-                          child: Text('Room care • ${g.health(widget.id)}%',
-                              style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w900,
-                                  color: forest))),
-                      IconButton(
-                          tooltip: 'Virtual room effects',
-                          onPressed: () => sceneMenu(r),
-                          icon: const Icon(Icons.tune_rounded)),
-                      Tag('Lv ${g.level}',
-                          icon: Icons.star_rounded, color: purple, solid: true)
-                    ]),
-                    const SizedBox(height: 8),
-                    Progress(g.health(widget.id) / 100, height: 13),
-                  ])),
-              Container(
-                  decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(26),
-                      border: Border.all(color: cardBorder, width: 2),
-                      boxShadow: [
-                        BoxShadow(
-                            color: forest.withValues(alpha: .16),
-                            offset: const Offset(0, 5))
-                      ]),
-                  child: RoomStage(
-                      game: g,
-                      room: r,
-                      player: player,
-                      onWalk: walk,
-                      onDecorate: decorate,
-                      onAppliance: openAppliance,
-                      pose: pose,
-                      focusMissionId: mission?.id,
-                      onResponsibility: interact)),
-              if (g.mansionUnlocked) RoomPassages(c, widget.id),
-              Row(children: [
-                Expanded(
-                    child: GameButton('Tidy room',
-                        icon: Icons.cleaning_services_rounded,
-                        color: gold,
-                        onPressed: care)),
-                const SizedBox(width: 10),
-                Expanded(
-                    child: GameButton('Decorate',
-                        icon: Icons.chair_rounded, onPressed: decorate))
-              ]),
               SectionTitle('Appliances',
                   action: 'Add',
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(
@@ -955,7 +1022,7 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                         compact: true,
                         onPressed: () => Navigator.of(context).pop())),
               ]),
-            ])));
+            ], scenic: true)));
       });
 }
 
@@ -1038,7 +1105,7 @@ class RoomStage extends StatelessWidget {
   final ValueChanged<Offset> onWalk;
   final VoidCallback onDecorate;
   final ValueChanged<Map<String, dynamic>> onAppliance;
-  final ValueChanged<Responsibility>? onResponsibility;
+  final void Function(Responsibility, Offset)? onResponsibility;
   const RoomStage(
       {super.key,
       required this.game,
@@ -1089,6 +1156,20 @@ class RoomStage extends StatelessWidget {
                             Offset(asDouble(p['x'], .5), asDouble(p['y'], .5));
                         final item = itemById(p['item'].toString());
                         final rect = furnitureRect(size, point, item.art);
+                        final matching = game.habits.definitions.where((t) =>
+                            t.active &&
+                            t.room == room['id'] &&
+                            matchesTask(item.id, t));
+                        final task = matching
+                                .where((t) => t.id == focusMissionId)
+                                .firstOrNull ??
+                            matching
+                                .where((t) => !game.habits.done(t, now))
+                                .firstOrNull ??
+                            matching.firstOrNull;
+                        final device = appliances
+                            .where((a) => applianceArt[a['type']] == item.art)
+                            .singleOrNull;
                         nodes.add((
                           point.dx + point.dy,
                           Positioned.fromRect(
@@ -1097,105 +1178,21 @@ class RoomStage extends StatelessWidget {
                               button: true,
                               label: item.name,
                               child: GestureDetector(
-                                onTap: onDecorate,
+                                onTap: () {
+                                  if (task != null &&
+                                      onResponsibility != null) {
+                                    onResponsibility!(task, point);
+                                  } else if (device != null) {
+                                    onAppliance(device);
+                                  } else {
+                                    onDecorate();
+                                  }
+                                },
                                 child: FloorFurniture(item.art,
                                     flipped: asInt(p['rotation']).isOdd),
                               ),
                             ),
                           )
-                        ));
-                      }
-                      for (var i = 0; i < appliances.length; i++) {
-                        final a = appliances[i],
-                            point = Offset(
-                                .12 + (i % 4) * .22, .12 + (i ~/ 4) * .18);
-                        final at = floorPoint(size, point), due = game.isDue(a);
-                        nodes.add((
-                          point.dx + point.dy,
-                          Positioned(
-                              left: at.dx - 25,
-                              top: at.dy - 48,
-                              width: 50,
-                              height: 52,
-                              child: Semantics(
-                                  button: true,
-                                  label:
-                                      '${a['name']}${due ? ', maintenance due' : ''}',
-                                  child: GestureDetector(
-                                      onTap: () => onAppliance(a),
-                                      child: Stack(children: [
-                                        Positioned.fill(
-                                            child: Art(
-                                                applianceArt[a['type']] ??
-                                                    'login',
-                                                fit: BoxFit.contain,
-                                                radius: 9)),
-                                        if (due)
-                                          const Positioned(
-                                              right: 0,
-                                              top: 0,
-                                              child: Icon(Icons.warning_rounded,
-                                                  color: coral, size: 20))
-                                      ]))))
-                        ));
-                      }
-                      final responsibilities = game.habits.definitions
-                          .where((r) => r.active && r.room == room['id'])
-                          .toList();
-                      for (var i = 0; i < responsibilities.length; i++) {
-                        final r = responsibilities[i];
-                        final position = responsibilityPosition(
-                            r, i, responsibilities.length);
-                        final point = Offset(position.x, position.y);
-                        final at = floorPoint(size, point);
-                        final scale = switch (r.object) {
-                          'bed' || 'sofa' => .36,
-                          'desk' || 'sink' || 'clothes' => .28,
-                          'door' || 'window' || 'curtains' => .23,
-                          _ => .18
-                        };
-                        // Keep busy rooms tappable without letting large sprites hide nearby tasks.
-                        final crowdLimit = responsibilities.length <= 2
-                            ? 0.38
-                            : responsibilities.length <= 5
-                                ? 0.24
-                                : .17;
-                        final side = math.max(48.0,
-                            size.shortestSide * math.min(scale, crowdLimit));
-                        nodes.add((
-                          point.dx + point.dy,
-                          Positioned(
-                              left: (at.dx - side / 2)
-                                  .clamp(0.0, math.max(0.0, size.width - side)),
-                              top: at.dy - side * .81,
-                              width: side,
-                              height: side,
-                              child: GestureDetector(
-                                  onTap: () => onResponsibility?.call(r),
-                                  child: Semantics(
-                                      button: true,
-                                      label: r.name,
-                                      child: Stack(
-                                          fit: StackFit.expand,
-                                          children: [
-                                            HabitObjectSprite(
-                                                r,
-                                                game.habits
-                                                    .state(r, DateTime.now())),
-                                            if (r.id == focusMissionId)
-                                              const IgnorePointer(
-                                                  child: Align(
-                                                      alignment:
-                                                          Alignment.topRight,
-                                                      child: GentleFloat(
-                                                          distance: 3,
-                                                          child: Icon(
-                                                              Icons
-                                                                  .stars_rounded,
-                                                              size: 25,
-                                                              color:
-                                                                  goldDeep)))),
-                                          ]))))
                         ));
                       }
                       final at = floorPoint(size, actor);
@@ -1432,11 +1429,34 @@ class RoomBackdrop extends StatelessWidget {
       {required this.type, super.key, this.wall = 0, this.floor = 0});
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        Image.asset(roomAsset(type),
-            fit: BoxFit.fill,
-            cacheWidth: 960,
-            errorBuilder: (_, __, ___) => CustomPaint(
-                painter: WorldRoomPainter(wall: wall, floor: floor))),
+        ColorFiltered(
+            colorFilter: const ColorFilter.matrix([
+              1.30,
+              -.22,
+              -.04,
+              0,
+              2,
+              -.07,
+              1.15,
+              -.04,
+              0,
+              3,
+              -.07,
+              -.20,
+              1.31,
+              0,
+              4,
+              0,
+              0,
+              0,
+              1,
+              0
+            ]),
+            child: Image.asset(roomAsset(type),
+                fit: BoxFit.fill,
+                cacheWidth: 960,
+                errorBuilder: (_, __, ___) => CustomPaint(
+                    painter: WorldRoomPainter(wall: wall, floor: floor)))),
         IgnorePointer(
             child: CustomPaint(painter: _MaterialOverlay(wall, floor))),
       ]);

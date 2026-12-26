@@ -52,6 +52,50 @@ class MemoryStore extends LocalStore {
 }
 
 void main() {
+  testWidgets('Home, Build and the entered room share the decorated floor',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final c = GameController(MemoryStore(), ReminderService());
+    c.game.createHome('Home', 'House', ['Bedroom', 'Kitchen']);
+    final room = c.game.activeRoom;
+    c.game.habits.definitions.add(Responsibility(
+        id: 'bed-task',
+        name: 'Make bed',
+        room: room,
+        object: 'bed',
+        start: dayKey()));
+    c.game.appliances
+        .add({'id': 'fan', 'room': room, 'type': 'Ceiling fan', 'name': 'Fan'});
+    expect(c.game.place('bed', room, .3, .5), isTrue);
+    c.game.placements.single['rotation'] = 1;
+    for (final view in <Widget>[
+      HouseWorld(c, overview: true),
+      RoomCanvas(c, room),
+      WorldRoomScreen(c, room)
+    ]) {
+      await tester.pumpWidget(MaterialApp(
+          theme: homeTheme(),
+          home: Scaffold(
+              body: Align(alignment: Alignment.topCenter, child: view))));
+      await tester.pumpAndSettle();
+      final bed = tester.widget<FloorFurniture>(find.byType(FloorFurniture));
+      expect(bed.art, 'bed');
+      expect(bed.flipped, isTrue);
+      expect(
+          find.descendant(
+              of: find.byType(RoomStage),
+              matching: find.byType(HabitObjectSprite)),
+          findsNothing);
+    }
+    await tester.tap(find.byType(FloorFurniture));
+    await tester.pumpAndSettle();
+    expect(find.text('I completed this in real life'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     for (final channel in [

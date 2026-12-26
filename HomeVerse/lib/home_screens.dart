@@ -1,8 +1,8 @@
+import 'avatar_art.dart';
 import 'placement.dart';
 import 'layout_edit.dart';
 import 'dream_house.dart';
 import 'play.dart';
-import 'adventure.dart';
 import 'life_progress.dart';
 import 'adventure_screen.dart';
 import 'calendar_screen.dart' show CalendarPreview;
@@ -70,28 +70,43 @@ class HomeScreen extends StatelessWidget {
                 ]))));
     return ScreenBody([
       Row(children: [
-        const CircleAvatar(
-            radius: 21,
-            backgroundColor: sunCard,
-            backgroundImage: AssetImage("assets/art/hero_avatar.png")),
+        Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+                color: sunCard,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2)),
+            child: ClipOval(
+                // Frame the top quarter of the full-height character sprite.
+                child: Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: OverflowBox(
+                        alignment: Alignment.topCenter,
+                        minWidth: 136,
+                        maxWidth: 136,
+                        minHeight: 204,
+                        maxHeight: 204,
+                        child: AvatarArt(
+                            outfit: g.avatarOutfit, hair: g.avatarHair))))),
         const SizedBox(width: 8),
         Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${dayGreeting(now)}, ${g.name}!',
+          Text(g.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: 19,
                   fontWeight: FontWeight.w900,
                   color: Colors.white)),
           Text(
-              '${g.homeName}   /   Level ${g.level}   /   ${g.mansionUnlocked ? g.xp : g.levelXp} XP',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              'Level ${g.level}   /   ${g.mansionUnlocked ? g.xp : g.levelXp} XP',
               style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
+                  fontSize: 12,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700)),
+          const SizedBox(height: 5),
           Progress(g.mansionUnlocked ? 1 : g.levelXp / 100,
               height: 6, color: gold)
         ])),
@@ -185,7 +200,7 @@ class HomeScreen extends StatelessWidget {
                     children: [
                   Text(
                       next == null
-                          ? 'Today'
+                          ? 'Daily progress'
                           : 'Up next   /   ${next.time}   /   ${g.roomName(next.room)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
