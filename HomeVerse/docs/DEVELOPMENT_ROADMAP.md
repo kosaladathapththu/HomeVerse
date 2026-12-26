@@ -107,3 +107,9 @@ real-life visual polish and Android release testing.
 
 ### Calendar footer hotfix
 Bound the sticky Create entry / Save changes button height so Scaffold cannot allocate the entire display to the footer. Extended the calendar widget test to check the button height, visible name field, and submission using the actual bottom button. Local test execution is still required.
+
+## Batch 9: lifetime real-life furniture gifts
+- Six claimable furniture gifts based on unique saved home confirmations, calendar reward records and distinct active days. No streak resets, new currencies or new automatic reward grants.
+- Life rewards page in Rewards and Profile, illustrated gift cards, progress, Ready/Collected filters and direct room editor links.
+- Uses existing furniture artwork and inventory; no schema changes or external services. Claims use durable bonus keys and the existing serialized save path. Existing confirmation history counts toward eligibility.
+- Added tests for eligibility, duplicate prevention, mixed confirmation days and JSON persistence. Local Flutter execution and visual verification remain required.

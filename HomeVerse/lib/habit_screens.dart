@@ -2,6 +2,7 @@ import 'calendar_screen.dart' show CalendarPreview;
 import 'adventure.dart' show dayGreeting;
 import 'life_progress.dart' show objectPrompt;
 import 'play.dart';
+import 'life_gifts_screen.dart';
 import 'world.dart' show HabitObjectSprite;
 import 'package:flutter/material.dart';
 import 'game.dart';
@@ -1073,6 +1074,7 @@ class HabitRewards extends StatelessWidget {
               const PageTitle('Rewards & album', 'Celebrate every milestone',
                   icon: Icons.redeem_rounded, color: gold),
               DailyTreasure(c),
+              LifeGiftPreview(c),
               if (c.game.earned(Treasure.cat)) PetPlay(c),
               if (c.game.level >= 50)
                 const ListTile(

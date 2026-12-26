@@ -1,5 +1,6 @@
 import 'profile_albums.dart';
 import 'life_week_screen.dart';
+import 'life_gifts_screen.dart';
 import 'backup_screen.dart';
 import 'dream_house.dart';
 import 'appliance_screens.dart';
@@ -121,8 +122,10 @@ class ProfileScreen extends StatelessWidget {
               badgeColor: mintCard,
               iconColor: forest,
               onTap: () => openPage(context, LifeWeekScreen(c))),
+          LifeGiftPreview(c),
           const SectionTitle('Collection albums'),
-          for (final album in albums) AlbumCover(c, album),
+          for (final album in albums)
+            if (album.name != 'Life rewards') AlbumCover(c, album),
           const SectionTitle('My home'),
           DreamHouseBanner(c),
           ListTile(

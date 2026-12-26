@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'collection_screen.dart';
 import 'home_screens.dart' show BuilderScreen;
 import 'game.dart';
+import 'life_gifts.dart';
+import 'life_gifts_screen.dart';
 import 'services.dart';
 import 'theme.dart';
 import 'world.dart' show roomAsset;
@@ -74,6 +76,12 @@ List<ProfileAlbum> profileAlbums(GameState g) {
                 ? 'Ready to claim in Achievements'
                 : goal.description)
     ]),
+    ProfileAlbum('Life rewards', lavenderCard, Icons.card_giftcard_rounded, [
+      for (final gift in lifeGifts)
+        AlbumEntry(gift.title, gift.claimed(g), gift.requirement,
+            image: 'assets/art/${itemById(gift.furnitureId).art}.png',
+            furnitureId: gift.furnitureId),
+    ]),
     ProfileAlbum('Special Rewards', lavenderCard, Icons.redeem_rounded, [
       treasure(Treasure.outfit, 'habit_avatar_green'),
       for (final (level, id) in GameState.milestones)
@@ -94,7 +102,8 @@ class AlbumCover extends StatelessWidget {
     return GameCard(
         gradient: LinearGradient(colors: [album.tint, Colors.white]),
         onTap: () => Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => _AlbumPage(c, album.name))),
+            .push(MaterialPageRoute(builder: (_) => album.name == 'Life rewards'
+                ? LifeGiftsScreen(c) : _AlbumPage(c, album.name))),
         child: Row(children: [
           Container(
               width: 60,
