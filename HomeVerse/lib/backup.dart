@@ -12,14 +12,21 @@ class BackupCodec {
   static String _digest(String value) =>
       sha256.convert(utf8.encode(value)).toString();
 
-  static String encode(GameState game) {
+  static String encode(GameState game, {bool forSync = false}) {
     final state = game.toJson();
     // Do not export local filesystem paths or embedded appliance photographs.
     state['appliances'] = [
       for (final appliance in game.appliances)
         {...appliance, 'photo': ''}
     ];
-    final payload = jsonEncode(state);
+    // Device-specific settings and transient alerts do not create cloud edits.
+    if (forSync) {
+      state['notifications'] = false;
+      state['sound'] = true;
+      state['haptics'] = true;
+      state['alerts'] = [];
+    }
+    final payload = jsonEncode(forSync ? _canonical(state) : state);
     final result = jsonEncode({
       'format': format,
       'version': version,
@@ -30,6 +37,15 @@ class BackupCodec {
       throw const FormatException('This backup is larger than 2 MB.');
     }
     return result;
+  }
+
+  static Object? _canonical(Object? value) {
+    if (value is Map) {
+      final keys = value.keys.cast<String>().toList()..sort();
+      return {for (final key in keys) key: _canonical(value[key])};
+    }
+    if (value is List) return value.map(_canonical).toList();
+    return value;
   }
 
   static GameState decode(String input) {

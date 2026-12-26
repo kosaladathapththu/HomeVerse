@@ -12,6 +12,7 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'game.dart';
 import 'backup.dart';
+import 'cloud_sync.dart';
 import 'reminder_actions.dart';
 import 'storage.dart';
 
@@ -247,6 +248,7 @@ class GameController extends ChangeNotifier {
   GameState game = GameState();
   String? accountId;
   int saveRevision = 0;
+  CloudSession? cloud;
   String _lastDay = dayKey();
   Timer? _clock;
   bool loading = true;
@@ -262,6 +264,9 @@ class GameController extends ChangeNotifier {
       change((_) {}, clockTick: !newDay, sync: newDay).catchError((Object e) {
         error = 'Could not save reminders: $e';
       });
+      if (cloud != null && cloud!.pending == null) {
+        unawaited(checkCloud());
+      }
     });
   }
   Future<void> init() async {
@@ -288,6 +293,7 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> open(String id) async {
+    disconnectCloud();
     await _changes.catchError((Object _) {});
     await _writes.catchError((Object _) {});
     await _reminderWrites;
@@ -348,10 +354,160 @@ class GameController extends ChangeNotifier {
     return operation;
   }
 
+
+  /// Opt-in, mobile-only synchronization. A private server is configured by
+  /// the user; no connection or upload occurs on an ordinary local sign-in.
+  Future<void> connectCloud(String endpoint, String key) async {
+    if (kIsWeb) throw StateError('Cloud sync currently supports mobile only.');
+    final owner = accountId;
+    if (owner == null) throw StateError('Open a local profile first.');
+    final transport = CloudTransport(endpoint, key);
+    disconnectCloud();
+    cloud = CloudSession(owner, transport);
+    notifyListeners();
+    await checkCloud();
+  }
+
+  void disconnectCloud({bool notify = true}) {
+    final old = cloud;
+    cloud = null;
+    old?.transport.close();
+    if (old != null && notify) notifyListeners();
+  }
+
+  bool _currentCloud(CloudSession session) =>
+      identical(cloud, session) && accountId == session.owner;
+
+  Future<void> checkCloud({CloudResolution? resolution}) async {
+    final session = cloud;
+    if (session == null || session.busy || !_currentCloud(session)) return;
+    session.busy = true;
+    notifyListeners();
+    try {
+      final local = await _readCloudSnapshot(session);
+      if (local == null || !_currentCloud(session)) return;
+      final remote = await session.transport.fetch();
+      if (!_currentCloud(session)) return;
+
+      var step = planCloudSync(session.base, local, remote);
+      if (resolution != null) {
+        final preview = session.pending;
+        if (preview == null || !preview.sameAs(remote) ||
+            session.localAtConflict != local) {
+          session.conflict(local, remote);
+          session.status = 'Progress changed. Review both versions again.';
+          return;
+        }
+        step = resolution == CloudResolution.usePhone
+            ? CloudStep.upload : CloudStep.download;
+      }
+      switch (step) {
+        case CloudStep.equal:
+          session.acknowledge(remote);
+        case CloudStep.conflict:
+          session.conflict(local, remote);
+        case CloudStep.upload:
+          final latest = await _readCloudSnapshot(session);
+          if (latest == null || !_currentCloud(session)) return;
+          if (latest != local) {
+            session.conflict(latest, remote);
+            return;
+          }
+          // Verify that our own snapshot is portable before uploading it.
+          BackupCodec.decode(local);
+          final uploaded = await session.transport.put(remote.revision, local);
+          if (!_currentCloud(session)) return;
+          if (uploaded.revision != remote.revision + 1 ||
+              uploaded.backup != local) {
+            throw const FormatException('The server returned an unexpected save.');
+          }
+          session.acknowledge(uploaded);
+        case CloudStep.download:
+          final incoming = remote.backup;
+          if (incoming == null) {
+            session.conflict(local, remote);
+            return;
+          }
+          final applied = await _applyCloud(session, local, incoming);
+          if (!_currentCloud(session)) return;
+          if (applied) {
+            session.acknowledge(remote);
+          } else {
+            session.conflict(cloudSnapshot(game), remote);
+          }
+      }
+    } on CloudRace {
+      if (_currentCloud(session)) {
+        session.status = 'Another phone saved first. Check again before choosing.';
+        session.pending = null;
+        session.localAtConflict = null;
+      }
+    } on FormatException catch (e) {
+      if (_currentCloud(session)) session.status = e.message;
+    } catch (_) {
+      if (_currentCloud(session)) {
+        session.status = 'Sync unavailable. Your local progress is safe. Try again.';
+      }
+    } finally {
+      session.busy = false;
+      if (_currentCloud(session)) notifyListeners();
+    }
+  }
+
+  Future<String?> _readCloudSnapshot(CloudSession session) {
+    String? snapshot;
+    final operation = _changes.catchError((Object _) {}).then((_) async {
+      if (!_currentCloud(session)) return;
+      await _writes.catchError((Object _) {});
+      if (_currentCloud(session)) snapshot = cloudSnapshot(game);
+    });
+    _changes = operation;
+    return operation.then((_) => snapshot);
+  }
+
+  Future<bool> _applyCloud(CloudSession session, String expectedLocal,
+      String incoming) {
+    var applied = false;
+    final operation = _changes.catchError((Object _) {}).then((_) async {
+      if (!_currentCloud(session) || cloudSnapshot(game) != expectedLocal) {
+        return;
+      }
+      await _writes.catchError((Object _) {});
+      if (!_currentCloud(session) || cloudSnapshot(game) != expectedLocal) {
+        return;
+      }
+      final replacement = cloudReplacement(incoming, game);
+      try {
+        await store.save(session.owner, jsonEncode(replacement.toJson()));
+      } on SaveConflict {
+        final latest = await store.load(session.owner);
+        if (latest != null && accountId == session.owner) {
+          game = latest;
+          saveRevision++;
+          notifyListeners();
+        }
+        rethrow;
+      }
+      if (accountId != session.owner) return;
+      // A local write that already committed must be reflected even if the
+      // connection was closed while SQLite was completing the transaction.
+      game = replacement;
+      saveRevision++;
+      demoBedDay = null;
+      laterBed = false;
+      applied = true;
+      notifyListeners();
+      await syncReminders();
+    });
+    _changes = operation;
+    return operation.then((_) => applied);
+  }
+
   /// Replace only the signed-in profile's progress using the same serialized
   /// save queue and transactional conflict checks as ordinary edits.
   Future<void> restoreBackup(String text, {required String expectedAccount}) {
     final replacement = BackupCodec.decode(text);
+    disconnectCloud();
     final operation = _changes.catchError((Object _) {}).then((_) async {
       if (accountId != expectedAccount) {
         throw StateError('The active profile changed. Reopen the backup page.');
@@ -415,6 +571,7 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    disconnectCloud();
     await _changes.catchError((Object _) {});
     await _writes.catchError((Object _) {});
     await _reminderWrites;
@@ -426,6 +583,7 @@ class GameController extends ChangeNotifier {
   }
 
   Future<void> deleteAccount() async {
+    disconnectCloud();
     await _changes.catchError((Object _) {});
     final id = accountId;
     if (id == null) return;
@@ -470,6 +628,7 @@ class GameController extends ChangeNotifier {
   @override
   void dispose() {
     _clock?.cancel();
+    disconnectCloud(notify: false);
     _audio.dispose();
     super.dispose();
   }

@@ -3,6 +3,7 @@ import 'avatar_style.dart';
 import 'life_week_screen.dart';
 import 'life_gifts_screen.dart';
 import 'backup_screen.dart';
+import 'cloud_sync_screen.dart';
 import 'dream_house.dart';
 import 'appliance_screens.dart';
 import 'dart:math' as math;
@@ -1131,6 +1132,13 @@ class SettingsScreen extends StatelessWidget {
                       subtitle: const Text('Copy or restore local progress'),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => openPage(context, BackupScreen(c)))),
+              MenuTile(
+                  title: 'Device synchronization',
+                  subtitle: c.cloud == null ? 'Optional private server connection'
+                      : c.cloud!.status,
+                  icon: Icons.sync_rounded,
+                  badgeColor: lavenderCard,
+                  onTap: () => openPage(context, CloudSyncScreen(c))),
               const GameCard(
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1139,7 +1147,7 @@ class SettingsScreen extends StatelessWidget {
                     Text('Version 1.0.0 • Offline-first home-care simulation.'),
                     SizedBox(height: 6),
                     Text(
-                        'Your rooms, appliance photos and game progress are saved locally. No cloud account, ads or payments are included.',
+                        'Progress is stored locally by default. Optional synchronization uses a server you choose. Photos and sign-in passwords remain on this device. Deleting a local account does not delete a server copy. No ads or payments are included.',
                         style: TextStyle(color: muted, fontSize: 12))
                   ])),
               GameButton('Sign out',

@@ -131,3 +131,9 @@ Bound the sticky Create entry / Save changes button height so Scaffold cannot al
 - Snooze validates account, occurrence, original scheduled time, pending state, day mode and quiet hours; it cannot confirm work, earn XP or cross midnight. Legacy review payloads still work; versioned payloads refresh previously scheduled notifications.
 - Android action receiver and iOS categories/notification delegate configured using the existing plugin. Android timing remains inexact and OS-dependent. No background completion, data schema change or new permission requested.
 - Three new model tests; previous 107 local tests passed before this batch. Android and iOS real notification delivery and cold launch need device verification.
+
+## Batch 13: optional private device synchronization (deployment required)
+- Added an opt-in mobile sync screen, HTTPS client, session-only private keys, revision-checked writes, and a shared-base conflict planner. The existing 30-second clock checks the server while the app is open. First transfer and divergent saves require an explicit choice; no last-write-wins merge.
+- Local SQLite remains authoritative offline; incoming saves use the existing transactional save queue and refresh reminders. Device settings and matching appliance photo references remain local. No credentials are included in progress snapshots.
+- Included a dependency-free Node.js reference service under sync-server/ and a private HTTPS deployment guide. No live backend, public account service or background sync has been configured. Reconnect after app restart. Server saves are plaintext at rest; no photos or passwords are uploaded.
+- Four model tests added. Local Flutter analysis/test, server deployment, Android/iOS networking and real two-phone testing remain required.
