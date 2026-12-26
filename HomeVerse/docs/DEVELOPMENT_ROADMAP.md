@@ -72,3 +72,16 @@ real-life visual polish and Android release testing.
 - No schema or reward changes. Existing iOS platform files are retained.
 - Regression tests added; local Flutter analysis, tests and device verification
   are required. No new visual assets were needed for this batch.
+
+## Batch 6: easier decorating and room navigation
+- Quick place finds a free floor tile using the same collision rules as manual
+  placement. No purchase or movement of other objects is automatic.
+- One-step undo/redo for furniture placement, move (including drag), rotation
+  and removal. Session only; verifies room layout, current stock and obstacles
+  before restoring. Does not roll back unrelated progress or rewards.
+- Character can route around furniture using a bounded grid and collision-checked
+  segments. Reduced motion still works; inaccessible objects remain manually
+  confirmable. A crowded room may require choosing another destination.
+- Tests cover routing, quick placement, undo/redo and stale layout protection.
+  No new dependencies, assets or database schema changes. Run local analysis and
+  tests, and verify both room movement and decorating on a phone.

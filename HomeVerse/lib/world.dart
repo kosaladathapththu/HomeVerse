@@ -579,6 +579,26 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
   Offset player = const Offset(.75, .75);
   String? pose;
   bool approaching = false;
+
+  Future<void> followRoute(List<(double, double)> route) async {
+    if (!mounted || route.isEmpty) return;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (reduced) {
+      final end = route.last;
+      setState(() => player = Offset(end.$1, end.$2));
+      return;
+    }
+    for (final (x, y) in route) {
+      if (!mounted) return;
+      if ((player - Offset(x, y)).distance < .001) continue;
+      // Recheck in case the layout changed during an animation.
+      if (!clearWalk(player.dx, player.dy, x, y,
+          c.game.roomObstacles(widget.id))) return;
+      setState(() => player = Offset(x, y));
+      await Future<void>.delayed(const Duration(milliseconds: 550));
+    }
+  }
+
   Future<void> interact(Responsibility r) async {
     if (approaching || !mounted) return;
     setState(() => approaching = true);
@@ -588,21 +608,17 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
       if (!all.contains(r)) return;
       final point = responsibilityPosition(r, all.indexOf(r), all.length);
       final obstacles = c.game.roomObstacles(widget.id);
-      var moved = false;
+      List<(double, double)>? best;
       for (final d in [const Offset(.19, 0), const Offset(0, .19),
         const Offset(-.19, 0), const Offset(0, -.19)]) {
         final end = Offset(point.x, point.y) + d;
-        if (end.dx >= .06 && end.dx <= .94 &&
-            end.dy >= .06 && end.dy <= .94 &&
-            clearWalk(player.dx, player.dy, end.dx, end.dy, obstacles)) {
-          moved = (player - end).distance > .001;
-          setState(() => player = end);
-          break;
+        final route = walkingRoute(player.dx, player.dy, end.dx, end.dy, obstacles);
+        if (route != null && (best == null || route.length < best.length)) {
+          best = route;
         }
+        if (best?.length == 1) break;
       }
-      if (moved && !MediaQuery.disableAnimationsOf(context)) {
-        await Future<void>.delayed(const Duration(milliseconds: 550));
-      }
+      if (best != null) await followRoute(best);
       if (!mounted) return;
       final before = c.game.habits.done(r, DateTime.now());
       await objectDetails(context, c, r);
@@ -626,16 +642,22 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
   }
 
   GameController get c => widget.c;
-  void walk(Offset pos) {
+  Future<void> walk(Offset pos) async {
     if (approaching) return;
     final target = Offset(
         pos.dx.clamp(.08, .92).toDouble(), pos.dy.clamp(.08, .92).toDouble());
-    final objects = c.game.roomObstacles(widget.id);
-    if (!clearWalk(player.dx, player.dy, target.dx, target.dy, objects)) {
-      toast(context, 'Walk around the furniture.');
+    final route = walkingRoute(player.dx, player.dy, target.dx, target.dy,
+        c.game.roomObstacles(widget.id));
+    if (route == null) {
+      toast(context, 'Choose another clear floor tile.');
       return;
     }
-    setState(() => player = target);
+    setState(() => approaching = true);
+    try {
+      await followRoute(route);
+    } finally {
+      if (mounted) setState(() => approaching = false);
+    }
   }
 
   void decorate() async {

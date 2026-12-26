@@ -1,4 +1,5 @@
 import 'placement.dart';
+import 'layout_edit.dart';
 import 'dream_house.dart';
 import 'play.dart';
 import 'adventure.dart';
@@ -608,6 +609,7 @@ class RoomCanvas extends StatefulWidget {
   final String? selected;
   final ValueChanged<String>? onSelect;
   final ValueChanged<(double, double)>? onPlace;
+  final Future<void> Function(String, double, double)? onMove;
   const RoomCanvas(this.c, this.roomId,
       {this.editable = true,
       this.targeting = false,
@@ -615,6 +617,7 @@ class RoomCanvas extends StatefulWidget {
       this.selected,
       this.onSelect,
       this.onPlace,
+      this.onMove,
       super.key});
   @override
   State<RoomCanvas> createState() => _RoomCanvasState();
@@ -737,8 +740,13 @@ class _RoomCanvasState extends State<RoomCanvas> {
                                       dragY = null;
                                     });
                                     try {
-                                      await widget.c
-                                          .change((g) => g.move(id, nx, ny));
+                                      final move = widget.onMove;
+                                      if (move != null) {
+                                        await move(id, nx, ny);
+                                      } else {
+                                        await widget.c
+                                            .change((g) => g.move(id, nx, ny));
+                                      }
                                     } catch (e) {
                                       if (!context.mounted) return;
                                       toast(context, errorText(e));
@@ -873,6 +881,80 @@ class BuilderScreen extends StatefulWidget {
 class _BuilderScreenState extends State<BuilderScreen> {
   final search = TextEditingController();
   bool moving = false, availableOnly = false;
+  bool editing = false, undone = false;
+  LayoutEdit? lastEdit;
+
+  Future<bool> editLayout(String room, void Function(GameState) action) async {
+    if (editing) return false;
+    setState(() => editing = true);
+    try {
+      String? before, after;
+      await c.change((g) {
+        before = LayoutEdit.snapshot(g, room);
+        action(g);
+        after = LayoutEdit.snapshot(g, room);
+      });
+      if (mounted && before != after && before != null && after != null) {
+        setState(() {
+          lastEdit = LayoutEdit(room, before!, after!);
+          undone = false;
+        });
+      }
+      return before != after;
+    } catch (e) {
+      if (mounted) toast(context, errorText(e));
+      return false;
+    } finally {
+      if (mounted) setState(() => editing = false);
+    }
+  }
+
+  Future<void> undoRedo() async {
+    final edit = lastEdit;
+    if (editing || edit == null) return;
+    setState(() => editing = true);
+    try {
+      await c.change((g) => edit.apply(g, undo: !undone));
+      if (mounted) setState(() {
+        undone = !undone;
+        selected = null;
+        placing = null;
+        moving = false;
+      });
+    } catch (e) {
+      if (mounted) toast(context, errorText(e));
+    } finally {
+      if (mounted) setState(() => editing = false);
+    }
+  }
+
+  Future<void> placeAt(String room, (double, double) xy) async {
+    if (editing) return;
+    if (moving && selected != null) {
+      final id = selected!;
+      if (await editLayout(room, (g) => g.move(id, xy.$1, xy.$2)) && mounted) {
+        setState(() => moving = false);
+      }
+      return;
+    }
+    final item = placing;
+    if (item == null) return;
+    String? newId;
+    final success = await editLayout(room, (g) {
+      if (!g.place(item, room, xy.$1, xy.$2)) {
+        throw StateError('No unplaced item available.');
+      }
+      newId = g.placements.last['id'].toString();
+    });
+    if (success && mounted) {
+      setState(() {
+        placing = null;
+        selected = newId;
+      });
+      toast(context, 'Furniture placed!');
+    }
+  }
+
   @override
   void dispose() {
     search.dispose();
@@ -980,37 +1062,35 @@ class _BuilderScreenState extends State<BuilderScreen> {
               targeting: placing != null || moving,
               movingId: moving ? selected : null,
               onSelect: (id) => setState(() => selected = id),
-              onPlace: (xy) async {
-                if (moving && selected != null) {
-                  final id = selected!;
-                  await save((g) => g.move(id, xy.$1, xy.$2));
-                  if (mounted) setState(() => moving = false);
-                  return;
-                }
-                final item = placing;
-                if (item == null) return;
-                try {
-                  bool success = false;
-                  await c.change((g) {
-                    success = g.place(item, room, xy.$1, xy.$2);
-                  });
-                  if (success) {
-                    if (!mounted) return;
-                    setState(() {
-                      placing = null;
-                      selected = g.placements.last["id"].toString();
-                    });
-                    if (!context.mounted) return;
-                    toast(context, 'Furniture placed!');
-                  } else {
-                    if (!context.mounted) return;
-                    toast(context, 'No unplaced item available');
-                  }
-                } catch (e) {
-                  if (!context.mounted) return;
-                  toast(context, errorText(e));
-                }
-              }),
+              onMove: (id, x, y) async {
+                await editLayout(room, (g) => g.move(id, x, y));
+              },
+              onPlace: (xy) => placeAt(room, xy)),
+          Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
+            OutlinedButton.icon(
+                onPressed: !editing && lastEdit?.room == room && !undone
+                    ? undoRedo : null,
+                icon: const Icon(Icons.undo_rounded),
+                label: const Text('Undo')),
+            OutlinedButton.icon(
+                onPressed: !editing && lastEdit?.room == room && undone
+                    ? undoRedo : null,
+                icon: const Icon(Icons.redo_rounded),
+                label: const Text('Redo')),
+            if (placing != null || moving)
+              FilledButton.icon(
+                  onPressed: editing ? null : () {
+                    final spot = suggestedFloor(c.game.roomObstacles(room),
+                        ignore: moving ? selected : null);
+                    if (spot == null) {
+                      toast(context, 'No clear tile. Try another room.');
+                    } else {
+                      placeAt(room, spot);
+                    }
+                  },
+                  icon: const Icon(Icons.auto_fix_high_rounded),
+                  label: const Text('Quick place')),
+          ]),
           if (placing != null || moving)
             GameCard(
                 color: sunCard,
@@ -1022,8 +1102,8 @@ class _BuilderScreenState extends State<BuilderScreen> {
                   Expanded(
                       child: Text(
                           moving
-                              ? 'Tap a green dot to move.'
-                              : 'Tap a green dot to place ${itemById(placing!).name}.',
+                              ? 'Tap a green dot or Quick place to move.'
+                              : 'Tap a green dot or Quick place for ${itemById(placing!).name}.',
                           style: const TextStyle(
                               fontWeight: FontWeight.w900, color: ink))),
                   IconButton(
@@ -1054,15 +1134,16 @@ class _BuilderScreenState extends State<BuilderScreen> {
                     TextButton.icon(
                         onPressed: () {
                           final id = selected!;
-                          save((g) => g.rotate(id));
+                          editLayout(room, (g) => g.rotate(id));
                         },
                         icon: const Icon(Icons.rotate_right),
                         label: const Text('Rotate')),
                     TextButton.icon(
                         onPressed: () async {
                           final id = selected!;
-                          await save((g) => g.removePlacement(id));
-                          if (mounted && selected == id) {
+                          final changed = await editLayout(
+                              room, (g) => g.removePlacement(id));
+                          if (changed && mounted && selected == id) {
                             setState(() => selected = null);
                           }
                         },
