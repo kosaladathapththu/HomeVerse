@@ -1193,8 +1193,19 @@ class _BuilderScreenState extends State<BuilderScreen> {
             .where((p) => p['id'] == selected && p['room'] == room)
             .toList();
         return ScreenBody([
-          GameHeading(
-              'Build & Decorate', 'Room health  ${g.health(room)}%', 'sofa'),
+          Row(children: [
+            const Expanded(
+                child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text('Build & Decorate',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 21,
+                            fontWeight: FontWeight.w900)))),
+            Tag('${g.health(room)}%',
+                icon: Icons.favorite_rounded, color: green, solid: true)
+          ]),
           GameCard(
               padding: const EdgeInsets.fromLTRB(10, 8, 4, 6),
               color: sunCard,
@@ -1241,7 +1252,7 @@ class _BuilderScreenState extends State<BuilderScreen> {
           Center(
               child: ConstrainedBox(
                   constraints: BoxConstraints(
-                      maxWidth: (MediaQuery.sizeOf(context).height * .43)
+                      maxWidth: (MediaQuery.sizeOf(context).height * .39)
                           .clamp(260, 480)),
                   child: RoomCanvas(c, room,
                       key: _canvasKey,
@@ -1358,11 +1369,16 @@ class _BuilderScreenState extends State<BuilderScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: muted)),
               SizedBox(
-                  height: 108,
-                  child: ListView.separated(
+                  height: 84,
+                  child: GridView.builder(
                       scrollDirection: Axis.horizontal,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 1,
+                              mainAxisExtent: 84,
+                              mainAxisSpacing: 6,
+                              crossAxisSpacing: 6),
                       itemCount: ready.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
                       itemBuilder: (_, i) {
                         final id = ready[i], item = itemById(id);
                         return SizedBox(

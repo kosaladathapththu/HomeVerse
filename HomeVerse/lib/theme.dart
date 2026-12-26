@@ -1139,7 +1139,7 @@ class GameHeading extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   shadows: [Shadow(color: Color(0xff064070), blurRadius: 4)]))
         ])),
-        Image.asset('assets/art/${art}.png',
+        Image.asset('assets/art/$art.png',
             height: 70, width: 78, cacheWidth: 200, fit: BoxFit.contain)
       ]);
 }
