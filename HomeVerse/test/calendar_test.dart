@@ -144,8 +144,16 @@ void main() {
     expect(find.text('Week'), findsOneWidget);
     await tap(find.text('Add entry'));
     expect(find.text('Create entry'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).first, 'Read');
-    await tap(find.text('Save'));
+    final createButton = find.ancestor(
+        of: find.text('Create entry'), matching: find.byType(GameButton));
+    final nameField = find.byType(TextFormField).first;
+    expect(tester.getSize(createButton).height, lessThanOrEqualTo(100));
+    expect(tester.getRect(nameField).bottom,
+        lessThan(tester.getRect(createButton).top));
+    expect(tester.getRect(createButton).bottom, lessThanOrEqualTo(844));
+    expect(nameField.hitTestable(), findsOneWidget);
+    await tester.enterText(nameField, 'Read');
+    await tap(find.text('Create entry'));
     expect(find.text('Read'), findsOneWidget);
     await tap(find.byTooltip('Manage Read'));
     await tap(find.text('Edit or reschedule'));

@@ -572,10 +572,23 @@ class _CalendarEditorState extends State<CalendarEditor> {
       appBar: AppBar(
         title: Text(widget.item == null ? 'New entry' : 'Edit ${kind.toLowerCase()}'),
         actions: [TextButton(onPressed: submit, child: const Text('Save'))]),
-      bottomNavigationBar: SafeArea(top: false, child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: GameButton(widget.item == null ? 'Create entry' : 'Save changes',
-            icon: Icons.check_rounded, onPressed: submit))),
+      // GameButton has a minimum height, but can expand under loose
+      // Scaffold footer constraints. Give the sticky action a bounded height.
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: SizedBox(
+            height: (MediaQuery.textScalerOf(context).scale(16) - 16)
+                .clamp(0.0, 32.0).toDouble() + 64,
+            child: GameButton(
+              widget.item == null ? 'Create entry' : 'Save changes',
+              icon: Icons.check_rounded,
+              onPressed: submit,
+            ),
+          ),
+        ),
+      ),
       body: Form(key: form, child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),

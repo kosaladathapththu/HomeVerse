@@ -104,3 +104,6 @@ real-life visual polish and Android release testing.
 - Household routines grouped by time, with individual object icons and paging.
 - Entry form uses pastel cards, illustrated header, equal date/time tiles, type/category/priority chips, optional details and a fixed save button. Existing custom categories, recurrence, reminders and data remain supported.
 - Fixed three visible walking-route analyzer style notices. Local analysis, tests and device screenshots still required.
+
+### Calendar footer hotfix
+Bound the sticky Create entry / Save changes button height so Scaffold cannot allocate the entire display to the footer. Extended the calendar widget test to check the button height, visible name field, and submission using the actual bottom button. Local test execution is still required.
