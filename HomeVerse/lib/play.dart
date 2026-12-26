@@ -291,7 +291,7 @@ class DailyTreasure extends StatelessWidget {
             icon,
             Text(label,
                 style: const TextStyle(
-                    color: forest, fontWeight: FontWeight.w900, fontSize: 11))
+                    color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11))
           ]));
     }
     return GameCard(

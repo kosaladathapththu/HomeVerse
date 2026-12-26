@@ -18,6 +18,7 @@ class DaySky {
       Color(morning ? dawn : dusk),
       twilight)!;
 
+  Color get toolbar => Color.lerp(zenith, const Color(0xff061735), .32)!;
   Color get zenith => blend(0xff101940, 0xff147dcc, 0xff695097, 0xff593575);
   Color get sky => blend(0xff283974, 0xff70d5ff, 0xfffa9893, 0xffee7461);
   Color get horizon => blend(0xff514984, 0xffe6f9ce, 0xffffe3a0, 0xffffbd59);

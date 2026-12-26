@@ -1,7 +1,31 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:homeverse/day_sky.dart';
+import 'package:flutter/material.dart';
+import 'package:homeverse/theme.dart';
 
 void main() {
+  test('sky labels remain legible across the whole day', () {
+    double contrast(Color light, Color dark) =>
+        (light.computeLuminance() + .05) / (dark.computeLuminance() + .05);
+    for (int minute = 0; minute < 1440; minute += 5) {
+      final sky = DaySky(DateTime(2026, 12, 27, 0, minute));
+      expect(contrast(Colors.white, sky.toolbar), greaterThanOrEqualTo(4.5));
+      for (final background in [
+        sky.sky,
+        sky.horizon,
+        sky.ground,
+        Colors.white
+      ]) {
+        expect(
+            contrast(
+                Colors.white, Color.alphaBlend(SkyPanel.shade, background)),
+            greaterThanOrEqualTo(4.5));
+      }
+    }
+    expect(contrast(cream, forest), greaterThanOrEqualTo(4.5));
+    expect(contrast(cream, muted), greaterThanOrEqualTo(4.5));
+  });
+
   DaySky at(int hour, [int minute = 0]) =>
       DaySky(DateTime(2026, 12, 27, hour, minute));
 

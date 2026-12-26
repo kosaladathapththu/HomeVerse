@@ -777,7 +777,10 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
             appBar: AppBar(
                 automaticallyImplyLeading: false,
                 backgroundColor:
-                    index < 3 ? DaySky(DateTime.now()).zenith : cream,
+                    index < 3 ? DaySky(DateTime.now()).toolbar : cream,
+                systemOverlayStyle: index < 3
+                    ? SystemUiOverlayStyle.light
+                    : SystemUiOverlayStyle.dark,
                 surfaceTintColor: Colors.transparent,
                 titleSpacing: 12,
                 toolbarHeight: 62,

@@ -70,54 +70,57 @@ class HomeScreen extends StatelessWidget {
                       })
                 ]))));
     return ScreenBody([
-      Row(children: [
-        Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-                color: sunCard,
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 2)),
-            child: ClipOval(
-                // Frame the top quarter of the full-height character sprite.
-                child: Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: OverflowBox(
-                        alignment: Alignment.topCenter,
-                        minWidth: 136,
-                        maxWidth: 136,
-                        minHeight: 204,
-                        maxHeight: 204,
-                        child: AvatarArt(
-                            outfit: g.avatarOutfit, hair: g.avatarHair))))),
-        const SizedBox(width: 8),
-        Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(g.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white)),
-          Text(
-              'Level ${g.level}   /   ${g.mansionUnlocked ? g.xp : g.levelXp} XP',
-              style: const TextStyle(
-                  fontSize: 12,
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700)),
-          const SizedBox(height: 5),
-          Progress(g.mansionUnlocked ? 1 : g.levelXp / 100,
-              height: 6, color: gold)
-        ])),
-        const SizedBox(width: 12),
-        DailyTreasure(c, compact: true),
-        IconButton(
-            tooltip: 'More options',
-            onPressed: more,
-            icon: const Icon(Icons.more_horiz, color: Colors.white))
-      ]),
+      SkyPanel(
+          Row(children: [
+            Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                    color: sunCard,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2)),
+                child: ClipOval(
+                    // Frame the top quarter of the full-height character sprite.
+                    child: Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: OverflowBox(
+                            alignment: Alignment.topCenter,
+                            minWidth: 136,
+                            maxWidth: 136,
+                            minHeight: 204,
+                            maxHeight: 204,
+                            child: AvatarArt(
+                                outfit: g.avatarOutfit, hair: g.avatarHair))))),
+            const SizedBox(width: 8),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(g.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white)),
+                  Text(
+                      'Level ${g.level}   /   ${g.mansionUnlocked ? g.xp : g.levelXp} XP',
+                      style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 5),
+                  Progress(g.mansionUnlocked ? 1 : g.levelXp / 100,
+                      height: 6, color: gold)
+                ])),
+            const SizedBox(width: 12),
+            DailyTreasure(c, compact: true),
+            IconButton(
+                tooltip: 'More options',
+                onPressed: more,
+                icon: const Icon(Icons.more_horiz, color: Colors.white))
+          ]),
+          dark: true),
       ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: CustomPaint(
@@ -165,8 +168,16 @@ class HomeScreen extends StatelessWidget {
                           gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              colors: [lighten(tint, .42), tint, darken(tint)],
-                              stops: const [0, .56, 1]),
+                              colors: [
+                                lighten(tint, .32),
+                                darken(tint, .22),
+                                darken(tint, .4)
+                              ],
+                              stops: const [
+                                0,
+                                .56,
+                                1
+                              ]),
                           child: Column(children: [
                             Icon(icon, color: Colors.white, size: 28),
                             FittedBox(
@@ -767,7 +778,7 @@ class _RoomCanvasState extends State<RoomCanvas> {
                     left: 10,
                     top: 10,
                     child: Tag(r?['name']?.toString() ?? 'Room',
-                        icon: Icons.home_rounded)),
+                        icon: Icons.home_rounded, solid: true, color: forest)),
                 if (widget.editable && !widget.targeting)
                   Positioned.fill(
                       child: GestureDetector(
@@ -1213,19 +1224,21 @@ class _BuilderScreenState extends State<BuilderScreen> {
             .where((p) => p['id'] == selected && p['room'] == room)
             .toList();
         return ScreenBody([
-          Row(children: [
-            const Expanded(
-                child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text('Build & Decorate',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 21,
-                            fontWeight: FontWeight.w900)))),
-            Tag('${g.health(room)}%',
-                icon: Icons.favorite_rounded, color: green, solid: true)
-          ]),
+          SkyPanel(
+              Row(children: [
+                const Expanded(
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text('Build & Decorate',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 21,
+                                fontWeight: FontWeight.w900)))),
+                Tag('${g.health(room)}%',
+                    icon: Icons.favorite_rounded, color: greenDeep, solid: true)
+              ]),
+              dark: true),
           GameCard(
               padding: const EdgeInsets.fromLTRB(10, 8, 4, 6),
               color: sunCard,

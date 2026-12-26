@@ -790,7 +790,7 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
             g.appliances.where((a) => a['room'] == widget.id).toList();
         return Scaffold(
             appBar: AppBar(
-                backgroundColor: DaySky(DateTime.now()).zenith,
+                backgroundColor: DaySky(DateTime.now()).toolbar,
                 foregroundColor: Colors.white,
                 title: Text(name,
                     style: const TextStyle(

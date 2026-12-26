@@ -1080,6 +1080,20 @@ class EmptyState extends StatelessWidget {
       ]));
 }
 
+/// Keep contrast independent of the sky behind a scrolling label.
+class SkyPanel extends StatelessWidget {
+  static const shade = Color(0xe6103054);
+  final Widget child;
+  final bool dark;
+  const SkyPanel(this.child, {this.dark = false, super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+          color: dark ? shade : cream, borderRadius: BorderRadius.circular(18)),
+      child: child);
+}
+
 class ScreenBody extends StatelessWidget {
   final List<Widget> children;
   final bool scenic;
@@ -1089,12 +1103,25 @@ class ScreenBody extends StatelessWidget {
     final list =
         ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 28), children: [
       for (int i = 0; i < children.length; i++) ...[
-        FadeSlideIn(index: i, child: children[i]),
-        if (i < children.length - 1) const SizedBox(height: 12)
+        FadeSlideIn(
+            index: i,
+            child:
+                scenic && (children[i] is Text || children[i] is SectionTitle)
+                    ? SkyPanel(children[i])
+                    : children[i]),
+        if (i < children.length - 1) SizedBox(height: scenic ? 8 : 12)
       ]
     ]);
     if (!scenic) return AmbientBackdrop(child: list);
     final sky = DaySky(DateTime.now());
+    final theme = Theme.of(context);
+    final controls = theme.copyWith(
+        textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(
+                foregroundColor: forest, backgroundColor: cream)),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+                foregroundColor: forest, backgroundColor: cream)));
     return DecoratedBox(
         decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -1102,7 +1129,9 @@ class ScreenBody extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 colors: [sky.zenith, sky.sky, sky.horizon, sky.ground],
                 stops: const [0, .3, .64, 1])),
-        child: CustomPaint(painter: _GardenSky(sky), child: list));
+        child: CustomPaint(
+            painter: _GardenSky(sky),
+            child: Theme(data: controls, child: list)));
   }
 }
 
@@ -1168,7 +1197,8 @@ class GameHeading extends StatelessWidget {
   final String title, detail, art;
   const GameHeading(this.title, this.detail, this.art, {super.key});
   @override
-  Widget build(BuildContext context) => Row(children: [
+  Widget build(BuildContext context) => SkyPanel(
+      Row(children: [
         Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1191,7 +1221,8 @@ class GameHeading extends StatelessWidget {
         ])),
         Image.asset('assets/art/$art.png',
             height: 70, width: 78, cacheWidth: 200, fit: BoxFit.contain)
-      ]);
+      ]),
+      dark: true);
 }
 
 /// Modern HomeVerse brand logo mark using the generated icon asset.
@@ -1206,67 +1237,57 @@ class Logo extends StatelessWidget {
       this.showWordmark = true});
   @override
   Widget build(BuildContext context) {
-    final markSize = size * 1.5;
+    final markSize = size * 1.7;
     final mark = Container(
-        width: markSize,
-        height: markSize,
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(markSize * .29),
-            border: Border.all(
-                color: Colors.white.withValues(alpha: .95), width: 1.5),
-            boxShadow: [
-              BoxShadow(
-                  color: forest.withValues(alpha: .28),
-                  offset: const Offset(0, 2.5),
-                  blurRadius: 0),
-              BoxShadow(
-                  color: green.withValues(alpha: .22),
-                  offset: const Offset(0, 6),
-                  blurRadius: 12,
-                  spreadRadius: -2)
-            ]),
-        clipBehavior: Clip.antiAlias,
-        child: Image.asset('assets/art/homeverse_cottage.png',
-            fit: BoxFit.cover,
-            cacheWidth: 256,
-            errorBuilder: (_, __, ___) => Image.asset('assets/art/app_icon.png',
-                fit: BoxFit.cover,
-                cacheWidth: 256,
-                errorBuilder: (_, __, ___) => DecoratedBox(
-                    decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xffffe27a), gold])),
-                    child: Icon(Icons.cottage_rounded,
-                        color: forestDeep, size: size * .85)))));
-    if (!showWordmark) return mark;
-    return FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          mark,
-          SizedBox(width: size * .32),
-          Text('Home',
-              style: TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: size,
-                  color: bright ? Colors.white : forest,
-                  letterSpacing: -1.1,
-                  height: 1)),
-          ShaderMask(
-              shaderCallback: (bounds) => LinearGradient(
-                      colors: bright
-                          ? const [Color(0xfffff59c), gold]
-                          : const [Color(0xff9d59e8), purpleDeep])
-                  .createShader(bounds),
-              child: Text('Verse',
-                  style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: size,
-                      color: Colors.white,
-                      letterSpacing: -1.1,
-                      height: 1)))
-        ]));
+      width: markSize,
+      height: markSize,
+      decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(markSize * .25),
+          border: Border.all(color: bright ? Colors.white : forest, width: 1.4),
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x29002324), offset: Offset(0, 2), blurRadius: 4)
+          ]),
+      child: ClipRRect(
+          borderRadius: BorderRadius.circular(markSize * .25 - 1.4),
+          child: Image.asset('assets/art/homeverse_logo.png',
+              fit: BoxFit.contain, cacheWidth: 256)),
+    );
+    final name = Text.rich(
+        TextSpan(text: 'Home', children: [
+          TextSpan(
+              text: 'Verse',
+              style: TextStyle(color: bright ? gold : purpleDeep))
+        ]),
+        maxLines: 1,
+        softWrap: false,
+        textScaler: TextScaler.noScaling,
+        style: TextStyle(
+            fontSize: size,
+            fontWeight: FontWeight.w900,
+            color: bright ? Colors.white : forest,
+            letterSpacing: -.65,
+            height: 1.12));
+    return Semantics(
+        label: 'HomeVerse',
+        image: true,
+        excludeSemantics: true,
+        child: LayoutBuilder(builder: (context, bounds) {
+          // Keep the mark recognizable even with large resource counters.
+          final room = bounds.maxWidth - markSize - size * .28;
+          if (!showWordmark || room < 70) {
+            return FittedBox(fit: BoxFit.scaleDown, child: mark);
+          }
+          return FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                mark,
+                SizedBox(width: size * .28),
+                ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: room),
+                    child: FittedBox(fit: BoxFit.scaleDown, child: name))
+              ]));
+        }));
   }
 }
 
