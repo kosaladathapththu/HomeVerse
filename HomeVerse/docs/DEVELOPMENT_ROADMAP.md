@@ -85,3 +85,16 @@ real-life visual polish and Android release testing.
 - Tests cover routing, quick placement, undo/redo and stale layout protection.
   No new dependencies, assets or database schema changes. Run local analysis and
   tests, and verify both room movement and decorating on a phone.
+
+## Batch 7: colorful personal planner and album shortcuts
+- Month/week layouts, localized weekday alignment, date navigation that keeps
+  the selected day when changing months, and color-coded Home/Tasks/Events.
+- Compact daily agenda with filters, collapsed finished decisions and routines,
+  attendance prompts, quick task confirmation and separate event/habit creation.
+- Future completion restrictions and existing calendar recurrence/reward rules
+  preserved. No automatic attendance or new reward grants.
+- Owned furniture and milestone album entries open the room decorator with
+  the selected available item. No purchase or placement occurs automatically.
+- Existing data and reminders retained; no dependencies or schema changes.
+- Added calendar view unit tests. Local Flutter analysis, widget tests and
+  device visual testing remain required.

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'collection_screen.dart';
+import 'home_screens.dart' show BuilderScreen;
 import 'game.dart';
 import 'services.dart';
 import 'theme.dart';
@@ -8,10 +9,10 @@ import 'world.dart' show roomAsset;
 class AlbumEntry {
   final String name, hint;
   final bool unlocked;
-  final String? image;
+  final String? image, furnitureId;
   final Treasure? mission;
   const AlbumEntry(this.name, this.unlocked, this.hint,
-      {this.image, this.mission});
+      {this.image, this.mission, this.furnitureId});
 }
 
 class ProfileAlbum {
@@ -29,7 +30,7 @@ List<ProfileAlbum> profileAlbums(GameState g) {
           if (categories.contains(item.category))
             AlbumEntry(item.name, (g.owned[item.id] ?? 0) > 0,
                 'Furniture shop · ${item.price} coins${item.level > 1 ? " · Level ${item.level}" : ""}',
-                image: 'assets/art/${item.art}.png')
+                image: 'assets/art/${item.art}.png', furnitureId: item.id)
       ];
   AlbumEntry treasure(Treasure t, String art) => AlbumEntry(
       t.title, g.habits.collectibles.contains(t.title), t.requirement,
@@ -78,7 +79,7 @@ List<ProfileAlbum> profileAlbums(GameState g) {
       for (final (level, id) in GameState.milestones)
         AlbumEntry('Level $level · ${itemById(id).name}',
             g.habits.bonuses.contains('milestone:$level'), 'Reach level $level',
-            image: 'assets/art/${itemById(id).art}.png')
+            image: 'assets/art/${itemById(id).art}.png', furnitureId: id)
     ])
   ];
 }
@@ -163,7 +164,14 @@ class _AlbumPage extends StatelessWidget {
                         ? () => Navigator.of(context).push(MaterialPageRoute(
                             builder: (_) =>
                                 CollectionScreen(c, entry.mission!)))
-                        : null,
+                        : entry.unlocked && entry.furnitureId != null &&
+                            c.game.rooms.isNotEmpty &&
+                            c.game.available(entry.furnitureId!) > 0
+                            ? () => Navigator.of(context).push(MaterialPageRoute(
+                                builder: (_) => Scaffold(
+                                  appBar: AppBar(title: const Text('Decorate with reward')),
+                                  body: BuilderScreen(c, initialItem: entry.furnitureId))))
+                            : null,
                     child: Row(children: [
                       SizedBox.square(
                           dimension: 54,
@@ -187,7 +195,11 @@ class _AlbumPage extends StatelessWidget {
                                 !entry.unlocked
                                     ? 'Locked · ${entry.hint}'
                                     : entry.mission == null
-                                        ? 'Unlocked'
+                                        ? entry.furnitureId != null
+                                            ? (c.game.available(entry.furnitureId!) > 0
+                                                ? (c.game.rooms.isNotEmpty ? 'Available · Tap to decorate' : 'Available · Create a room first')
+                                                : 'In use in your home')
+                                            : 'Unlocked'
                                         : 'Unlocked · ${entry.mission!.mission}',
                                 style: TextStyle(
                                     fontSize: 12,
@@ -199,7 +211,11 @@ class _AlbumPage extends StatelessWidget {
                               ? Icons.lock_rounded
                               : entry.mission != null
                                   ? Icons.play_circle_fill_rounded
-                                  : Icons.check_circle_rounded,
+                                  : entry.furnitureId != null &&
+                                      c.game.rooms.isNotEmpty &&
+                                      c.game.available(entry.furnitureId!) > 0
+                                      ? Icons.chair_rounded
+                                      : Icons.check_circle_rounded,
                           color: entry.unlocked ? green : muted)
                     ]))
             ]));

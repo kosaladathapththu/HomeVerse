@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'game.dart';
+import 'calendar_view.dart';
+import 'calendar_widgets.dart';
+import 'life_progress.dart' show observationLabel;
 import 'theme.dart';
 import 'services.dart';
 import 'habit_screens.dart' show objectDetails;
@@ -57,6 +60,13 @@ class CalendarScreen extends StatefulWidget {
 class _CalendarScreenState extends State<CalendarScreen> {
   late DateTime date = dateOnly(widget.initialDate ?? DateTime.now());
   GameController get c => widget.c;
+  bool weekView = false, showHome = false, showResolved = false;
+  String filter = 'All';
+  void selectDay(DateTime value) => setState(() {
+    date = dateOnly(value);
+    showHome = false;
+    showResolved = false;
+  });
   Future<void> save(void Function(GameState) change) async {
     try {
       await c.change(change, sync: true);
@@ -66,7 +76,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   Future<void> edit(
-      {CalendarOccurrence? occurrence, bool series = false}) async {
+      {CalendarOccurrence? occurrence, bool series = false,
+      String kind = 'Task'}) async {
     final original =
         occurrence == null ? null : c.game.calendar.series[occurrence.item.id];
     if (original?.repeat == 'Once') series = true;
@@ -81,7 +92,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ? original
                         : occurrence?.item,
                 series ? null : occurrence?.when,
-                c.game.notifications)));
+                c.game.notifications, initialKind: kind)));
     if (item == null || !mounted) return;
     await save((g) {
       final cal = g.calendar;
@@ -98,7 +109,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
         cal.reschedule(occurrence, item);
       }
     });
-    if (mounted) setState(() => date = dateOnly(item.when));
+    if (mounted) setState(() {
+      date = dateOnly(item.when);
+      filter = 'All';
+      showResolved = true;
+    });
   }
 
   Future<void> action(CalendarOccurrence o, String value) async {
@@ -132,187 +147,213 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Widget entry(CalendarOccurrence o, DateTime now) {
     final item = o.item;
     final recurring = c.game.calendar.series[item.id]!.repeat != 'Once';
+    final tint = item.event ? calendarEventColor : calendarTaskColor;
+    final statusTint = calendarStatusColor(o.status);
+    final primary = item.event
+        ? (o.when.isAfter(now) ? 'Planning to go' : 'Attended')
+        : 'Completed';
     return GameCard(
-        padding: const EdgeInsets.all(10),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Text(_time(context, o.when),
-                style: const TextStyle(
-                    fontWeight: FontWeight.w800, color: forest)),
-            const SizedBox(width: 10),
-            Expanded(
-                child: Text(item.name,
-                    style: const TextStyle(fontWeight: FontWeight.w900))),
-            if (item.reminder)
-              const Icon(Icons.notifications_outlined, size: 18),
-            PopupMenuButton<String>(
-                tooltip: 'Manage ${item.name}',
-                onSelected: (v) => action(o, v),
-                itemBuilder: (_) => [
-                      const PopupMenuItem(
-                          value: 'Edit', child: Text('Edit or reschedule')),
-                      if (recurring)
-                        const PopupMenuItem(
-                            value: 'Edit series', child: Text('Edit series')),
-                      const PopupMenuItem(
-                          value: 'Delete', child: Text('Delete occurrence')),
-                      if (recurring)
-                        const PopupMenuItem(
-                            value: 'Delete series',
-                            child: Text('Delete series'))
-                    ])
-          ]),
-          Text(
-              '${item.kind} · ${item.category} · ${item.priority} · ${item.repeat}',
-              style: const TextStyle(color: muted, fontSize: 12)),
-          if (item.description.isNotEmpty) Text(item.description),
-          DropdownButton<String>(
-              isExpanded: true,
-              value: o.status,
-              onChanged: (v) {
-                if (v != null) action(o, v);
-              },
-              items: [
-                for (final state in item.event ? eventStates : taskStates)
-                  DropdownMenuItem(
-                      value: state,
-                      enabled: !(['Completed', 'Attended', 'Did not attend']
-                              .contains(state) &&
-                          (item.event
-                              ? o.when.isAfter(now)
-                              : date.isAfter(dateOnly(now)))),
-                      child: Text(state))
-              ])
-        ]));
+      padding: const EdgeInsets.all(12),
+      color: Color.lerp(Colors.white, tint, .05)!,
+      borderColor: tint.withValues(alpha: .22),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 40, height: 40,
+            decoration: BoxDecoration(color: tint.withValues(alpha: .14),
+                borderRadius: BorderRadius.circular(12)),
+            child: Icon(item.event ? Icons.event_rounded
+                : item.kind == 'Habit' ? Icons.repeat_rounded
+                : Icons.task_alt_rounded, color: tint)),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_time(context, o.when), style: TextStyle(
+                  color: tint, fontSize: 12, fontWeight: FontWeight.w800)),
+              Text(item.name, style: const TextStyle(
+                  fontWeight: FontWeight.w900, fontSize: 16, color: ink)),
+            ])),
+          if (item.reminder)
+            const Icon(Icons.notifications_outlined, size: 18, color: muted),
+          PopupMenuButton<String>(
+            tooltip: 'Manage ${item.name}',
+            onSelected: (v) => action(o, v),
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'Edit', child: Text('Edit or reschedule')),
+              if (recurring)
+                const PopupMenuItem(value: 'Edit series', child: Text('Edit series')),
+              const PopupMenuItem(value: 'Delete', child: Text('Delete occurrence')),
+              if (recurring)
+                const PopupMenuItem(value: 'Delete series', child: Text('Delete series')),
+            ]),
+        ]),
+        const SizedBox(height: 5),
+        Wrap(spacing: 6, runSpacing: 4, children: [
+          Tag(item.category, color: tint),
+          if (item.priority == 'High') Tag('High priority', color: coral),
+          if (recurring) Tag(item.repeat, color: muted),
+        ]),
+        if (item.description.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(item.description, style: const TextStyle(color: muted)),
+        ],
+        const SizedBox(height: 7),
+        Row(children: [
+          Expanded(child: Text(o.status,
+              style: TextStyle(color: statusTint, fontWeight: FontWeight.w800))),
+          if (!o.confirmed && (o.active || o.status == 'Unconfirmed') &&
+              primary != o.status && calendarStatusAllowed(o, primary, now))
+            TextButton(onPressed: () => action(o, primary),
+                child: Text(primary)),
+          PopupMenuButton<String>(
+            tooltip: 'Change status of ${item.name}',
+            onSelected: (v) => action(o, v),
+            itemBuilder: (_) => [
+              for (final state in item.event ? eventStates : taskStates)
+                CheckedPopupMenuItem(
+                  value: state, checked: state == o.status,
+                  enabled: calendarStatusAllowed(o, state, now),
+                  child: Text(state)),
+            ],
+            child: const Padding(padding: EdgeInsets.all(8),
+                child: Icon(Icons.expand_more_rounded, color: forest))),
+        ]),
+      ]),
+    );
   }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
       animation: c,
       builder: (context, _) {
-        final now = DateTime.now(), cal = c.game.calendar;
-        final entries = cal.agenda(date, now);
-        final focus = entries.indexWhere((o) => o.key == widget.focusKey);
-        final focused = focus < 0 ? null : entries.removeAt(focus);
-        final routines = c.game.habits.scheduled(c.game, date);
-        final first = DateTime(date.year, date.month);
-        final days = DateTime(date.year, date.month + 1, 0).day;
+        final now = DateTime.now();
+        final summary = CalendarDaySummary(c.game, date, now);
         final locale = MaterialLocalizations.of(context);
-        final offset = (first.weekday - locale.firstDayOfWeekIndex) % 7;
+        final focused = summary.entries.where((o) => o.key == widget.focusKey)
+            .firstOrNull;
+        bool matches(CalendarOccurrence o) => filter == 'All' ||
+            (filter == 'Events' && o.item.event) ||
+            (filter == 'Tasks' && !o.item.event);
+        final visible = summary.entries.where((o) =>
+            o.key != focused?.key && matches(o)).toList();
+        final pending = visible.where((o) =>
+            o.active || o.status == 'Unconfirmed').toList();
+        final resolved = visible.where((o) =>
+            !o.active && o.status != 'Unconfirmed').toList();
         return Scaffold(
-            appBar: AppBar(title: const Text('Personal Calendar'), actions: [
-              TextButton(
-                  onPressed: () => setState(() => date = dateOnly(now)),
-                  child: const Text('Today'))
-            ]),
-            body: ScreenBody([
-              if (focused != null) ...[
-                Text(locale.formatMediumDate(date)),
-                entry(focused, now),
-              ],
-              GameCard(
-                  padding: const EdgeInsets.all(8),
-                  child: Column(children: [
-                    Row(children: [
-                      IconButton(
-                          tooltip: 'Previous month',
-                          onPressed: () => setState(
-                              () => date = DateTime(date.year, date.month - 1)),
-                          icon: const Icon(Icons.chevron_left)),
-                      Expanded(
-                          child: Text(locale.formatMonthYear(date),
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.titleMedium)),
-                      IconButton(
-                          tooltip: 'Next month',
-                          onPressed: () => setState(
-                              () => date = DateTime(date.year, date.month + 1)),
-                          icon: const Icon(Icons.chevron_right))
-                    ]),
-                    Row(children: [
-                      for (int i = 0; i < 7; i++)
-                        Expanded(
-                            child: Center(
-                                child: Text(locale.narrowWeekdays[
-                                    (locale.firstDayOfWeekIndex + i) % 7])))
-                    ]),
-                    GridView.count(
-                        shrinkWrap: true,
-                        primary: false,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: 7,
-                        children: [
-                          for (int i = 0; i < offset; i++) const SizedBox(),
-                          for (int i = 1; i <= days; i++)
-                            Builder(builder: (context) {
-                              final day = DateTime(date.year, date.month, i);
-                              final selected = i == date.day;
-                              final hasItems =
-                                  cal.agenda(day, now).isNotEmpty ||
-                                      c.game.habits
-                                          .scheduled(c.game, day)
-                                          .isNotEmpty;
-                              return InkWell(
-                                  onTap: () => setState(() => date = day),
-                                  child: Container(
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: selected
-                                              ? forest
-                                              : day == dateOnly(now)
-                                                  ? sunCard
-                                                  : null),
-                                      child: Stack(
-                                          alignment: Alignment.center,
-                                          fit: StackFit.expand,
-                                          children: [
-                                            Center(
-                                                child: Text('$i',
-                                                    style: TextStyle(
-                                                        color: selected
-                                                            ? Colors.white
-                                                            : ink,
-                                                        fontWeight:
-                                                            FontWeight.w700))),
-                                            if (hasItems)
-                                              Align(
-                                                  alignment:
-                                                      const Alignment(0, .82),
-                                                  child: CircleAvatar(
-                                                      radius: 2.5,
-                                                      backgroundColor: selected
-                                                          ? gold
-                                                          : green))
-                                          ])));
-                            })
-                        ])
+          appBar: AppBar(title: const Text('Personal Calendar'), actions: [
+            TextButton(onPressed: () => selectDay(now),
+                child: const Text('Today')),
+          ]),
+          body: SafeArea(child: ScreenBody([
+            if (focused != null) entry(focused, now),
+            GameCard(
+              gradient: const LinearGradient(
+                colors: [Color(0xffe1f6d5), Color(0xfffff3ce)],
+                begin: Alignment.topLeft, end: Alignment.bottomRight),
+              child: Row(children: [
+                const IconMedallion(Icons.calendar_month_rounded,
+                    color: gold, iconColor: forestDeep, size: 48),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Make time for your life', style: TextStyle(
+                        color: forest, fontSize: 19, fontWeight: FontWeight.w900)),
+                    Text(locale.formatFullDate(date),
+                        style: const TextStyle(color: muted, fontSize: 12)),
+                    const SizedBox(height: 6),
+                    Text('${summary.count} plans · ${summary.confirmed} confirmed',
+                        style: const TextStyle(color: forest,
+                            fontWeight: FontWeight.w800)),
                   ])),
-              Row(children: [
-                Expanded(
-                    child: Text(locale.formatMediumDate(date),
-                        style: Theme.of(context).textTheme.titleMedium)),
-                FilledButton.icon(
-                    onPressed: () => edit(),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add entry'))
-              ]),
-              if (focused == null && entries.isEmpty && routines.isEmpty)
-                const Text('No plans for this day.'),
-              for (final o in entries) entry(o, now),
-              if (routines.isNotEmpty) const SectionTitle('Home routines'),
-              for (final r in routines)
+              ])),
+            Align(alignment: Alignment.center, child: SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: false, label: Text('Month'),
+                    icon: Icon(Icons.calendar_month_rounded)),
+                ButtonSegment(value: true, label: Text('Week'),
+                    icon: Icon(Icons.view_week_rounded)),
+              ],
+              selected: {weekView},
+              onSelectionChanged: (v) => setState(() => weekView = v.first))),
+            PlannerGrid(game: c.game, selected: date, now: now,
+                week: weekView, onSelect: selectDay),
+            Row(children: [
+              Expanded(child: Text(locale.formatMediumDate(date),
+                  style: Theme.of(context).textTheme.titleLarge)),
+              FilledButton.icon(onPressed: () => edit(),
+                  icon: const Icon(Icons.add), label: const Text('Add entry')),
+            ]),
+            Wrap(spacing: 6, runSpacing: 4, children: [
+              ActionChip(avatar: const Icon(Icons.event_rounded, size: 18),
+                  label: const Text('New event'),
+                  onPressed: () => edit(kind: 'Event')),
+              ActionChip(avatar: const Icon(Icons.repeat_rounded, size: 18),
+                  label: const Text('New habit'),
+                  onPressed: () => edit(kind: 'Habit')),
+            ]),
+            if (summary.awaitingAttendance > 0)
+              Text('${summary.awaitingAttendance} event(s) need your attendance confirmation.',
+                  style: const TextStyle(color: coral, fontWeight: FontWeight.w700)),
+            Wrap(spacing: 6, children: [
+              for (final f in ['All', 'Tasks', 'Events', 'Home'])
+                ChoiceChip(label: Text(f), selected: filter == f,
+                    onSelected: (_) => setState(() {
+                      filter = f;
+                      showHome = f == 'Home';
+                      showResolved = false;
+                    })),
+            ]),
+            if (summary.count == 0)
+              const GameCard(color: mintCard, child: Text(
+                  'A little space in your day. Add a plan when you need one.')),
+            if (filter != 'Home') ...[
+              if (pending.isEmpty && resolved.isEmpty && summary.count > 0)
+                const Text('No matching personal plans.', style: TextStyle(color: muted)),
+              for (final o in pending) entry(o, now),
+              if (resolved.isNotEmpty) ...[
+                TextButton.icon(
+                  onPressed: () => setState(() => showResolved = !showResolved),
+                  icon: Icon(showResolved ? Icons.expand_less : Icons.expand_more),
+                  label: Text('Finished or decided (${resolved.length})')),
+                if (showResolved)
+                  for (final o in resolved) entry(o, now),
+              ],
+            ],
+            if (summary.routines.isNotEmpty && (filter == 'All' || filter == 'Home')) ...[
+              GameCard(color: mintCard, child: Column(children: [
                 ListTile(
-                    title: Text(r.name),
-                    subtitle: Text('${r.time} · ${r.routine}'),
-                    trailing: Text(c.game.habits.state(r, date) == 'unknown'
-                        ? 'Pending'
-                        : c.game.habits.state(r, date)),
-                    onTap: date == dateOnly(now)
-                        ? () => objectDetails(context, c, r)
-                        : null)
-            ]));
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.home_rounded, color: green),
+                  title: const Text('Home routines'),
+                  subtitle: Text('${summary.homeConfirmed} confirmed · '
+                      '${summary.homeExcluded} skipped or not applicable · '
+                      '${summary.routines.length} scheduled'),
+                  trailing: Icon(showHome ? Icons.expand_less : Icons.expand_more),
+                  onTap: () => setState(() => showHome = !showHome)),
+                if (showHome)
+                  for (final r in summary.routines)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(r.name),
+                      subtitle: Text('${r.time} · ${r.routine}'),
+                      trailing: FlexibleStatus(
+                          c.game.habits.states[c.game.habits.key(r, date)] ?? 'unknown'),
+                      onTap: date == dateOnly(now)
+                          ? () => objectDetails(context, c, r) : null),
+              ])),
+            ],
+          ])));
       });
+}
+
+class FlexibleStatus extends StatelessWidget {
+  final String value;
+  const FlexibleStatus(this.value, {super.key});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 82, child: Text(observationLabel(value),
+      textAlign: TextAlign.end, style: const TextStyle(fontSize: 11, color: muted)));
 }
 
 class CalendarEditor extends StatefulWidget {
@@ -320,9 +361,10 @@ class CalendarEditor extends StatefulWidget {
   final CalendarItem? item;
   final DateTime? occurrence;
   final bool notifications;
+  final String initialKind;
   const CalendarEditor(
       this.date, this.item, this.occurrence, this.notifications,
-      {super.key});
+      {super.key, this.initialKind = 'Task'});
   @override
   State<CalendarEditor> createState() => _CalendarEditorState();
 }
@@ -340,12 +382,12 @@ class _CalendarEditorState extends State<CalendarEditor> {
     final d = widget.date;
     when =
         widget.occurrence ?? item?.when ?? DateTime(d.year, d.month, d.day, 9);
-    kind = item?.kind ?? 'Task';
+    kind = item?.kind ?? widget.initialKind;
     name = item?.name ?? '';
     description = item?.description ?? '';
     category = item?.category ?? 'Personal';
     priority = item?.priority ?? 'Normal';
-    repeat = item?.repeat ?? 'Once';
+    repeat = item?.repeat ?? (kind == 'Habit' ? 'Daily' : 'Once');
     reminder = item?.reminder ?? false;
     before = item?.beforeMinutes ?? 15;
     after = item?.afterMinutes ?? 60;
@@ -416,10 +458,16 @@ class _CalendarEditorState extends State<CalendarEditor> {
               padding: const EdgeInsets.all(16),
               child: Column(children: [
                 if (widget.item == null)
-                  choice('Type', kind, ['Task', 'Habit', 'Event'], (v) {
-                    kind = v;
-                    repeat = v == 'Habit' ? 'Daily' : 'Once';
-                  }),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Wrap(spacing: 8, children: [
+                      for (final type in ['Task', 'Habit', 'Event'])
+                        ChoiceChip(label: Text(type), selected: kind == type,
+                          onSelected: (_) => setState(() {
+                            kind = type;
+                            repeat = type == 'Habit' ? 'Daily' : 'Once';
+                          })),
+                    ])),
                 TextFormField(
                     initialValue: name,
                     decoration: const InputDecoration(labelText: 'Name'),
@@ -437,12 +485,13 @@ class _CalendarEditorState extends State<CalendarEditor> {
                     validator: (v) =>
                         v!.trim().isEmpty ? 'Enter a category' : null,
                     onChanged: (v) => category = v),
-                Wrap(children: [
-                  TextButton.icon(
+                const SizedBox(height: 10),
+                Wrap(spacing: 8, children: [
+                  OutlinedButton.icon(
                       onPressed: pickDate,
                       icon: const Icon(Icons.calendar_today),
                       label: Text(dayKey(when))),
-                  TextButton.icon(
+                  OutlinedButton.icon(
                       onPressed: pickTime,
                       icon: const Icon(Icons.schedule),
                       label: Text(_time(context, when)))
@@ -506,6 +555,11 @@ class _CalendarEditorState extends State<CalendarEditor> {
                                 after = v!;
                               }
                             }))
-                ]
+                ],
+                const SizedBox(height: 18),
+                SizedBox(width: double.infinity,
+                  child: GameButton(widget.item == null ? 'Create entry' : 'Save changes',
+                      icon: Icons.check_rounded, onPressed: submit)),
+                const SizedBox(height: 12),
               ]))));
 }
