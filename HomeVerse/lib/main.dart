@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'reminder_actions.dart';
 import 'calendar_screen.dart';
 import 'appliance_screens.dart' show ApplianceDetail;
 import 'play.dart';
@@ -720,18 +720,23 @@ class _GameShellState extends State<GameShell> with WidgetsBindingObserver {
     final payload = c.reminders.tapped.value;
     if (payload == null) return;
     c.reminders.tapped.value = null;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || payload.owner != c.accountId) return;
+      if (payload.action == reviewReminderAction) {
+        openReminder(context, c, payload.key);
+        return;
+      }
       try {
-        final data = jsonDecode(payload);
-        if (data is List &&
-            data.length == 3 &&
-            data.first == c.accountId &&
-            data[1] is String) {
-          openReminder(context, c, data[1]);
-        }
-      } on FormatException {
-        debugPrint('Invalid notification payload');
+        DateTime? later;
+        await c.change((g) {
+          later = snoozeReminder(g, payload, c.accountId, DateTime.now());
+        }, sync: true);
+        if (!mounted || payload.owner != c.accountId) return;
+        toast(context, later == null
+            ? 'This reminder cannot be delayed now. Check Today.'
+            : 'Reminder moved to ${TimeOfDay.fromDateTime(later!).format(context)}.');
+      } catch (e) {
+        if (mounted) toast(context, errorText(e));
       }
     });
     WidgetsBinding.instance.ensureVisualUpdate();

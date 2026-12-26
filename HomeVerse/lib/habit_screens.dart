@@ -1430,7 +1430,7 @@ class HabitReminderSettings extends StatelessWidget {
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Notifications'),
                         subtitle: const Text(
-                            'Controls calendar, routines and maintenance. Browser alerts appear in the app while open.'),
+                            'Controls calendar, routines and maintenance. Tap Review to open a reminder, or delay an individual home activity by 15 minutes. Browser alerts appear in the app while open.'),
                         value: c.game.notifications,
                         onChanged: (on) async {
                           try {

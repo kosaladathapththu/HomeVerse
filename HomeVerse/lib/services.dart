@@ -12,6 +12,7 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'game.dart';
 import 'backup.dart';
+import 'reminder_actions.dart';
 import 'storage.dart';
 
 class ReminderService {
@@ -24,12 +25,26 @@ class ReminderService {
     try {
       tzdata.initializeTimeZones();
       await plugin.initialize(
-          const InitializationSettings(
-              android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+          InitializationSettings(
+              android: const AndroidInitializationSettings('@mipmap/ic_launcher'),
               iOS: DarwinInitializationSettings(
                   requestAlertPermission: false,
                   requestBadgePermission: false,
-                  requestSoundPermission: false)),
+                  requestSoundPermission: false,
+                  notificationCategories: [
+                    for (final habit in [false, true])
+                      DarwinNotificationCategory(
+                        habit ? 'homeverse-habit' : 'homeverse-review',
+                        actions: [
+                          DarwinNotificationAction.plain(
+                            reviewReminderAction, 'Review',
+                            options: {DarwinNotificationActionOption.foreground}),
+                          if (habit)
+                            DarwinNotificationAction.plain(
+                              snoozeReminderAction, 'Remind in 15 min',
+                              options: {DarwinNotificationActionOption.foreground}),
+                        ]),
+                  ])),
           onDidReceiveNotificationResponse: receive);
       final launch = await plugin.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp == true &&
@@ -76,9 +91,10 @@ class ReminderService {
     }
   }
 
-  final tapped = ValueNotifier<String?>(null);
+  final tapped = ValueNotifier<ReminderTap?>(null);
   void receive(NotificationResponse response) {
-    if (response.payload != null) tapped.value = response.payload;
+    final tap = ReminderTap.parse(response.payload, response.actionId);
+    if (tap != null) tapped.value = tap;
   }
 
   Future<void> sync(GameState g, String owner) async {
@@ -132,15 +148,26 @@ class ReminderService {
           debugPrint('Active reminders unavailable: $e');
         }
       }
-      const details = NotificationDetails(
-          android: AndroidNotificationDetails(
-              'homeverse_maintenance', 'HomeVerse reminders',
-              channelDescription: 'Calendar, home care and appliance reminders',
-              importance: Importance.high,
-              priority: Priority.high),
-          iOS: DarwinNotificationDetails());
       for (final entry in remaining.values) {
         if (!entry.when.isAfter(DateTime.now())) continue;
+        final habit = ReminderTap.parse(entry.payload, null)?.key
+            .startsWith('habit-') ?? false;
+        final details = NotificationDetails(
+          android: AndroidNotificationDetails(
+            'homeverse_maintenance', 'HomeVerse reminders',
+            channelDescription: 'Calendar, home care and appliance reminders',
+            importance: Importance.high,
+            priority: Priority.high,
+            actions: [
+              const AndroidNotificationAction(reviewReminderAction, 'Review',
+                  showsUserInterface: true),
+              if (habit)
+                const AndroidNotificationAction(
+                    snoozeReminderAction, 'Remind in 15 min',
+                    showsUserInterface: true),
+            ]),
+          iOS: DarwinNotificationDetails(
+              categoryIdentifier: habit ? 'homeverse-habit' : 'homeverse-review'));
         try {
           await plugin.zonedSchedule(entry.id, entry.title, entry.body,
               tz.TZDateTime.from(entry.when, tz.UTC), details,
@@ -189,7 +216,7 @@ List<ScheduledAlert> notificationPlan(GameState g, String owner, DateTime now) {
       title: title,
       body: body,
       when: when,
-      payload: jsonEncode([owner, key, when.millisecondsSinceEpoch])
+      payload: jsonEncode([owner, key, when.millisecondsSinceEpoch, reminderActionVersion])
     ));
   }
 

@@ -125,3 +125,9 @@ Bound the sticky Create entry / Save changes button height so Scaffold cannot al
 - A perfect round unlocks a one-time furniture prize (dresser or floor lamp), claimed via the existing serialized save path and durable bonus ledger. Replay never pays twice; neither game confirms real-world tasks or grants activity XP.
 - Arcade prizes album and direct room decorator shortcut. Existing furniture art, saved data and dependencies retained. Round progress is session-only.
 - Model regression tests added. Flutter analysis, full tests and physical-device checks still required.
+
+## Batch 12: notification actions
+- Foreground Review action opens the relevant household check, calendar occurrence, routine or appliance. Individual home alerts also offer Remind in 15 min, which opens HomeVerse and saves a new reminder time for that occurrence.
+- Snooze validates account, occurrence, original scheduled time, pending state, day mode and quiet hours; it cannot confirm work, earn XP or cross midnight. Legacy review payloads still work; versioned payloads refresh previously scheduled notifications.
+- Android action receiver and iOS categories/notification delegate configured using the existing plugin. Android timing remains inexact and OS-dependent. No background completion, data schema change or new permission requested.
+- Three new model tests; previous 107 local tests passed before this batch. Android and iOS real notification delivery and cold launch need device verification.

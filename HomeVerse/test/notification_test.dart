@@ -10,6 +10,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:homeverse/game.dart';
 import 'package:homeverse/habits.dart';
 import 'package:homeverse/services.dart';
+import 'package:homeverse/reminder_actions.dart';
 
 class FakeNotifications extends Fake
     implements FlutterLocalNotificationsPlugin {
@@ -104,6 +105,59 @@ void main() {
     expect(g.habits.history, isEmpty);
     await tester.pumpWidget(const SizedBox());
     c.dispose();
+  });
+  test('notification snooze validates the current alert and never confirms work', () {
+    final now = DateTime(2026, 12, 25, 10);
+    g.dailyEnabled.clear();
+    door.reminder = true;
+    final when = g.habits.reminderTime(door, now)!;
+    final key = 'habit-${g.habits.key(door, now)}';
+    final payload = jsonEncode(['local', key, when.millisecondsSinceEpoch, reminderActionVersion]);
+    final tap = ReminderTap.parse(payload, snoozeReminderAction)!;
+    expect(snoozeReminder(g, tap, 'other', now), isNull);
+    final xp = g.xp;
+    final later = now.add(const Duration(minutes: 15));
+    expect(snoozeReminder(g, tap, 'local', now), later);
+    expect(g.habits.reminderTime(door, now), later);
+    expect(g.habits.history, isEmpty);
+    expect(g.habits.state(door, now), 'unknown');
+    expect(g.xp, xp);
+    expect(snoozeReminder(g, tap, 'local', now), isNull);
+    final restored = reload(g);
+    expect(restored.habits.deferred[g.habits.key(door, now)], later.toIso8601String());
+    final newAlert = notificationPlan(restored, 'local', now)
+        .firstWhere((a) => a.when == later);
+    final again = ReminderTap.parse(newAlert.payload, snoozeReminderAction)!;
+    expect(snoozeReminder(restored, again, 'local', now), isNull);
+    restored.habits.mark(restored.habits.definitions.single, 'skipped', later);
+    expect(snoozeReminder(restored, again, 'local', later), isNull);
+  });
+  test('invalid, old or unrelated action payloads cannot snooze', () {
+    expect(ReminderTap.parse('bad json', null), isNull);
+    expect(ReminderTap.parse(jsonEncode(['local', 'habit-x', 0]),
+        snoozeReminderAction), isNull);
+    expect(ReminderTap.parse(jsonEncode(['local', 'calendar-x', 0, reminderActionVersion]),
+        snoozeReminderAction), isNull);
+    expect(ReminderTap.parse(jsonEncode(['local', 'habit-x', 0, reminderActionVersion]),
+        'complete'), isNull);
+    expect(ReminderTap.parse(jsonEncode(['local', 'habit-x', 0]), null)?.action,
+        reviewReminderAction);
+  });
+  test('snooze cannot cross quiet hours or the end of a day', () {
+    g.dailyEnabled.clear();
+    door.reminder = true;
+    g.habits.quietStart = 22;
+    g.habits.quietEnd = 7;
+    for (final now in [DateTime(2026, 12, 25, 21, 50),
+        DateTime(2026, 12, 25, 23, 50)]) {
+      if (now.hour == 23) g.habits.quietEnd = g.habits.quietStart;
+      final when = g.habits.reminderTime(door, now)!;
+      final tap = ReminderTap.parse(jsonEncode([
+        'local', 'habit-${g.habits.key(door, now)}',
+        when.millisecondsSinceEpoch, reminderActionVersion]), snoozeReminderAction)!;
+      expect(snoozeReminder(g, tap, 'local', now), isNull);
+      expect(g.habits.deferred, isEmpty);
+    }
   });
   test('quiet hours, day modes and skipping suppress obsolete alerts', () {
     g.habits.definitions.add(
