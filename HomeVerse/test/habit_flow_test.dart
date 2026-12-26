@@ -1,7 +1,8 @@
 import 'package:homeverse/profile_albums.dart';
 import 'package:homeverse/player_screens.dart'
     show ProfileScreen, SettingsScreen;
-import 'package:homeverse/home_screens.dart' show BuilderScreen, RoomCanvas;
+import 'package:homeverse/home_screens.dart'
+    show BuilderScreen, RoomCanvas, HomeScreen;
 import 'package:homeverse/dream_house.dart';
 import 'dart:convert';
 import 'package:homeverse/main.dart' show HomeVerseApp;
@@ -129,7 +130,8 @@ void main() {
       'Special Rewards'
     ]);
     expect(albums.every((a) => a.entries.isNotEmpty), isTrue);
-    int unlocked(String name) => albums.firstWhere((a) => a.name == name).unlocked;
+    int unlocked(String name) =>
+        albums.firstWhere((a) => a.name == name).unlocked;
     expect(unlocked('Home Building'), 1);
     expect(unlocked('Pets'), 1);
     expect(unlocked('Outfits'), 1);
@@ -142,7 +144,8 @@ void main() {
     expect(profileAlbums(game).firstWhere((a) => a.name == 'Pets').unlocked, 2);
 
     // Previously claimed rewards must be reflected in the new albums.
-    game.habits.bonuses.addAll(['life-gift:first-home-steps', 'arcade-prize:roomSorter']);
+    game.habits.bonuses
+        .addAll(['life-gift:first-home-steps', 'arcade-prize:roomSorter']);
     game.xp = 700;
     final saved = jsonEncode(game.toJson());
     final updated = profileAlbums(game);
@@ -394,6 +397,47 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     c.dispose();
   });
+  testWidgets('Home decorates the previewed room with one tap and undo',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final c = GameController(MemoryStore(), ReminderService());
+    c.game.createHome('Home', 'House', ['Bedroom', 'Kitchen']);
+    await tester.pumpWidget(MaterialApp(
+        theme: homeTheme(),
+        home: Scaffold(body: HomeScreen(c, onTab: (_) {}))));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder f) async {
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byTooltip('Next room'));
+    await tap(find.text('Decorate'));
+    expect(c.game.activeRoom, c.game.rooms.last['id']);
+    await tap(find.text('Modern bed'));
+    expect(c.game.placements.single['room'], c.game.activeRoom);
+    await tap(find.byTooltip('Undo'));
+    expect(c.game.placements, isEmpty);
+    final coins = c.game.coins;
+    await tap(find.text('Auto'));
+    await tap(find.text('Place together'));
+    expect(c.game.placements, hasLength(3));
+    expect(c.game.coins, coins);
+    await tap(find.byTooltip('Undo'));
+    expect(c.game.placements, isEmpty);
+    await tap(find.text('Furniture'));
+    await tester.enterText(find.byType(TextField), 'plant');
+    await tester.pumpAndSettle();
+    await tap(find.byTooltip('Choose spot for Indoor plant'));
+    await tap(find.text('Quick place'));
+    expect(c.game.placements.single['item'], 'plant');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
   testWidgets('mobile build zoom, placement, editing and themes',
       (tester) async {
     tester.view.physicalSize = const Size(375, 812);
@@ -614,7 +658,8 @@ void main() {
     expect(c.game.habits.transactions, isEmpty);
     c.dispose();
   });
-  test('restore is account-scoped and only replaces progress after save', () async {
+  test('restore is account-scoped and only replaces progress after save',
+      () async {
     final store = MemoryStore();
     final c = GameController(store, ReminderService())..accountId = 'test';
     addTearDown(c.dispose);
@@ -623,14 +668,14 @@ void main() {
     incoming.createHome('New home', 'House', ['Bedroom']);
     final text = BackupCodec.encode(incoming);
 
-    await expectLater(c.restoreBackup(text, expectedAccount: 'other'),
-        throwsStateError);
+    await expectLater(
+        c.restoreBackup(text, expectedAccount: 'other'), throwsStateError);
     expect(c.game.name, 'Current');
     expect(store.saved, isNull);
 
     store.fail = true;
-    await expectLater(c.restoreBackup(text, expectedAccount: 'test'),
-        throwsStateError);
+    await expectLater(
+        c.restoreBackup(text, expectedAccount: 'test'), throwsStateError);
     expect(c.game.name, 'Current');
     expect(c.saveRevision, 0);
     expect(store.saved, isNull);

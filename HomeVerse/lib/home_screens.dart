@@ -6,12 +6,10 @@ import 'adventure.dart';
 import 'life_progress.dart';
 import 'adventure_screen.dart';
 import 'calendar_screen.dart' show CalendarPreview;
-import 'habits.dart';
 import 'package:flutter/material.dart';
 import 'game.dart';
 import 'world.dart';
 import 'arcade_screen.dart';
-import 'collection_screen.dart';
 import 'habit_screens.dart';
 import 'services.dart';
 import 'theme.dart';
@@ -29,6 +27,47 @@ class HomeScreen extends StatelessWidget {
     final now = DateTime.now();
     final next = companionTask(g, now);
     final (count, target) = g.habits.goal(g, now);
+    void more() => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (sheet) => SafeArea(
+            child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  ListTile(
+                      leading: const Icon(Icons.add_home_rounded),
+                      title: const Text('Add room'),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        addRoomDialog(context, c);
+                      }),
+                  ListTile(
+                      leading: const Icon(Icons.tune),
+                      title: const Text('Choose tasks'),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        openPage(context, ResponsibilitySetup(c));
+                      }),
+                  ListTile(
+                      leading: const Icon(Icons.help_outline),
+                      title: const Text('How to play'),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        openPage(context, const PracticeAdventure());
+                      }),
+                  if (g.mansionUnlocked) DreamHouseBanner(c),
+                  JourneyPreview(c),
+                  const SizedBox(height: 10),
+                  ArcadeBanner(c),
+                  ListTile(
+                      leading: const Icon(Icons.collections_bookmark),
+                      title: const Text('My collectibles'),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        onTab(3);
+                      })
+                ]))));
     return ScreenBody([
       Row(children: [
         Expanded(
@@ -38,116 +77,86 @@ class HomeScreen extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                  color: forest, fontSize: 18, fontWeight: FontWeight.w900)),
-          Text('${g.homeName} · Level ${g.level}',
-              maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: muted)),
-          const SizedBox(height: 5),
-          Wrap(spacing: 12, children: [
-            for (final label in [
-              g.mansionUnlocked ? '${g.xp} XP (MAX)' : '${g.levelXp}/100 XP',
-              target == 0 ? 'No tasks today' : 'Goal ${count.clamp(0, target)}/$target',
-            ])
-              Text(label, style: const TextStyle(fontSize: 12,
-                  color: forest, fontWeight: FontWeight.w800)),
-          ]),
-          const SizedBox(height: 4),
-          Row(children: [
-            Expanded(child: Progress(g.mansionUnlocked ? 1 : g.levelXp / 100,
-                height: 9, color: gold)),
-            const SizedBox(width: 12),
-            Expanded(child: Progress(target == 0 ? 0 : count.clamp(0, target) / target,
-                height: 9, color: green)),
-          ]),
+                  fontSize: 20, fontWeight: FontWeight.w900, color: forest)),
+          Text(
+              '${g.homeName}   /   Level ${g.level}   /   ${g.mansionUnlocked ? g.xp : g.levelXp} XP',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  const TextStyle(color: muted, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Progress(g.mansionUnlocked ? 1 : g.levelXp / 100,
+              height: 6, color: gold)
         ])),
-        const SizedBox(width: 8),
+        const SizedBox(width: 12),
         DailyTreasure(c, compact: true),
         IconButton(
-            tooltip: 'Add room',
-            onPressed: () => addRoomDialog(context, c),
-            icon: const Icon(Icons.add_home_rounded, color: forest))
+            tooltip: 'More options',
+            onPressed: more,
+            icon: const Icon(Icons.more_horiz, color: forest))
       ]),
       GameCard(
+          color: mintCard,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          color: next == null ? mintCard : sunCard,
-          onTap: () => next != null
-              ? enterRoom(context, c, next.room, missionId: next.id)
-              : g.habits.definitions.isEmpty
-                  ? openPage(context, ResponsibilitySetup(c))
-                  : onTab(1),
+          onTap: () {
+            if (next != null) {
+              enterRoom(context, c, next.room, missionId: next.id);
+            } else if (g.habits.definitions.isEmpty) {
+              openPage(context, ResponsibilitySetup(c));
+            } else {
+              onTab(1);
+            }
+          },
           child: Row(children: [
             if (next != null)
               SizedBox.square(
-                  dimension: 48,
+                  dimension: 44,
                   child: HabitObjectSprite(next, g.habits.state(next, now)))
             else
-              SizedBox(width: 48, height: 64, child: WorldAvatar(g, size: 38, pose: 'wave')),
-            const SizedBox(width: 8),
+              const Icon(Icons.check_circle_outline_rounded,
+                  color: forest, size: 32),
+            const SizedBox(width: 10),
             Expanded(
-                child: next == null
-                    ? Text(g.habits.definitions.isEmpty
-                        ? 'Choose your own real-life adventures.'
-                        : companionMessage(g, now, null),
-                        style: const TextStyle(color: forest, fontWeight: FontWeight.w800))
-                    : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(adventure(next.routine),
-                            style: const TextStyle(color: forest, fontSize: 12,
-                                fontWeight: FontWeight.w800)),
-                        Text('Next · ${next.time} · ${g.roomName(next.room)}',
-                            style: const TextStyle(color: forest, fontSize: 12,
-                                fontWeight: FontWeight.w800)),
-                        Text(next.name, style: const TextStyle(color: forestDeep,
-                            fontSize: 17, fontWeight: FontWeight.w900)),
-                        Text(companionMessage(g, now, next),
-                            style: const TextStyle(color: muted, fontSize: 12)),
-                        Text('+${next.xp} XP   +${next.coins} coins',
-                            style: const TextStyle(color: forest, fontSize: 12,
-                                fontWeight: FontWeight.w700)),
-                      ])),
-            const SizedBox(width: 6),
-            DecoratedBox(
-                decoration: BoxDecoration(color: forest, borderRadius: BorderRadius.circular(16)),
-                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-                    child: Text(next == null ? 'View' : 'Play',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900))))
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(
+                      next == null
+                          ? 'Today'
+                          : 'Up next   /   ${next.time}   /   ${g.roomName(next.room)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: forest,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700)),
+                  Text(
+                      next?.name ??
+                          (g.habits.definitions.isEmpty
+                              ? 'Choose your first task'
+                              : companionMessage(g, now, null)),
+                      style: const TextStyle(
+                          fontSize: 16,
+                          color: ink,
+                          fontWeight: FontWeight.w900))
+                ])),
+            const Icon(Icons.chevron_right_rounded, color: forest)
           ])),
       HouseWorld(c),
       CalendarPreview(c, now),
-      if (g.mansionUnlocked) DreamHouseBanner(c),
-      JourneyPreview(c),
-      ArcadeBanner(c),
-      if (g.habits.collectibles.isNotEmpty) ...[
-        SectionTitle('My collectibles',
-            action: 'Album', onTap: () => openPage(context, HabitRewards(c))),
-        SizedBox(
-            height: 185 *
-                MediaQuery.textScalerOf(context).scale(14).clamp(14, 28) /
-                14,
-            child: ListView(scrollDirection: Axis.horizontal, children: [
-              for (final t in Treasure.values)
-                if (g.habits.collectibles.contains(t.title))
-                  Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: SizedBox(width: 155, child: CollectionTile(c, t))),
-            ])),
-      ],
-      Wrap(alignment: WrapAlignment.center, children: [
-        TextButton.icon(
-            icon: const Icon(Icons.bolt),
-            label: const Text('Quick Check'),
-            onPressed: () => onTab(1)),
-        TextButton.icon(
-            icon: const Icon(Icons.tune),
-            label: const Text('Choose tasks'),
-            onPressed: () => openPage(context, ResponsibilitySetup(c))),
-        TextButton.icon(
-            icon: const Icon(Icons.chair),
-            label: const Text('Decorate'),
-            onPressed: () => onTab(2)),
-        TextButton.icon(
-            icon: const Icon(Icons.help_outline_rounded),
-            label: const Text('How to play'),
-            onPressed: () => openPage(context, const PracticeAdventure())),
+      Row(children: [
+        Expanded(
+            child: OutlinedButton.icon(
+                onPressed: () => onTab(1),
+                icon: const Icon(Icons.checklist),
+                label:
+                    Text(target == 0 ? 'My tasks' : 'Tasks  $count/$target'))),
+        const SizedBox(width: 8),
+        Expanded(
+            child: OutlinedButton.icon(
+                onPressed: () => addRoomDialog(context, c),
+                icon: const Icon(Icons.add_home_outlined),
+                label: const Text('Add room')))
       ])
     ]);
   }
@@ -879,8 +888,7 @@ class BuilderScreen extends StatefulWidget {
 }
 
 class _BuilderScreenState extends State<BuilderScreen> {
-  final search = TextEditingController();
-  bool moving = false, availableOnly = false;
+  bool moving = false;
   bool editing = false, undone = false;
   LayoutEdit? lastEdit;
 
@@ -957,10 +965,105 @@ class _BuilderScreenState extends State<BuilderScreen> {
     }
   }
 
-  @override
-  void dispose() {
-    search.dispose();
-    super.dispose();
+  Future<void> arrange(String room) async {
+    final game = c.game;
+    final type = game.roomById(room)?['type'];
+    final choices = const {
+          'Bedroom': ['bed', 'nightstand', 'lamp', 'dresser', 'plant'],
+          'Kitchen': ['dining', 'chair', 'herbs', 'stool', 'island'],
+          'Living room': ['sofa', 'coffee', 'chair', 'plant', 'floorlamp'],
+          'Garden': ['bench', 'flowers', 'hedge', 'lantern', 'plant'],
+          'Study': ['desk', 'chair', 'reading', 'shelf', 'plant'],
+          'Bathroom': ['vanity', 'towels', 'mirror', 'hamper', 'plant'],
+          'Utility room': ['hamper', 'shelf', 'towels', 'stool']
+        }[type] ??
+        const ['chair', 'plant', 'coffee', 'reading'];
+    final occupied = game.roomObstacles(room);
+    final plan = <(String, double, double)>[];
+    for (final item in choices) {
+      if (game.available(item) == 0 || occupied.any((p) => p['item'] == item)) {
+        continue;
+      }
+      final point = suggestedFloor(occupied);
+      if (point == null) break;
+      plan.add((item, point.$1, point.$2));
+      occupied.add(
+          {'id': 'preview:$item', 'item': item, 'x': point.$1, 'y': point.$2});
+      if (plan.length == 3) break;
+    }
+    if (plan.isEmpty) {
+      toast(context,
+          'No matching pieces or open spots. Try Furniture to choose your own.');
+      return;
+    }
+    final ok = await showModalBottomSheet<bool>(
+        context: context,
+        showDragHandle: true,
+        builder: (ctx) => SafeArea(
+            child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('Furnish ${game.roomName(room)}',
+                      style: Theme.of(context).textTheme.titleLarge),
+                  const Text(
+                      'Existing furniture stays in place. No coins needed.'),
+                  for (final piece in plan)
+                    ListTile(
+                        leading: Image.asset('assets/art/${piece.$1}.png',
+                            width: 46, cacheWidth: 120),
+                        title: Text(itemById(piece.$1).name)),
+                  GameButton('Place together',
+                      onPressed: () => Navigator.pop(ctx, true))
+                ]))));
+    if (!mounted || ok != true || room != c.game.activeRoom) return;
+    final changed = await editLayout(room, (g) {
+      for (final (id, x, y) in plan) {
+        if (!g.place(id, room, x, y)) {
+          throw StateError('Furniture changed. Please try again.');
+        }
+      }
+    });
+    if (changed && mounted) {
+      setState(() => selected = null);
+      toast(context, 'Room updated. Undo removes the whole set.');
+    }
+  }
+
+  Future<void> quickAdd(String room, String item) async {
+    if (editing) return;
+    final xy = suggestedFloor(c.game.roomObstacles(room));
+    if (xy == null) {
+      toast(context, 'Room full. Remove a piece or choose another room.');
+      return;
+    }
+    setState(() {
+      placing = item;
+      moving = false;
+      selected = null;
+    });
+    await placeAt(room, xy);
+  }
+
+  Future<void> browse(String room) async {
+    final choice = await showModalBottomSheet<(String, bool)>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        useSafeArea: true,
+        builder: (_) => _FurniturePicker(c.game));
+    if (!mounted || choice == null || room != c.game.activeRoom) return;
+    if (choice.$2) {
+      await quickAdd(room, choice.$1);
+    } else {
+      setState(() {
+        placing = choice.$1;
+        selected = null;
+        moving = false;
+      });
+    }
+    if (mounted && _canvasKey.currentContext != null) {
+      await Scrollable.ensureVisible(_canvasKey.currentContext!, alignment: .1);
+    }
   }
 
   Future<void> save(void Function(GameState) action) async {
@@ -997,7 +1100,7 @@ class _BuilderScreenState extends State<BuilderScreen> {
 
   final _canvasKey = GlobalKey();
   String? selected, placing;
-  String category = 'All';
+
   GameController get c => widget.c;
 
   @override
@@ -1020,95 +1123,102 @@ class _BuilderScreenState extends State<BuilderScreen> {
           return const Center(child: Text('Create a room first'));
         }
         final r = g.roomById(room)!;
-        final owned = furniture
-            .where((i) =>
-                (g.owned[i.id] ?? 0) > 0 &&
-                (!availableOnly || g.available(i.id) > 0) &&
-                i.name
-                    .toLowerCase()
-                    .contains(search.text.trim().toLowerCase()) &&
-                (category == 'All' || i.category == category))
-            .toList();
+        final ready = <String>{
+          ...g.recentRewards,
+          for (final item in furniture) item.id
+        }.where((id) => g.available(id) > 0).toList();
         final current = g.placements
             .where((p) => p['id'] == selected && p['room'] == room)
             .toList();
         return ScreenBody([
-          PageTitle('Build & decorate', 'Make your virtual home your own',
-              icon: Icons.construction_rounded),
-          GameCard(
-              child: DropdownButtonFormField<String>(
-                  initialValue: room,
-                  decoration: const InputDecoration(labelText: 'Current room'),
-                  items: g.rooms
-                      .map((r) => DropdownMenuItem(
-                          value: r['id'].toString(),
-                          child: Text(r['name'].toString(),
-                              overflow: TextOverflow.ellipsis)))
-                      .toList(),
-                  onChanged: (v) async {
-                    setState(() {
-                      selected = null;
-                      moving = false;
-                      // Keep the chosen item when deciding which room to decorate.
-                    });
-                    if (v == null) return;
-                    try {
-                      await c.change((g) => g.selectedRoom = v);
-                    } catch (e) {
-                      if (context.mounted) toast(context, errorText(e));
-                    }
-                  })),
-          RoomCanvas(c, room,
-              key: _canvasKey,
-              selected: selected,
-              targeting: placing != null || moving,
-              movingId: moving ? selected : null,
-              onSelect: (id) => setState(() => selected = id),
-              onMove: (id, x, y) async {
-                await editLayout(room, (g) => g.move(id, x, y));
-              },
-              onPlace: (xy) => placeAt(room, xy)),
-          Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
-            OutlinedButton.icon(
+          Row(children: [
+            Expanded(
+                child: DropdownButtonFormField<String>(
+                    key: ValueKey(room),
+                    isExpanded: true,
+                    initialValue: room,
+                    decoration:
+                        const InputDecoration(labelText: 'Current room'),
+                    items: g.rooms
+                        .map((r) => DropdownMenuItem(
+                            value: r['id'].toString(),
+                            child: Text(r['name'].toString(),
+                                overflow: TextOverflow.ellipsis)))
+                        .toList(),
+                    onChanged: (v) async {
+                      setState(() {
+                        selected = null;
+                        moving = false;
+                        // Keep the chosen item when deciding which room to decorate.
+                      });
+                      if (v == null) return;
+                      try {
+                        await c.change((g) => g.selectedRoom = v);
+                      } catch (e) {
+                        if (context.mounted) toast(context, errorText(e));
+                      }
+                    })),
+            IconButton(
+                tooltip: 'Undo',
                 onPressed: !editing && lastEdit?.room == room && !undone
-                    ? undoRedo : null,
-                icon: const Icon(Icons.undo_rounded),
-                label: const Text('Undo')),
-            OutlinedButton.icon(
+                    ? undoRedo
+                    : null,
+                icon: const Icon(Icons.undo_rounded)),
+            IconButton(
+                tooltip: 'Redo',
                 onPressed: !editing && lastEdit?.room == room && undone
-                    ? undoRedo : null,
-                icon: const Icon(Icons.redo_rounded),
-                label: const Text('Redo')),
-            if (placing != null || moving)
-              FilledButton.icon(
-                  onPressed: editing ? null : () {
-                    final spot = suggestedFloor(c.game.roomObstacles(room),
-                        ignore: moving ? selected : null);
-                    if (spot == null) {
-                      toast(context, 'No clear tile. Try another room.');
-                    } else {
-                      placeAt(room, spot);
-                    }
-                  },
-                  icon: const Icon(Icons.auto_fix_high_rounded),
-                  label: const Text('Quick place')),
+                    ? undoRedo
+                    : null,
+                icon: const Icon(Icons.redo_rounded)),
           ]),
+          Center(
+              child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                      maxWidth: (MediaQuery.sizeOf(context).height * .43)
+                          .clamp(260, 480)),
+                  child: RoomCanvas(c, room,
+                      key: _canvasKey,
+                      selected: selected,
+                      targeting: placing != null || moving,
+                      movingId: moving ? selected : null,
+                      onSelect: (id) => setState(() => selected = id),
+                      onMove: (id, x, y) async {
+                        await editLayout(room, (g) => g.move(id, x, y));
+                      },
+                      onPlace: (xy) {
+                        if (moving || placing != null) {
+                          placeAt(room, xy);
+                        } else {
+                          setState(() => selected = null);
+                        }
+                      }))),
           if (placing != null || moving)
             GameCard(
                 color: sunCard,
                 borderColor: gold,
                 child: Row(children: [
-                  const IconMedallion(Icons.touch_app_rounded,
-                      color: gold, iconColor: forestDeep, size: 38),
-                  const SizedBox(width: 10),
                   Expanded(
                       child: Text(
                           moving
-                              ? 'Tap a green dot or Quick place to move.'
-                              : 'Tap a green dot or Quick place for ${itemById(placing!).name}.',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w900, color: ink))),
+                              ? 'Tap a green dot to move'
+                              : 'Tap a dot to place ${itemById(placing!).name}',
+                          style: const TextStyle(fontWeight: FontWeight.bold))),
+                  FilledButton(
+                      onPressed: editing
+                          ? null
+                          : () {
+                              final spot = suggestedFloor(g.roomObstacles(room),
+                                  ignore: moving ? selected : null);
+                              if (spot == null) {
+                                toast(context,
+                                    'No open space. Try another room.');
+                              } else {
+                                placeAt(room, spot);
+                              }
+                            },
+                      child: const Text('Quick place')),
                   IconButton(
+                      tooltip: 'Cancel placement',
                       onPressed: () => setState(() {
                             placing = null;
                             moving = false;
@@ -1130,9 +1240,11 @@ class _BuilderScreenState extends State<BuilderScreen> {
                         icon: const Icon(Icons.close))
                   ]),
                   Wrap(alignment: WrapAlignment.center, children: [
-                    Builder(builder:(ctx)=>TextButton.icon(onPressed:()=>choose(ctx,null),
-                        icon: const Icon(Icons.open_with),
-                        label: const Text('Move'))),
+                    Builder(
+                        builder: (ctx) => TextButton.icon(
+                            onPressed: () => choose(ctx, null),
+                            icon: const Icon(Icons.open_with),
+                            label: const Text('Move'))),
                     TextButton.icon(
                         onPressed: () {
                           final id = selected!;
@@ -1154,220 +1266,209 @@ class _BuilderScreenState extends State<BuilderScreen> {
                   ]),
                   const Text('Removed pieces go back to your inventory.',
                       style: TextStyle(color: muted, fontSize: 12))
-                ]))
-          else if (placing == null && !moving)
-            const Text(
-                'Tap a piece to edit it, or drag it to move. Pinch to zoom.',
-                textAlign: TextAlign.center),
-          const SectionTitle('Room themes'),
-          SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                for (final (name, wall, floor) in const [
-                  ('Original', 0, 0),
-                  ('Meadow', 1, 3),
-                  ('Honey', 2, 1),
-                  ('Lilac', 3, 2),
-                  ('Coastal', 0, 1)
-                ])
-                  Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                          avatar: CircleAvatar(
-                              child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      gradient: LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            RoomPainter.walls[wall],
-                                            RoomPainter.floors[floor]
-                                          ],
-                                          stops: const [
-                                            .55,
-                                            .55
-                                          ])),
-                                  child: const SizedBox.expand())),
-                          label: Text(name),
-                          selected: asInt(r['wall']) == wall &&
-                              asInt(r['floor']) == floor,
-                          onSelected: (_) => save((g) {
-                                final roomData = g.roomById(room)!;
-                                roomData['wall'] = wall;
-                                roomData['floor'] = floor;
-                              })))
-              ])),
-          if (search.text.isEmpty && category == 'All' && !availableOnly) ...[
-            const SectionTitle('Recently earned'),
-            if (g.recentRewards.isEmpty)
+                ])),
+          if (placing == null && !moving) ...[
+            Row(children: [
+              Expanded(
+                  child: FilledButton.icon(
+                      onPressed: editing ? null : () => browse(room),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Furniture'))),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                  style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 6)),
+                  onPressed: editing ? null : () => arrange(room),
+                  icon: const Icon(Icons.auto_fix_high_rounded, size: 17),
+                  label: const Text('Auto')),
+              TextButton(
+                  onPressed: () => openPage(context, FurnitureShop(c)),
+                  child: const Text('Shop'))
+            ]),
+            if (ready.isNotEmpty) ...[
               const Text(
-                  'Furniture you earn from games and milestones will appear here.',
-                  style: TextStyle(color: muted))
-            else
-              Builder(
-                  builder: (ctx) => SingleChildScrollView(
+                  'Tap to add. Drag to move. Changes save automatically.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: muted)),
+              SizedBox(
+                  height: 108,
+                  child: ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      child: Row(children: [
-                        for (final id in g.recentRewards)
-                          Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ActionChip(
-                                  avatar: Image.asset(
-                                      'assets/art/${itemById(id).art}.png'),
-                                  label: Text(g.available(id) > 0
-                                      ? itemById(id).name
-                                      : '${itemById(id).name} · In use'),
-                                  onPressed: g.available(id) > 0
-                                      ? () => choose(ctx, id)
-                                      : null))
-                      ])))
-          ],
-          SectionTitle('Your furniture',
-              action: 'Shop', onTap: () => openPage(context, FurnitureShop(c))),
-          TextField(
-              controller: search,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                  hintText: 'Search furniture',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: search.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Clear search',
-                          onPressed: () => setState(search.clear),
-                          icon: const Icon(Icons.clear)))),
-          SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(spacing: 6, children: [
-                FilterChip(
-                    label: const Text('Available'),
-                    selected: availableOnly,
-                    onSelected: (v) => setState(() => availableOnly = v)),
-                for (final cat in furnitureCategories)
-                  ChoiceChip(
-                      label: Text(cat),
-                      selected: category == cat,
-                      selectedColor: forest,
-                      backgroundColor: Colors.white,
-                      side: BorderSide.none,
-                      shape: const StadiumBorder(),
-                      showCheckmark: false,
-                      labelStyle: TextStyle(
-                          color: category == cat ? Colors.white : forest,
-                          fontWeight: FontWeight.w700),
-                      onSelected: (_) => setState(() => category = cat))
-              ])),
-          if (owned.isEmpty)
-            EmptyState('No matching furniture',
-                'Try another category or clear your filters.',
-                icon: Icons.search_off,
-                action: TextButton(
-                    onPressed: () => setState(() {
-                          search.clear();
-                          category = 'All';
-                          availableOnly = false;
-                        }),
-                    child: const Text('Clear filters')))
-          else
-            LayoutBuilder(builder: (listContext, bounds) {
-              final columns = bounds.maxWidth < 300 ||
-                      MediaQuery.textScalerOf(context).scale(14) > 19
-                  ? 1
-                  : 2;
-              return Wrap(spacing: 12, runSpacing: 12, children: [
-                for (final item in owned)
-                  SizedBox(
-                      width: (bounds.maxWidth - 12 * (columns - 1)) / columns,
-                      child: _FurnitureTile(
-                          item,
-                          g.available(item.id),
-                          g.owned[item.id]!,
-                          placing == item.id,
-                          () => choose(listContext, item.id)))
-              ]);
-            }),
-          const Text(
-              'Tap furniture to select it. Drag to move it. All changes save automatically.',
-              style: TextStyle(color: muted, fontSize: 12),
-              textAlign: TextAlign.center)
+                      itemCount: ready.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (_, i) {
+                        final id = ready[i], item = itemById(id);
+                        return SizedBox(
+                            width: 106,
+                            child: GameCard(
+                                onTap:
+                                    editing ? null : () => quickAdd(room, id),
+                                color: cream,
+                                padding: const EdgeInsets.all(6),
+                                radius: 15,
+                                child: Column(children: [
+                                  Expanded(
+                                      child: Stack(
+                                          alignment: Alignment.center,
+                                          children: [
+                                        Image.asset(
+                                            'assets/art/${item.art}.png',
+                                            cacheWidth: 160),
+                                        const Positioned(
+                                            top: 0,
+                                            right: 0,
+                                            child: Icon(Icons.add_circle,
+                                                color: green, size: 19))
+                                      ])),
+                                  FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(item.name,
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                              color: forest)))
+                                ])));
+                      }))
+            ] else
+              const Text(
+                  'All pieces are in use. Tap a piece to edit it or visit the shop.'),
+            const SectionTitle('Room themes'),
+            SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  for (final (name, wall, floor) in const [
+                    ('Original', 0, 0),
+                    ('Meadow', 1, 3),
+                    ('Honey', 2, 1),
+                    ('Lilac', 3, 2),
+                    ('Coastal', 0, 1)
+                  ])
+                    Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                            avatar: CircleAvatar(
+                                child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              RoomPainter.walls[wall],
+                                              RoomPainter.floors[floor]
+                                            ],
+                                            stops: const [
+                                              .55,
+                                              .55
+                                            ])),
+                                    child: const SizedBox.expand())),
+                            label: Text(name),
+                            selected: asInt(r['wall']) == wall &&
+                                asInt(r['floor']) == floor,
+                            onSelected: (_) => save((g) {
+                                  final roomData = g.roomById(room)!;
+                                  roomData['wall'] = wall;
+                                  roomData['floor'] = floor;
+                                })))
+                ])),
+          ]
         ]);
       });
 }
 
-class _FurnitureTile extends StatelessWidget {
-  final Item item;
-  final int available, owned;
-  final bool active;
-  final VoidCallback onPlace;
-  const _FurnitureTile(
-      this.item, this.available, this.owned, this.active, this.onPlace);
+class _FurniturePicker extends StatefulWidget {
+  final GameState game;
+  const _FurniturePicker(this.game);
+  @override
+  State<_FurniturePicker> createState() => _FurniturePickerState();
+}
 
+class _FurniturePickerState extends State<_FurniturePicker> {
+  String query = '', category = 'All';
+  bool availableOnly = true;
   @override
   Widget build(BuildContext context) {
-    final inUse = available == 0;
-    return AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(23),
-            border: Border.all(
-                color: active ? green : cardBorder, width: active ? 2.4 : 1.7),
-            boxShadow: [
-              BoxShadow(
-                  color: active ? greenDeep : forest.withValues(alpha: .12),
-                  offset: const Offset(0, 4)),
-              BoxShadow(
-                  color: forest.withValues(alpha: .08),
-                  blurRadius: 10,
-                  offset: const Offset(0, 6))
-            ]),
-        child:
-            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Stack(children: [
-            Container(
-                height: 126,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(15),
-                    gradient: RadialGradient(radius: .85, colors: [
-                      Colors.white,
-                      active ? const Color(0xffc7efcf) : const Color(0xffe7f0de)
-                    ])),
-                child: Image.asset('assets/art/${item.art}.png',
-                    fit: BoxFit.contain, excludeFromSemantics: true)),
-            Positioned(
-                right: 6,
-                top: 6,
-                child: Tag('$available/$owned',
-                    color: inUse ? muted : green, solid: true))
-          ]),
-          const SizedBox(height: 8),
-          Text(item.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 15, fontWeight: FontWeight.w900, color: ink)),
-          const SizedBox(height: 2),
-          Text('$available of $owned available',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 11.5, color: muted, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          GameButton(
-              inUse
-                  ? 'In use'
-                  : active
-                      ? 'View room'
-                      : 'Place',
-              compact: true,
-              color: inUse ? const Color(0xffd7dfd9) : gold,
-              icon: inUse
-                  ? Icons.check_circle_rounded
-                  : Icons.add_location_alt_rounded,
-              onPressed: inUse ? null : onPlace)
-        ]));
+    final g = widget.game;
+    final items = furniture
+        .where((i) =>
+            (g.owned[i.id] ?? 0) > 0 &&
+            (!availableOnly || g.available(i.id) > 0) &&
+            (category == 'All' ||
+                category == i.category ||
+                category == 'Recently earned' &&
+                    g.recentRewards.contains(i.id)) &&
+            i.name.toLowerCase().contains(query.trim().toLowerCase()))
+        .toList();
+    return Padding(
+        padding: EdgeInsets.fromLTRB(
+            16, 0, 16, MediaQuery.viewInsetsOf(context).bottom),
+        child: SafeArea(
+            child: FractionallySizedBox(
+                heightFactor: .85,
+                child: Column(children: [
+                  TextField(
+                      onChanged: (v) => setState(() => query = v),
+                      decoration: const InputDecoration(
+                          hintText: 'Search furniture',
+                          prefixIcon: Icon(Icons.search))),
+                  SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(spacing: 6, children: [
+                        FilterChip(
+                            label: const Text('Available'),
+                            selected: availableOnly,
+                            onSelected: (v) =>
+                                setState(() => availableOnly = v)),
+                        for (final name in [
+                          ...furnitureCategories,
+                          'Recently earned'
+                        ])
+                          ChoiceChip(
+                              label: Text(name),
+                              selected: category == name,
+                              onSelected: (_) =>
+                                  setState(() => category = name))
+                      ])),
+                  const Text(
+                      'Tap Add for an open spot or the pin to choose a spot.',
+                      style: TextStyle(color: muted, fontSize: 12)),
+                  Expanded(
+                      child: items.isEmpty
+                          ? const Center(
+                              child: Text('No matches. Try another filter.'))
+                          : ListView.builder(
+                              itemCount: items.length,
+                              itemBuilder: (_, i) {
+                                final item = items[i], n = g.available(item.id);
+                                return ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading: Image.asset(
+                                        'assets/art/${item.art}.png',
+                                        width: 46,
+                                        cacheWidth: 140),
+                                    title: Text(item.name),
+                                    subtitle: Text(
+                                        n == 0 ? 'In use' : '$n available'),
+                                    trailing: n == 0
+                                        ? null
+                                        : Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                                FilledButton(
+                                                    onPressed: () =>
+                                                        Navigator.pop(context,
+                                                            (item.id, true)),
+                                                    child: const Text('Add')),
+                                                IconButton(
+                                                    tooltip:
+                                                        'Choose spot for ${item.name}',
+                                                    onPressed: () =>
+                                                        Navigator.pop(context,
+                                                            (item.id, false)),
+                                                    icon: const Icon(Icons
+                                                        .add_location_alt_outlined))
+                                              ]));
+                              }))
+                ]))));
   }
 }
