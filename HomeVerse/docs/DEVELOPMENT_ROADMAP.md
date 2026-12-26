@@ -113,3 +113,9 @@ Bound the sticky Create entry / Save changes button height so Scaffold cannot al
 - Life rewards page in Rewards and Profile, illustrated gift cards, progress, Ready/Collected filters and direct room editor links.
 - Uses existing furniture artwork and inventory; no schema changes or external services. Claims use durable bonus keys and the existing serialized save path. Existing confirmation history counts toward eligibility.
 - Added tests for eligibility, duplicate prevention, mixed confirmation days and JSON persistence. Local Flutter execution and visual verification remain required.
+
+## Batch 10: avatar wardrobe and expression preview
+- Five outfit options: existing blue and green plus rose, violet and teal variants, unlocked at levels 8, 15 and 25. Locked outfits can be previewed without equipping or spending currency.
+- Existing character art is recolored selectively in memory at a bounded sprite resolution; original artwork remains the fallback. Walking and expression sprites use the equipped palette. Side-part hair is applied to the idle avatar; action sprites retain their original hairstyle.
+- Wardrobe is reachable from Profile and the Outfits album. Existing save fields remain unchanged. New tests cover unlock checks, persistence and color selection.
+- Corrected PNG extensions for calendar and life-reward illustrations. Local Flutter analysis, renderer checks and phone testing remain necessary.

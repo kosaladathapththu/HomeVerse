@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'collection_screen.dart';
 import 'home_screens.dart' show BuilderScreen;
 import 'game.dart';
+import 'avatar_style.dart';
+import 'player_screens.dart' show AvatarScreen;
 import 'life_gifts.dart';
 import 'life_gifts_screen.dart';
 import 'services.dart';
@@ -67,6 +69,12 @@ List<ProfileAlbum> profileAlbums(GameState g) {
           'Complete Lead the cat home',
           image: 'assets/art/play_cat.png')
     ]),
+    ProfileAlbum('Outfits', lavenderCard, Icons.checkroom_rounded, [
+      for (final style in avatarStyles)
+        AlbumEntry(style.title, style.unlocked(g), style.requirement,
+            image: style.id == 'Green' ? 'assets/art/habit_avatar_green.png'
+                : 'assets/art/hero_avatar.png'),
+    ]),
     ProfileAlbum('Trophies', mintCard, Icons.emoji_events_rounded, [
       for (final goal in goals)
         AlbumEntry(
@@ -103,7 +111,8 @@ class AlbumCover extends StatelessWidget {
         gradient: LinearGradient(colors: [album.tint, Colors.white]),
         onTap: () => Navigator.of(context)
             .push(MaterialPageRoute(builder: (_) => album.name == 'Life rewards'
-                ? LifeGiftsScreen(c) : _AlbumPage(c, album.name))),
+                ? LifeGiftsScreen(c) : album.name == 'Outfits'
+                    ? AvatarScreen(c) : _AlbumPage(c, album.name))),
         child: Row(children: [
           Container(
               width: 60,

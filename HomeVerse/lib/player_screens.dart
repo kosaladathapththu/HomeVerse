@@ -1,4 +1,5 @@
 import 'profile_albums.dart';
+import 'avatar_style.dart';
 import 'life_week_screen.dart';
 import 'life_gifts_screen.dart';
 import 'backup_screen.dart';
@@ -204,60 +205,127 @@ class AvatarView extends StatelessWidget {
       child: Center(child: WorldAvatar(g, size: size * .55)));
 }
 
-class AvatarScreen extends StatelessWidget {
+class AvatarScreen extends StatefulWidget {
   final GameController c;
   const AvatarScreen(this.c, {super.key});
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Logo(size: 25)),
-      body: AnimatedBuilder(
-          animation: c,
-          builder: (context, _) {
-            final g = c.game;
-            Widget choices(String label, List<String> vals, String selected,
-                    void Function(GameState, String) change) =>
-                GameCard(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      SectionTitle(label),
-                      Wrap(spacing: 9, runSpacing: 5, children: [
-                        for (final v in vals)
-                          ChoiceChip(
-                              label: Text(v),
-                              selected: selected == v,
-                              onSelected: (_) {
-                                if (v == 'Green' && g.level < 5) {
-                                  toast(context,
-                                      'The Homekeeper outfit unlocks at level 5.');
-                                  return;
-                                }
-                                c
-                                    .change((g) => change(g, v))
-                                    .catchError((Object e) {
-                                  if (context.mounted) {
-                                    toast(context, errorText(e));
-                                  }
-                                });
-                              })
-                      ])
-                    ]));
-            return ScreenBody([
-              const PageTitle('Customize avatar', 'Create your cozy character',
-                  icon: Icons.palette_rounded),
-              GameCard(
-                  color: const Color(0xffdcefc6),
-                  child: Center(child: AvatarView(g, size: 190))),
-              choices('Hairstyle', ['Classic', 'Side part'], g.avatarHair,
-                  (g, v) => g.avatarHair = v),
-              choices('Outfit · Green unlocks at level 5', ['Blue', 'Green'],
-                  g.avatarOutfit, (g, v) => g.avatarOutfit = v),
-              GameButton('Done',
-                  icon: Icons.check_rounded,
-                  color: gold,
-                  onPressed: () => Navigator.pop(context))
-            ]);
-          }));
+  State<AvatarScreen> createState() => _AvatarScreenState();
+}
+
+class _AvatarScreenState extends State<AvatarScreen> {
+  String? previewOutfit, previewPose;
+  bool saving = false;
+
+  Future<void> wear(AvatarStyle style) async {
+    if (saving) return;
+    setState(() => saving = true);
+    try {
+      await widget.c.change((g) {
+        if (!wearAvatarStyle(g, style.id)) {
+          throw StateError('This outfit is still locked.');
+        }
+      });
+      if (mounted) toast(context, '${style.title} equipped!');
+    } catch (e) {
+      if (mounted) toast(context, errorText(e));
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Future<void> hair(String value) async {
+    try {
+      await widget.c.change((g) => g.avatarHair = value);
+    } catch (e) {
+      if (mounted) toast(context, errorText(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+      animation: widget.c,
+      builder: (context, _) {
+        final g = widget.c.game;
+        final style = avatarStyle(previewOutfit ?? g.avatarOutfit);
+        final unlocked = avatarStyles.where((s) => s.unlocked(g)).length;
+        final equipped = style.id == g.avatarOutfit;
+        return Scaffold(
+          appBar: AppBar(title: const Text('Avatar wardrobe')),
+          body: SafeArea(child: ScreenBody([
+            GameCard(
+              gradient: LinearGradient(colors: [
+                style.color.withValues(alpha: .18), sunCard, Colors.white]),
+              child: Column(children: [
+                Row(children: [
+                  Expanded(child: Text(style.title,
+                      style: const TextStyle(fontSize: 20, color: forest,
+                          fontWeight: FontWeight.w900))),
+                  Tag(equipped ? 'Equipped' : style.unlocked(g) ? 'Preview' : 'Locked',
+                      color: equipped ? green : purple),
+                ]),
+                const SizedBox(height: 6),
+                SizedBox(height: 184, child: Center(child: WorldAvatar(g,
+                    size: 105, pose: previewPose, outfitOverride: style.id))),
+                Text(style.unlocked(g) ? 'Ready to wear' : style.requirement,
+                    style: const TextStyle(color: muted)),
+                const SizedBox(height: 10),
+                SizedBox(height: 54, width: double.infinity,
+                  child: GameButton(equipped ? 'Currently wearing'
+                      : style.unlocked(g) ? 'Wear this outfit' : style.requirement,
+                    icon: equipped ? Icons.check_circle_rounded
+                        : style.unlocked(g) ? Icons.checkroom_rounded : Icons.lock_rounded,
+                    color: gold, compact: true,
+                    onPressed: saving || equipped || !style.unlocked(g)
+                        ? null : () => wear(style))),
+              ])),
+            GameCard(color: lavenderCard, child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SectionTitle('Outfits · $unlocked/${avatarStyles.length}'),
+                const Text('Tap a color to try it on before wearing it.',
+                    style: TextStyle(color: muted, fontSize: 12)),
+                const SizedBox(height: 10),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final option in avatarStyles)
+                    ChoiceChip(
+                      avatar: CircleAvatar(backgroundColor: option.color,
+                          child: option.unlocked(g) ? null
+                              : const Icon(Icons.lock_rounded, color: Colors.white, size: 13)),
+                      label: Text(option.title),
+                      selected: style.id == option.id,
+                      onSelected: (_) => setState(() => previewOutfit = option.id)),
+                ]),
+              ])),
+            GameCard(color: mintCard, child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const SectionTitle('Hairstyle'),
+                Wrap(spacing: 8, children: [
+                  for (final value in ['Classic', 'Side part'])
+                    ChoiceChip(label: Text(value), selected: g.avatarHair == value,
+                        onSelected: (_) => hair(value)),
+                ]),
+              ])),
+            GameCard(color: skyCard, child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const SectionTitle('Expressions & actions'),
+                const Text('Try your outfit with different game poses.',
+                    style: TextStyle(color: muted, fontSize: 12)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, runSpacing: 4, children: [
+                  ChoiceChip(label: const Text('Idle'), selected: previewPose == null,
+                      onSelected: (_) => setState(() => previewPose = null)),
+                  for (final entry in avatarPoses.entries)
+                    ChoiceChip(label: Text(entry.value),
+                        selected: previewPose == entry.key,
+                        onSelected: (_) => setState(() => previewPose = entry.key)),
+                ]),
+              ])),
+            const Text('Outfits are cosmetic. They never affect XP, task '
+                'confirmation or real-life progress.',
+                style: TextStyle(color: muted, fontSize: 12)),
+          ])),
+        );
+      });
 }
 
 class AchievementsScreen extends StatelessWidget {

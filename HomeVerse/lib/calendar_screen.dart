@@ -262,7 +262,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 colors: [Color(0xffe1f6d5), Color(0xfffff3ce)],
                 begin: Alignment.topLeft, end: Alignment.bottomRight),
               child: Row(children: [
-                const Art('homeverse_cottage', width: 60, height: 58,
+                const Art('homeverse_cottage', ext: 'png', width: 60, height: 58,
                     fit: BoxFit.contain, radius: 12),
                 const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
@@ -598,7 +598,7 @@ class _CalendarEditorState extends State<CalendarEditor> {
               Color(0xffd9f3d7), Color(0xffffedba)]),
             padding: const EdgeInsets.all(12),
             child: Row(children: [
-              const Art('homeverse_cottage', width: 58, height: 58, fit: BoxFit.contain),
+              const Art('homeverse_cottage', ext: 'png', width: 58, height: 58, fit: BoxFit.contain),
               const SizedBox(width: 12),
               const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

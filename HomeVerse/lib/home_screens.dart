@@ -81,7 +81,7 @@ class HomeScreen extends StatelessWidget {
                   dimension: 48,
                   child: HabitObjectSprite(next, g.habits.state(next, now)))
             else
-              SizedBox.square(dimension: 48, child: artPiece('play_wave')),
+              SizedBox(width: 48, height: 64, child: WorldAvatar(g, size: 38, pose: 'wave')),
             const SizedBox(width: 8),
             Expanded(
                 child: next == null

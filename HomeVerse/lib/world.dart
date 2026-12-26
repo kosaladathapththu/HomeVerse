@@ -1,4 +1,5 @@
 import 'dream_house.dart';
+import 'avatar_art.dart';
 import 'play.dart';
 import 'adventure.dart';
 import 'life_progress.dart';
@@ -145,8 +146,9 @@ class WorldRoomPainter extends CustomPainter {
 class WorldAvatar extends StatelessWidget {
   final GameState game;
   final double size;
-  final String? pose;
-  const WorldAvatar(this.game, {this.size = 48, this.pose, super.key});
+  final String? pose, outfitOverride, hairOverride;
+  const WorldAvatar(this.game, {this.size = 48, this.pose,
+      this.outfitOverride, this.hairOverride, super.key});
   @override
   Widget build(BuildContext context) => IgnorePointer(
       child: SizedBox(
@@ -163,20 +165,13 @@ class WorldAvatar extends StatelessWidget {
                         borderRadius: BorderRadius.circular(100),
                         color: const Color(0x40312c26)))),
             Positioned.fill(
-                child: Image.asset(
-                    pose != null
-                        ? 'assets/art/play_$pose.png'
-                        : game.avatarHair == 'Side part' &&
-                                game.avatarOutfit != 'Green'
-                            ? 'assets/art/play_hair.png'
-                            : game.avatarOutfit == 'Green'
-                                ? 'assets/art/habit_avatar_green.png'
-                                : 'assets/art/hero_avatar.png',
-                    cacheWidth: 256,
-                    fit: BoxFit.contain)),
-            if (game.avatarHair == 'Side part' &&
-                game.avatarOutfit == 'Green' &&
-                pose == null)
+                child: AvatarArt(
+                  outfit: outfitOverride ?? game.avatarOutfit,
+                  hair: hairOverride ?? game.avatarHair,
+                  pose: pose,
+                )),
+            if ((hairOverride ?? game.avatarHair) == 'Side part' &&
+                (outfitOverride ?? game.avatarOutfit) == 'Green' && pose == null)
               Positioned.fill(
                   child: ClipRect(
                       clipper: const _HairClip(),
@@ -751,7 +746,7 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                       Row(children: [
-                        SizedBox.square(dimension: 48, child: artPiece('play_wave')),
+                        SizedBox(width: 48, height: 64, child: WorldAvatar(c.game, size: 38, pose: 'wave')),
                         const SizedBox(width: 8),
                         Expanded(child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

@@ -21,7 +21,7 @@ class LifeGiftPreview extends StatelessWidget {
       onTap: () => Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => LifeGiftsScreen(c))),
       child: Row(children: [
-        const Art('play_chest_done', width: 52, height: 52,
+        const Art('play_chest_done', ext: 'png', width: 52, height: 52,
             fit: BoxFit.contain, radius: 10),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,7 +102,7 @@ class _LifeGiftsScreenState extends State<LifeGiftsScreen> {
                 colors: [Color(0xffffedba), Color(0xffd9f3d7)]),
             child: Column(children: [
               Row(children: [
-                const Art('play_chest_done', width: 76, height: 76,
+                const Art('play_chest_done', ext: 'png', width: 76, height: 76,
                     fit: BoxFit.contain),
                 const SizedBox(width: 12),
                 Expanded(child: Column(
