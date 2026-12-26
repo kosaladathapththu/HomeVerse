@@ -98,3 +98,9 @@ real-life visual polish and Android release testing.
 - Existing data and reminders retained; no dependencies or schema changes.
 - Added calendar view unit tests. Local Flutter analysis, widget tests and
   device visual testing remain required.
+
+## Batch 8: compact illustrated planner polish
+- Default week view, existing month view available, illustrated header, status chips and three-item pages instead of unbounded daily lists.
+- Household routines grouped by time, with individual object icons and paging.
+- Entry form uses pastel cards, illustrated header, equal date/time tiles, type/category/priority chips, optional details and a fixed save button. Existing custom categories, recurrence, reminders and data remain supported.
+- Fixed three visible walking-route analyzer style notices. Local analysis, tests and device screenshots still required.

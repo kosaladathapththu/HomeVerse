@@ -53,7 +53,9 @@ List<(double, double)>? walkingRoute(
     Iterable<Map<String, dynamic>> objects) {
   final blocked = objects.toList();
   if (![x, y, tx, ty].every((n) => n.isFinite) ||
-      !clearFloor(tx, ty, blocked, radius: .12)) return null;
+      !clearFloor(tx, ty, blocked, radius: .12)) {
+    return null;
+  }
   final start = (x, y), target = (tx, ty);
   bool clear((double, double) a, (double, double) b) =>
       clearWalk(a.$1, a.$2, b.$1, b.$2, blocked);
@@ -100,7 +102,9 @@ List<(double, double)>? walkingRoute(
     for (final neighbor in nodes) {
       if (neighbor == start || parents.containsKey(neighbor)) continue;
       if ((node.$1 - neighbor.$1).abs() > .101 ||
-          (node.$2 - neighbor.$2).abs() > .101) continue;
+          (node.$2 - neighbor.$2).abs() > .101) {
+        continue;
+      }
       if (clear(node, neighbor)) {
         parents[neighbor] = node;
         queue.add(neighbor);

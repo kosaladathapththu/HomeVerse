@@ -141,7 +141,9 @@ void main() {
 
     await tester.pumpAndSettle();
     await tap(find.text('Personal Calendar'));
+    expect(find.text('Week'), findsOneWidget);
     await tap(find.text('Add entry'));
+    expect(find.text('Create entry'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).first, 'Read');
     await tap(find.text('Save'));
     expect(find.text('Read'), findsOneWidget);

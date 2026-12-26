@@ -118,7 +118,7 @@ class PlannerGrid extends StatelessWidget {
     final leading = week ? 0 : calendarLeadingDays(start, first);
     final count = week ? 7 : DateTime(start.year, start.month + 1, 0).day;
     return GameCard(
-      color: cream, padding: const EdgeInsets.all(10),
+      color: cream, padding: const EdgeInsets.all(8),
       child: Column(children: [
         Row(children: [
           IconButton(tooltip: week ? 'Previous week' : 'Previous month',
@@ -149,7 +149,7 @@ class PlannerGrid extends StatelessWidget {
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 7, crossAxisSpacing: 3, mainAxisSpacing: 3,
             mainAxisExtent: MediaQuery.textScalerOf(context).scale(14) > 20
-                ? 72 : 48,
+                ? 72 : 44,
           ),
           children: [
             for (var i = 0; i < leading; i++) const SizedBox(),

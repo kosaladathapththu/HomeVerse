@@ -593,7 +593,9 @@ class _WorldRoomScreenState extends State<WorldRoomScreen> {
       if ((player - Offset(x, y)).distance < .001) continue;
       // Recheck in case the layout changed during an animation.
       if (!clearWalk(player.dx, player.dy, x, y,
-          c.game.roomObstacles(widget.id))) return;
+          c.game.roomObstacles(widget.id))) {
+        return;
+      }
       setState(() => player = Offset(x, y));
       await Future<void>.delayed(const Duration(milliseconds: 550));
     }
