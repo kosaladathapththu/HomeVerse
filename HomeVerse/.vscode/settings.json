@@ -1,0 +1,7 @@
+{
+  "files.autoSave": "afterDelay",
+  "files.autoSaveDelay": 1000,
+  "dart.flutterHotReloadOnSave": "all",
+  "dart.previewHotReloadOnSaveWatcher": true,
+  "dart.hotReloadPatterns": ["**/assets/**"]
+}

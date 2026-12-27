@@ -1,0 +1,26 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "HomeVerse – Live phone (CPH2799)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "deviceId": "VGBIORQGZLIVZ9JJ",
+      "flutterMode": "debug"
+    },
+    {
+      "name": "HomeVerse – Reattach to running phone app",
+      "type": "dart",
+      "request": "attach",
+      "deviceId": "VGBIORQGZLIVZ9JJ"
+    },
+    {
+      "name": "HomeVerse – Selected device",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "flutterMode": "debug"
+    }
+  ]
+}
